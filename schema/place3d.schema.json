@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "Across Place 3D, place3d.json 0.1 (draft)",
+  "title": "Across Places 3D, place3d.json 0.1 (draft)",
   "description": "One file per 3D project, at the root of its repository: which real place it shows, which buildings it knows, and which ones others may reuse. The file is a GeoJSON Feature.",
   "type": "object",
   "required": ["type", "geometry", "properties"],

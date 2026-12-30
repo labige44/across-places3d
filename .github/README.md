@@ -1,4 +1,4 @@
-![Across Place 3D: build a real place once, every 3D world can use it](img/banner.png)
+![Across Places 3D: build a real place once, every 3D world can use it](img/banner.png)
 
 **A simple sharing rule for real places rebuilt in 3D.** One small file says where a building is, who made it, and how others may reuse it.
 
