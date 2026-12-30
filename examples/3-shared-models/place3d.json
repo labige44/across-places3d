@@ -91,7 +91,7 @@
       {
         "id": "glories",
         "name": "Torre Glòries",
-        "kind": "building",
+        "kind": "office_building",
         "anchor": {"lat": 41.40351475, "lon": 2.18952119, "altitude": 9.81},
         "sameAs": {"osm": "way/44213122", "wikidata": "Q336246"},
         "detail": "detailed",

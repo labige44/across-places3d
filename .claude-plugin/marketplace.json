@@ -1,0 +1,12 @@
+{
+  "name": "across-places3d",
+  "owner": { "name": "Kévin Bigeard", "url": "https://github.com/labige44" },
+  "description": "Skills for real places in 3D.",
+  "plugins": [
+    {
+      "name": "place3d",
+      "source": "./",
+      "description": "Read, write, check and convert place3d.json, the open format for real places rebuilt in 3D."
+    }
+  ]
+}

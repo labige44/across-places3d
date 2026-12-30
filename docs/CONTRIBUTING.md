@@ -15,13 +15,31 @@ Add one `Feature` to `list/places.geojson`, or open an "Add a project" issue and
 
 Open an issue. A removal asked by the author is done without discussion, and the project is not added again.
 
+## Add a word
+
+Open a "Change the format" issue, or add a line to `vocabulary/vocabulary.json`: the word in English, `lower_case_with_underscores`, its name in English and French, and the OpenStreetMap tag if there is one.
+
+- A thing you met in a real place, and that no word of the list describes.
+- The general word before the precise one: `lamp` before a brand of lamp.
+- No brand names.
+
+A word is never removed: files already use it.
+
+## Add a register of buildings
+
+See [sources](../sources/README.md).
+
 ## Change the format
 
-Open an issue with a real case the current version cannot describe.
+Open a "Change the format" issue with **a real case that the current version cannot describe**: the place, what you want to say, who will read it. A field enters the format when it serves two different projects.
 
-## Check your files
+## Check your changes
 
 ```sh
-pipx run check-jsonschema --schemafile schema/place3d.schema.json examples/*.json
-pipx run check-jsonschema --schemafile schema/list.schema.json list/places.geojson
+python3 tools/sync.py    # writes again the pages and the skills made from the schema, the words and the tool
+python3 tools/test.py    # examples, wrong files, conversions
 ```
+
+Do not edit `docs/FIELDS.md`, `docs/VOCABULARY.md`, or the `assets`, `scripts` and `references` of the skills: `sync.py` writes them.
+
+By contributing, you agree to share your work under the licence of the part you change.

@@ -1,0 +1,16 @@
+name: Change the format
+description: A word, a field or a register is missing, or something is unclear.
+title: "Format: "
+body:
+  - type: textarea
+    id: case
+    attributes:
+      label: The real case
+      description: Which place, and what you cannot say about it today.
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: What you would write
+      description: A piece of JSON if you can. Optional.

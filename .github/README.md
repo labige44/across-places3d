@@ -1,8 +1,21 @@
 ![Across Places 3D: build a real place once, every 3D world can use it](img/banner.png)
 
-**A simple sharing rule for real places rebuilt in 3D.** One small file says where a building is, who made it, and how others may reuse it.
+**An open format for real places rebuilt in 3D.** One text file says where a place is, what stands there down to the rooms and the chairs, which 3D files show it, who made them and how others may reuse them.
 
-[Add your project](#add-your-project) · [Read the rules](../docs/SPEC.md)
+[Get started](../docs/GETTING-STARTED.md) · [Examples](../examples/README.md) · [Specification](../docs/SPEC.md) · [Skills for AI](../skills/README.md) · [Add your project](#add-your-project)
+
+## What you can do with it
+
+| | |
+|---|---|
+| **Share your buildings** | A stranger puts your model in their world, at the right spot, with your name on it. [Guide for authors](../docs/GUIDE-AUTHORS.md) |
+| **Use what others made** | Find a place, see what you may take, load it in a few lines. [Guide for users](../docs/GUIDE-USERS.md) |
+| **Start from the map** | One command turns OpenStreetMap into a described place, a plan and plain volumes in 3D. |
+| **Work with an AI** | Four skills teach it to read, write, check and convert these files. |
+
+![Ground floor of the castle of Chenonceau, drawn from its file](../examples/5-interior/level-l0.svg)
+
+*The ground floor of Chenonceau, drawn from [its file](../examples/5-interior/place3d.json). Data © OpenStreetMap contributors, ODbL 1.0.*
 
 ## The sharing rules
 
@@ -15,8 +28,6 @@
 5. **Keep the credit.** The author's name travels with the file.
 6. **Give back.** If you improve a building, share your version and link the original.
 
-The details are in the [specification](../docs/SPEC.md). Working with an AI assistant? Give it [this rule](../docs/AI-RULE.md): it will look for an existing building before modelling a new one.
-
 ## Add your project
 
 Put a `place3d.json` at the root of your repository:
@@ -26,7 +37,7 @@ Put a `place3d.json` at the root of your repository:
   "type": "Feature",
   "geometry": { "type": "Point", "coordinates": [6.931, 46.99] },
   "properties": {
-    "place3d": "0.1",
+    "place3d": "0.2",
     "name": "My town in 3D",
     "level": "city",
     "url": "https://example.org"
@@ -38,14 +49,26 @@ Then open an "Add a project" issue. Your project gets its point on the map and i
 
 **To correct or remove an entry**, open an issue. A project that asks to be removed is removed, without discussion.
 
+## What is in here
+
+| | |
+|---|---|
+| [docs](../docs) | [specification](../docs/SPEC.md), [every field](../docs/FIELDS.md), [every word](../docs/VOCABULARY.md), guides, [building numbers](../docs/BUILDING-NUMBERS.md) |
+| [schema](../schema/place3d.schema.json) | the rules a program can check |
+| [vocabulary](../vocabulary/vocabulary.json) | 1,158 words in English and French |
+| [tools](../tools/place3d.py) | one Python file, nothing to install: check, read, draw, build, convert |
+| [examples](../examples/README.md) | seven files, from ten lines to a whole castle |
+| [skills](../skills/README.md) | for Claude and other assistants |
+| [list](../list/places.geojson) | the projects known so far |
+
 ## Good to know
 
-- The first entries come from public repositories, before their authors were asked. Listed projects are not affiliated with this one and keep all their rights.
-- The rules and the schema are open (MIT), the [list](../list/places.geojson) too ([CC BY 4.0](../list/LICENSE.md)).
+- The first entries of the list come from public repositories, before their authors were asked. Listed projects are not affiliated with this one and keep all their rights.
+- The format, the schema, the words and the tools are under the [MIT licence](../docs/LICENSE.md), the list under [CC BY 4.0](../list/LICENSE.md), the examples under [their own](../examples/README.md#licences).
 - Many entries were found through [Roam Here](https://roamhere.org), which publishes its data under CC0. Thank you. See also [Open City Travel](https://github.com/mjspeck/open-city-travel) and [3DMR](https://wiki.openstreetmap.org/wiki/3DMR).
 
 ## Who makes it
 
 Created by [Kévin Bigeard](https://github.com/labige44), founder of **[Across The Line](https://www.acrosstheline.fr/)**, a sports platform for clubs, races and athletes.
 
-Version 0.1, a draft: tell us what is missing.
+Version 0.2, a draft: [tell us what is missing](../docs/CONTRIBUTING.md#change-the-format).

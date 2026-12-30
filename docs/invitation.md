@@ -1,6 +1,25 @@
 # Invitation
 
-The message we send to a few projects that already keep their buildings as separate `.glb` files. One issue per project, with its own first sentence, never by e-mail, no reminder. We stop at the first complaint.
+The message we send to a few projects that already keep their buildings as separate `.glb` files.
+
+## Before writing
+
+1. **Prepare their file.** Describe two or three of their buildings, from their public files, as in [example 3](../examples/3-shared-models/place3d.json) with Barcelona 3D: nothing is copied, `adjust` puts right what needs to be. Run `validate`, then look at the result next to the original.
+2. **Read their licence.** No licence for the models: ask for it first, share nothing.
+3. **Write the first sentence yourself**, about something precise in their project.
+
+One issue per project, never by e-mail, no reminder. We stop at the first complaint. Do not open a pull request that nobody asked for.
+
+## What to show
+
+| They ask | Show |
+|---|---|
+| What does it look like? | [Example 3](../examples/3-shared-models/place3d.json), or the file prepared for them |
+| How long does it take? | [Getting started](GETTING-STARTED.md): 2 minutes for a card, 10 for a building |
+| My files are not in metres, or turned | [`adjust`](GUIDE-AUTHORS.md#my-files-do-not-follow-the-rules): no new export |
+| What do I gain? | [Guide for authors](GUIDE-AUTHORS.md#what-do-i-gain) |
+| Who can use it, and how? | [Guide for users](GUIDE-USERS.md): the loading code is there |
+| Who owns it? | Nobody: MIT licence, a file in your repository that you can delete |
 
 ## English
 
@@ -13,7 +32,7 @@ I'm working on place3d.json: one small file at the root of a repository that say
 
 Format: https://github.com/labige44/across-places3d
 
-Would that be useful to you? If yes, I can prepare the file for your repository and you review it. If not, just close this issue: I won't write again.
+Would that be useful to you? I described <two or three of your buildings> to show what it looks like: <link>. If you like it, I open a pull request and you review it. If not, just close this issue: I won't write again.
 
 For transparency: your project is already on the list of Across Places 3D (name, place, link, licence). It will be a map of 3D places with a few ads. Tell me if you'd rather not be on it.
 
@@ -31,7 +50,7 @@ Je travaille sur place3d.json : un petit fichier à la racine d'un dépôt, qui 
 
 Le format : https://github.com/labige44/across-places3d
 
-Est-ce que ça vous serait utile ? Si oui, je peux préparer le fichier pour votre dépôt et vous le relisez. Sinon, fermez simplement ce message : je n'écrirai plus.
+Est-ce que ça vous serait utile ? J'ai décrit <deux ou trois de vos bâtiments> pour vous montrer : <lien>. Si ça vous plaît, je vous propose le fichier et vous le relisez. Sinon, fermez simplement ce message : je n'écrirai plus.
 
 Pour être transparent : votre projet est déjà dans la liste d'Across Places 3D (nom, lieu, lien, licence). Ce sera une carte des lieux 3D avec quelques publicités. Dites-moi si vous préférez ne pas y être.
 
@@ -49,7 +68,7 @@ Estoy trabajando en place3d.json: un pequeño archivo en la raíz de un reposito
 
 Formato: https://github.com/labige44/across-places3d
 
-¿Te sería útil? Si es así, puedo preparar el archivo para tu repositorio y tú lo revisas. Si no, cierra este mensaje: no volveré a escribir.
+¿Te sería útil? He descrito <dos o tres de tus edificios> para mostrártelo: <enlace>. Si te gusta, te propongo el archivo y tú lo revisas. Si no, cierra este mensaje: no volveré a escribir.
 
 Por transparencia: tu proyecto ya está en la lista de Across Places 3D (nombre, lugar, enlace, licencia). Será un mapa de lugares en 3D con algunos anuncios. Dime si prefieres no aparecer.
 

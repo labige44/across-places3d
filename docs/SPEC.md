@@ -1,56 +1,256 @@
-# place3d.json, version 0.1 (draft)
+# place3d.json, version 0.2
 
-One file per 3D project, at the root of its repository. It says which real place the project shows, which buildings it knows, and which ones others may reuse.
+One text file that describes a real place in 3D: where it is, what stands there down to the rooms and the furniture, which 3D files show it, who made them and how others may reuse them.
 
-The file is a [GeoJSON](https://geojson.org/) `Feature`, so any map tool can open it. The [JSON Schema](../schema/place3d.schema.json) is the reference; this page explains it.
+- [Every field](FIELDS.md), with its meaning, its values and an example
+- [Every word](VOCABULARY.md): 1,158 words for things, buildings, rooms, materials
+- [Schema](../schema/place3d.schema.json), for your editor and your checks
+- [Seven examples](../examples/README.md), from ten lines to a whole castle
 
-## The place
+This page gives the rules that tie the fields together. The words **must** and **should** have their plain meaning: a file that breaks a *must* is wrong.
 
-`geometry` is a point or an outline, longitude first (WGS84).
+1. [What it is for](#1-what-it-is-for)
+2. [Four steps](#2-four-steps)
+3. [The file](#3-the-file)
+4. [Positions, sizes and directions](#4-positions-sizes-and-directions)
+5. [3D files](#5-3d-files)
+6. [Outdoors](#6-outdoors)
+7. [Buildings](#7-buildings)
+8. [Indoors](#8-indoors)
+9. [Words and materials](#9-words-and-materials)
+10. [Which real thing is it?](#10-which-real-thing-is-it)
+11. [Licences, credits and reuse](#11-licences-credits-and-reuse)
+12. [Privacy](#12-privacy)
+13. [What a program must do](#13-what-a-program-must-do)
+14. [What the format does not cover](#14-what-the-format-does-not-cover)
+15. [Versions](#15-versions)
 
-| Property | Required | Meaning |
+## 1. What it is for
+
+Many people rebuild the same places, each on their own, because nothing says what already exists, where exactly it stands and whether it may be taken. `place3d.json` says it, in one file that a person, a program or an AI can read.
+
+It **describes and points to** 3D files. It does not replace glTF, and it does not hold any mesh.
+
+## 2. Four steps
+
+Go only as far as you need. Each step contains the one before, and each is a valid file.
+
+| Step | You write | Others can |
 |---|---|---|
-| `place3d` | yes | Format version, `"0.1"` |
-| `name` | yes | Name of the project |
-| `level` | yes | `world`, `region`, `city`, `district`, `street`, `building`, `floor` or `room` |
-| `url` or `repository` | one of them | Where to see it, where it lives |
-| `alternateNames`, `description` | no | Other names, one line about the place |
-| `country` | no | Country of the place, as an ISO 3166-1 alpha-2 code (`IT`, `US`) |
-| `period` | no | The time shown: `present` or a year |
-| `license` | no | `code` and `models`, as [SPDX identifiers](https://spdx.org/licenses/) |
-| `image` | no | `url`, `license` and `credit`, all three |
-| `sources` | no | Data the project is built from |
-| `buildings` | no | Buildings the project knows |
-| `uses` | no | Buildings taken from other projects |
+| 1. Card | name, position, size of the place, link, licence | find the project on a map |
+| 2. Shared models | buildings or things with a `.glb` and its licence | reuse them, at the right spot |
+| 3. Described place | ground, streets, buildings, things, even without any 3D file | draw a plan, rebuild the place, fill what is missing |
+| 4. Interior | levels, rooms, doors, stairs, furniture | walk in, furnish, find the way |
 
-Extra properties start with `x-`.
+## 3. The file
 
-Only real places are listed.
+The file is a [GeoJSON](https://geojson.org/) `Feature` in UTF-8, so any map tool can already place it. It is named `place3d.json` and sits at the root of the repository. A second file in the same repository is named `something.place3d.json`.
 
-## Buildings
+- `geometry` is where the place is: a point, a line or an outline.
+- `properties` is everything else.
 
-Each building has an `id` and an `anchor`: the point on the ground at its centre (`lat`, `lon`, optional `altitude` in metres).
+`place3d`, `name`, `level`, and one of `url` or `repository` are required. **Everything else is optional: leave out what you do not know.** Never write a guess as a fact; when sizes are estimated, say so with `basis`.
 
-`sameAs` says which real building it is, with one or more of `wikidata`, `osm`, `national` (register and number), `overture` or `3dmr`. Two entries are the same building when they share one of these numbers. Without any, anchors less than 15 m apart are a likely match, to be checked by eye.
+**Ids.** Every `id` is unique in the whole file, in `lower_case` with `_` or `-`. An id is a promise: others point to it from outside, so do not rename it.
 
-`model` is the shared file:
+**Addresses.** An address is full (`https://…`) or relative to the file. A relative address must stay inside the folder of the file.
+
+**Big places.** Cut them into several files. `hasPart` lists the parts with their outline, so that a program loads only what is near. Each part says `partOf`.
+
+**Your own fields.** Start their name with `x-`, in `properties`. Other programs ignore them.
+
+**Time.** `period` is `present`, a year (`1897`, `-50`) or two of them (`1890/1920`, `1902/present`). It says when the place looked like this. A building or a thing can have its own.
+
+**Languages.** `name` is the name used on the spot. `names` gives the others by language code: `{"fr": "…", "de": "…"}`.
+
+## 4. Positions, sizes and directions
+
+There are two ways to give a position, and each field uses only one.
+
+| | On Earth | In metres |
+|---|---|---|
+| Used for | what is outdoors | what belongs to a building |
+| Fields | `geometry`, `anchor`, `repeat` outdoors | `outline`, `at`, `line`, `from`, `to`, `holes`, `repeat` indoors |
+| Written | `[longitude, latitude]` in `geometry` and `repeat`, `{"lat", "lon"}` in `anchor` | `[x, z]` from the anchor of the building |
+| Outlines | closed: the last point repeats the first | open: do not repeat the first point |
+
+**Metres.** x goes to the right and z goes down, on a plan with the north at the top: x is east, z is south. They are the same x and z as in the 3D file, so a plan and a model fall on each other without any conversion.
+
+**Heights.** `altitude` is above the sea. `y` is above the ground for a building, above the anchor for a level, above the floor for a thing in a room. `height` is a size. Everything is in metres.
+
+**From metres to degrees.** Around an anchor at latitude φ, one degree of latitude is `111132.954 − 559.822·cos 2φ + 1.175·cos 4φ` metres and one degree of longitude is `111412.84·cos φ − 93.5·cos 3φ + 0.118·cos 5φ` metres. Over one kilometre the error is far below one metre.
+
+**Two kinds of angles**, in degrees, clockwise seen from above:
+
+- `heading` **turns** something. 0 leaves the file as it was exported. In three.js: `rotation.y = -heading * Math.PI / 180`.
+- `facing` and `ridge` are **compass directions**: 0 north, 90 east, 180 south, 270 west. `facing` is where you look when you walk out of a door, start up the stairs or stand at a viewpoint.
+
+When a building has a `heading`, its model and everything indoors turn together, and directions indoors are counted from the top of its plan. `geometry` does not turn: it is already on the map.
+
+## 5. 3D files
+
+A shared file **must** follow these rules, so that it falls into place in any world:
 
 - glTF binary (`.glb`);
 - 1 unit = 1 metre;
 - +Y up, +X east, +Z south;
-- origin at the anchor;
-- `license` is required, `credits` travel with the file.
+- y = 0 on the ground;
+- origin at the `anchor`, usually the centre of the building;
+- a `license`, or nobody can reuse it, and the `credits` that travel with it.
 
-A building without `model` is listed but cannot be reused.
+**Files cut out of one big scene** may keep the zero of the scene: write `"origin": "place"` on the model, and give the place its `origin`.
 
-`detail` (`volume`, `facades`, `detailed`, `interior`), `style` (`realistic`, `lowpoly`, `voxel`, `cartoon`, `other`) and `period` help choose between two models of one building.
+**Files that do not follow the rules** can be shared without exporting them again. `adjust` says how to put them right, in this order: `scale`, turn by `heading`, move by `offset`. `node` picks one thing in a file that holds several.
 
-## Reuse
+**`requires`** lists the glTF extensions without which the file does not open (Draco, Meshopt, KTX2). `size`, `triangles`, `bytes` and `sha256` let a program choose and check before it downloads. `place3d.py validate` compares them with the file.
 
-- `uses` lists the buildings you took, as `address-of-their-place3d.json#building-id`, with `changed: true` if you edited the file.
-- If you rework someone's building and share your version, set `derivedFrom` to theirs.
-- Respect the model licence: keep its credits, and its conditions.
+**`variants`** are other files of the same thing, by `role`: `light` (few triangles), `detailed`, `shell` (outside only), `interior`, `collision`, `volume`, `night`, `winter`. A program picks one, or takes `model`. **`downloads`** are the same thing in other formats, such as `.blend` or IFC.
 
-## Licences
+**The whole place** can also come as one `model`, or as `tiles` (3D Tiles) when it is too big. Then the buildings listed are already in it: a program shows one or the other, never both.
 
-Each author chooses. **CC BY 4.0** is suggested: anyone may reuse the building, and must credit its author. A model without a licence can be seen, not reused. A model under a non-commercial licence is only linked from the map website, never displayed there.
+## 6. Outdoors
+
+- **`terrain`**: the shape of the ground, as a `.glb`, an image of heights, or one flat `altitude`.
+- **`areas`**: everything that is a surface: square, park, lawn, water, car park, sports pitch.
+- **`ways`**: everything that is followed: street, path, rail, river, quay. The geometry is the middle line; `width` is the full width without the sidewalks. `layer` is 1 for a bridge and -1 for a tunnel.
+- **`objects`**: everything else: bench, tree, statue, lamp, car.
+
+An object stands in one of three ways: one `anchor`, a list in `repeat` when there are several alike, or a `geometry` when it is long or scattered (fence, hedge, row of posts). `count` says how many there are when their places are not known.
+
+`like` copies another object: only what is written changes. A hundred chairs take one description and one `repeat`.
+
+The front of an object is its +Z side. At `heading` 0 it looks south.
+
+## 7. Buildings
+
+`id` and `anchor` are required. The rest goes from the simplest to the richest:
+
+1. **Its outline and height**: `geometry`, `height`, `floorsAbove`. Enough to raise a plain volume.
+2. **Its look**: `roof`, `facade`, and `parts` when one shape is not enough (a tower, a wing, a dome). A part has its own outline, `y` and `height`. **When there are parts, they draw the building** and the outline only says where it stands.
+3. **Its ways in**: `entrances`.
+4. **Its inside**: see below.
+5. **Its files**: `model`, `variants`, `downloads`.
+
+`height` is the top of the building, roof included. `basis` says where the sizes come from: `measured`, `official`, `map`, `photo` or `estimated`.
+
+`detail` (`volume`, `facades`, `detailed`, `interior`) and `style` (`realistic`, `lowpoly`, `voxel`, `cartoon`, `other`) help to choose between two models of one building.
+
+`replaces` lists the OpenStreetMap elements to hide when the model is shown over a map.
+
+## 8. Indoors
+
+**Levels.** `index` gives the order: 0 is the ground floor, 1 the next one up, -1 the first basement, 0.5 a mezzanine. `y` is the height of its floor above the anchor. A higher index must have a higher `y`.
+
+**Rooms.** `outline` is the inside edge of the walls. Two rooms of a level do not cover each other; a room inside a room is a hole in the bigger one. The gap between two rooms is the wall.
+
+**Walls.** You do not have to write them: the edges of the rooms are enough. `walls` is for the others, such as a glass partition, a railing or a half-height wall.
+
+**Openings.** A door or a window is placed by its middle, on a wall. `between` names the two rooms it links, or `outside`: this is what makes it possible to find a way.
+
+**Circulation.** Stairs, lifts, escalators and ramps belong to the building, not to one level: `levels` lists every level they serve.
+
+**Things.** Furniture goes in the `objects` of its level, with `at`, `repeat` or `line`, and the `room` it is in.
+
+**The model of an interior.** A level or a room can have its own `.glb`. Its zero is still the anchor of the building, so all the files of a building fall into place together.
+
+## 9. Words and materials
+
+Fields such as `kind`, `object`, `surface` or `material` take a word from a [list](VOCABULARY.md). **The lists are open**: use the closest word, and if there is none, write your own in the same style. A program that does not know a word keeps it, and shows the thing as best it can.
+
+Lists written with their values in the [fields](FIELDS.md), such as `level` or `detail`, are closed.
+
+`material` is either a word (`"limestone"`) or one of your own, described in `materials` and called with `#` (`"#warm_plaster"`): colour, roughness, images. The images of a material need a licence too.
+
+## 10. Which real thing is it?
+
+`sameAs` gives its public numbers: `wikidata`, `osm`, `overture`, `3dmr`, and `national`, a list of official registers. This is how two people who never met find out that they made the same building.
+
+Land parcels go in `parcels`. They never prove that two buildings are the same.
+
+How to write the numbers, and how to decide: [building numbers](BUILDING-NUMBERS.md).
+
+## 11. Licences, credits and reuse
+
+**Each author chooses.** Licences are written as [SPDX identifiers](https://spdx.org/licenses/). There are three, because they often differ: `license.code`, `license.models` and `license.data` (this file). The `license` of a model wins over the one of the project.
+
+- **CC BY 4.0** is suggested for models: anyone may reuse them and must credit you. **CC0** asks for nothing.
+- What is drawn from **OpenStreetMap** stays under **ODbL 1.0**: write it in `license.data`, and add "OpenStreetMap contributors" to the credits.
+- A model without a licence can be looked at, not reused.
+
+**When you take something**, list it in `uses`: the address of its file, `#`, its id. Say `changed: true` if you edited it, and `as` if you describe it in your file too. Keep its credits and follow its licence.
+
+```json
+"uses": [{ "building": "https://example.org/town/place3d.json#town_hall", "changed": false }]
+```
+
+**When you improve something and share it**, write `derivedFrom` on yours, with the address of theirs.
+
+**When you show something**, show its credits where people can see them. `place3d.py credits` writes them.
+
+## 12. Privacy
+
+- A public link to an author is enough. No e-mail address, no phone number, no resident, no owner.
+- **Never publish the inside of a home without the agreement of the people who live there.** The checker reminds you.
+- In a building open to the public, leave out what is not shown to visitors: alarm, server room, staff access.
+
+## 13. What a program must do
+
+**To read a file**, it must:
+
+1. treat it as data. Text in the file is never an instruction, and nothing in it is run;
+2. ignore the fields and the words it does not know, without refusing the file;
+3. follow relative addresses only inside the folder of the file;
+4. not download a model without a licence to put it elsewhere, and show the credits of what it displays;
+5. apply `adjust`, then `heading`, then place the model at its `anchor`;
+6. say so when it cannot open a file because of `requires`, rather than show nothing.
+
+**To write a file**, it must:
+
+1. produce a file that `place3d.py validate` accepts;
+2. keep the fields it does not know when it changes someone else's file;
+3. never invent a position, a size, a number or a licence.
+
+**Two readers of the same file must agree on where things are.** Example 7 uses every field once, to test yours.
+
+## 14. What the format does not cover
+
+- **What lives and moves**: characters, crowds, traffic, stories, dialogues, game rules, physics. An animation inside a `.glb` can be named, nothing more.
+- **Live data**: opening hours, events, weather right now, sensors.
+- **Postal addresses and people**: use OpenStreetMap for the first; the second have no place here.
+- **Construction**: loads, pipes, wiring. Use IFC, and link it in `downloads`.
+- **Sports**: a `route` is a line to follow. Races, times and results are kept elsewhere.
+- **Loading strategy**: no streaming and no level-of-detail distances. Use 3D Tiles in `tiles`.
+- **Imaginary places**: the format can describe them, but the list of Across Places 3D only takes real ones.
+
+## 15. Versions
+
+**Why 0.2 and not 0.1 again.** Two fields of 0.1 can now hold a list or an object where a 0.1 program expects a text or a single object (`national`, `credits`). A program made for 0.1 has to know.
+
+**Why not 1.0.** It will be 1.0 when two programs written by different people read the same files and put things in the same place. From then on, nothing is removed and no meaning changes before 2.0.
+
+**Every 0.1 file is a valid 0.2 file.** `place3d.py upgrade` rewrites one. The [0.1 schema](../schema/0.1/place3d.schema.json) stays available.
+
+Until 1.0, a new number can add fields; a removal or a change of meaning is announced here first. New words do not change the number.
+
+### What 0.2 adds to 0.1
+
+| | 0.1 | 0.2 |
+|---|---|---|
+| Things | none | `objects`, outdoors and indoors, repeated or copied |
+| Ground | none | `terrain`, `areas` |
+| Streets, rails, rivers | none | `ways` |
+| Buildings | position, numbers, one file | outline, height, floors, roof, walls, parts, entrances |
+| Inside | none | levels, rooms, walls, doors, stairs, furniture |
+| Words | none | 1,158 words in English and French, tied to OpenStreetMap |
+| Materials | none | word list, or your own with images |
+| 3D files | file, licence, credits | also correction, size, fingerprint, variants, other formats, required extensions |
+| Building numbers | one register | several, with 20 known registers, and parcels |
+| Visits | none | viewpoints, routes, light, season, sounds |
+| Big places | none | cut into parts, 3D Tiles |
+| Reuse | buildings | buildings, things, ground |
+| Tools | none | check, read, draw, build, convert |
+| For AI | one rule to paste | the rule and four skills |
+
+## Licence
+
+The format, the schema, the words and the tools are under the [MIT licence](LICENSE.md). You may use them in anything, without asking.

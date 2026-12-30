@@ -1,0 +1,10 @@
+{
+  "name": "place3d",
+  "version": "0.2.0",
+  "description": "Read, write, check and convert place3d.json, the open format for real places rebuilt in 3D.",
+  "author": { "name": "Kévin Bigeard", "url": "https://github.com/labige44" },
+  "homepage": "https://github.com/labige44/across-places3d",
+  "repository": "https://github.com/labige44/across-places3d",
+  "license": "MIT",
+  "keywords": ["3d", "gltf", "geojson", "openstreetmap", "buildings", "interiors"]
+}

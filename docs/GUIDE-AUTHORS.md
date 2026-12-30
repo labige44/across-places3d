@@ -1,0 +1,115 @@
+# Guide for authors
+
+You rebuilt a real place in 3D and want others to find it, reuse it and name you. Read [getting started](GETTING-STARTED.md) first.
+
+## What do I gain?
+
+- Your project has its point on the map of Across Places 3D, with your link.
+- People who reuse your building carry your name with it: the credits are in the file.
+- You can take what others made next to your place, instead of modelling it.
+
+You keep all your rights, and you decide building by building what is shared.
+
+## Choose a licence
+
+| You want | Write |
+|---|---|
+| To be named, and nothing else | `CC-BY-4.0` |
+| To let everyone do anything | `CC0-1.0` |
+| Improvements to stay open | `CC-BY-SA-4.0` |
+| No commercial use | `CC-BY-NC-4.0`: many projects will not be able to use it |
+| To show, not to share | leave out `model`: the building is listed, not offered |
+
+**Did you use someone else's data?** It decides with you. Outlines or heights taken from OpenStreetMap are under `ODbL-1.0`, with "OpenStreetMap contributors" in the credits. A model bought or downloaded somewhere can only be shared if its own licence says so. Anything drawn from Google Maps, Google Earth or Street View cannot be shared here.
+
+## Export a building
+
+1. Alone, without the ground or the neighbours.
+2. Centre of the building at zero, y = 0 on the ground.
+3. North at -Z. In Blender, north is +Y: the glTF export with "+Y Up" does the rest.
+4. In metres, with scale and rotation applied.
+5. As `.glb`, images inside.
+
+Then give its `anchor`: the point on Earth where the zero of the file stands. Take it from the map, seven decimals.
+
+Compression is welcome (Draco, Meshopt, KTX2): write the extensions in `requires`.
+
+`validate` compares the file and what you wrote:
+
+```sh
+python3 tools/place3d.py validate place3d.json
+```
+
+### My files do not follow the rules
+
+Do not export everything again: say how to put them right. [Example 3](../examples/3-shared-models/place3d.json) does it for seven buildings of Barcelona.
+
+- Everything is in centimetres: `"adjust": { "scale": 0.01 }`
+- The building is turned: `"adjust": { "heading": 45 }` turns it by 45° clockwise seen from above
+- It floats 3 m too high: `"adjust": { "offset": [0, -3, 0] }`
+- All your buildings are in one file: `"node": "TownHall"` takes one of them
+- Your files keep the zero of the whole scene: `"origin": "place"`, and give `origin` to the place
+
+## Say which building it is
+
+Two projects must be able to find out that they made the same one. Give at least one public number:
+
+- **OpenStreetMap**: click the building on [openstreetmap.org](https://www.openstreetmap.org) with "Query features": `"osm": "way/123456"`
+- **Wikidata**: for a known building: `"wikidata": "Q48435"`
+- **A national number**: 20 registers are [listed](../sources/registers.csv)
+
+The details are in [building numbers](BUILDING-NUMBERS.md).
+
+## Describe more than a file
+
+A 3D file shows a door. It does not say that it is a door. Describing is what lets another world open it, an AI furnish a room, or a program draw a plan.
+
+**Outdoors**: `areas`, `ways`, `objects`. Start from OpenStreetMap with `from-osm`, then correct.
+
+**Indoors**: work level by level, on a plan with the north at the top, in metres from the anchor.
+
+1. The levels: `index` and `y`.
+2. The rooms: walk around the inside of the walls and note `[x, z]`.
+3. The doors, with the two rooms each one links.
+4. The stairs, with every level they serve.
+5. The furniture: describe one chair, repeat it with `repeat`.
+
+Draw it as you go: a mistake is seen at once.
+
+```sh
+python3 tools/place3d.py draw place3d.json --level ground -o ground.svg
+python3 tools/place3d.py build place3d.json --level ground --cut 1.4 -o ground.glb
+```
+
+![Ground floor of the castle of Chenonceau, drawn from its file](../examples/5-interior/level-l0.svg)
+
+**Which word?** Ask, in English or in French:
+
+```sh
+python3 tools/place3d.py words armchair
+```
+
+**What if I do not know a size?** Leave it out, or write your estimate with `"basis": "estimated"`. An estimate is useful; an estimate that looks measured is not.
+
+## Before you publish
+
+- [ ] `validate` finds no error, and you have read its warnings
+- [ ] Every model has its licence and its credits
+- [ ] The plan looks like the real place
+- [ ] No home, no person, no e-mail address
+- [ ] The addresses still work once the file is online
+
+## Keep it alive
+
+Do not rename an `id`: others point to it. When you replace a model, update `sha256` and `updated`. When someone improves your building, they write `derivedFrom`: you can take their version back.
+
+## Check it by itself
+
+In a GitHub Action, on every change:
+
+```yaml
+- uses: actions/checkout@v4
+- run: curl -sfLO https://raw.githubusercontent.com/labige44/across-places3d/master/skills/place3d-validate/scripts/place3d.py --create-dirs --output-dir .place3d/scripts
+- run: for f in place3d.schema.json vocabulary.json registers.csv; do curl -sfLO "https://raw.githubusercontent.com/labige44/across-places3d/master/skills/place3d-validate/assets/$f" --create-dirs --output-dir .place3d/assets; done
+- run: python3 .place3d/scripts/place3d.py validate place3d.json
+```

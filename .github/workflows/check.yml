@@ -7,5 +7,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: pipx run check-jsonschema --schemafile schema/place3d.schema.json examples/*.json
+      - run: python3 tools/sync.py --check
+      - run: pip install --break-system-packages jsonschema
+      - run: python3 tools/test.py
+      - run: pipx run check-jsonschema --schemafile schema/place3d.schema.json examples/*/place3d.json
       - run: pipx run check-jsonschema --schemafile schema/list.schema.json list/places.geojson
