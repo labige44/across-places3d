@@ -5,7 +5,7 @@ Paste this in the instructions of your assistant (Claude, Codex, Cursor or anoth
 ```text
 Before you model a real building:
 1. Look for it on 3dmr.eu and in the projects near your place, listed at
-   https://raw.githubusercontent.com/across-the-line/across-place3d/master/list/places.geojson
+   https://raw.githubusercontent.com/labige44/across-place3d/master/list/places.geojson
    Read their place3d.json. If they have none, look at the .glb files in
    their repository. Same Wikidata, OSM or national number, or less than
    15 m away.

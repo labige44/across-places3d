@@ -11,7 +11,7 @@ Hi,
 
 I'm working on place3d.json: one small file at the root of a repository that says which buildings it shares, where they stand and under which licence. Someone else building the same city can then reuse yours, with your name on it, instead of making it again.
 
-Format: https://github.com/across-the-line/across-place3d
+Format: https://github.com/labige44/across-place3d
 
 Would that be useful to you? If yes, I can prepare the file for your repository and you review it. If not, just close this issue: I won't write again.
 
@@ -29,7 +29,7 @@ Bonjour,
 
 Je travaille sur place3d.json : un petit fichier à la racine d'un dépôt, qui dit quels bâtiments il partage, où ils sont et sous quelle licence. Quelqu'un qui recrée la même ville peut alors reprendre les vôtres, avec votre nom, au lieu de les refaire.
 
-Le format : https://github.com/across-the-line/across-place3d
+Le format : https://github.com/labige44/across-place3d
 
 Est-ce que ça vous serait utile ? Si oui, je peux préparer le fichier pour votre dépôt et vous le relisez. Sinon, fermez simplement ce message : je n'écrirai plus.
 
@@ -47,7 +47,7 @@ Hola:
 
 Estoy trabajando en place3d.json: un pequeño archivo en la raíz de un repositorio que dice qué edificios comparte, dónde están y con qué licencia. Quien recree la misma ciudad puede así reutilizar los tuyos, con tu nombre, en lugar de volver a hacerlos.
 
-Formato: https://github.com/across-the-line/across-place3d
+Formato: https://github.com/labige44/across-place3d
 
 ¿Te sería útil? Si es así, puedo preparar el archivo para tu repositorio y tú lo revisas. Si no, cierra este mensaje: no volveré a escribir.
 

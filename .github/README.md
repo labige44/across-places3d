@@ -2,6 +2,8 @@
 
 An open list of places rebuilt in 3D, and one small file so that a building made once can serve everyone.
 
+Created and maintained by [Kévin Bigeard](https://github.com/labige44), founder of [Across The Line](https://acrosstheline.fr).
+
 - **The list**: [`list/places.geojson`](../list/places.geojson). GitHub shows it as a map.
 - **The file**: each project puts a `place3d.json` at the root of its repository. See the [specification](../docs/SPEC.md), the [schema](../schema/place3d.schema.json) and an [example](../examples/invented.place3d.json).
 - **The rule for AI assistants**: [`AI-RULE.md`](../docs/AI-RULE.md), so that your assistant looks for an existing building before modelling a new one.
