@@ -1,168 +1,1167 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "Across Places 3D, place3d.json 0.1 (draft)",
-  "description": "One file per 3D project, at the root of its repository: which real place it shows, which buildings it knows, and which ones others may reuse. The file is a GeoJSON Feature.",
+  "title": "Across Places 3D, place3d.json 0.2",
+  "description": "One file per 3D place: where it is, what stands there, which 3D files show it, and how others may reuse them. The file is a GeoJSON Feature. Every 0.1 file is a valid 0.2 file.",
   "type": "object",
   "required": ["type", "geometry", "properties"],
   "additionalProperties": false,
   "properties": {
-    "type": { "const": "Feature" },
+    "$schema": {
+      "type": "string",
+      "description": "Address of this schema, so that your editor helps you.",
+      "examples": ["https://raw.githubusercontent.com/labige44/across-places3d/master/schema/place3d.schema.json"]
+    },
+    "type": {"const": "Feature"},
+    "bbox": {
+      "type": "array",
+      "items": {"type": "number"},
+      "minItems": 4,
+      "maxItems": 6,
+      "description": "Bounding box (GeoJSON).",
+      "examples": [[6.8, 46.38, 6.81, 46.4]]
+    },
     "geometry": {
-      "description": "Where the place is: a point or an outline, longitude first (GeoJSON, WGS84).",
-      "oneOf": [
-        {
-          "type": "object",
-          "required": ["type", "coordinates"],
-          "properties": {
-            "type": { "const": "Point" },
-            "coordinates": { "$ref": "#/$defs/position" }
-          }
-        },
-        {
-          "type": "object",
-          "required": ["type", "coordinates"],
-          "properties": {
-            "type": { "const": "Polygon" },
-            "coordinates": {
-              "type": "array",
-              "minItems": 1,
-              "items": { "type": "array", "minItems": 4, "items": { "$ref": "#/$defs/position" } }
-            }
-          }
-        }
-      ]
+      "oneOf": [{"$ref": "#/$defs/point"}, {"$ref": "#/$defs/lineString"}, {"$ref": "#/$defs/polygon"}, {"$ref": "#/$defs/multiPolygon"}],
+      "description": "Where the place is: a point, a line or an outline, longitude first (GeoJSON, WGS84)."
     },
     "properties": {
       "type": "object",
       "required": ["place3d", "name", "level"],
-      "anyOf": [{ "required": ["url"] }, { "required": ["repository"] }],
+      "anyOf": [{"required": ["url"]}, {"required": ["repository"]}],
+      "dependentRequired": {"model": ["origin"]},
       "additionalProperties": false,
-      "patternProperties": { "^x-": true },
+      "patternProperties": {"^x-": true},
       "properties": {
-        "place3d": { "const": "0.1" },
-        "name": { "type": "string", "minLength": 1 },
-        "alternateNames": { "type": "array", "items": { "type": "string" } },
-        "description": { "type": "string" },
-        "country": { "type": "string", "pattern": "^[A-Z]{2}$" },
-        "level": { "enum": ["world", "region", "city", "district", "street", "building", "floor", "room"] },
-        "period": { "$ref": "#/$defs/period" },
-        "url": { "type": "string", "format": "uri" },
-        "repository": { "type": "string", "format": "uri" },
+        "place3d": {"enum": ["0.1", "0.2"], "description": "Version of the format.", "examples": ["0.2"]},
+        "name": {"type": "string", "minLength": 1, "description": "Name of the project or of the place it shows.", "examples": ["Saint-Gingolph in 3D"]},
+        "names": {"$ref": "#/$defs/translations", "description": "The name in other languages.", "examples": [{"fr": "Mairie", "de": "Rathaus"}]},
+        "alternateNames": {"type": "array", "items": {"type": "string"}, "description": "Other names of the place.", "examples": [["San Gingolfo"]]},
+        "description": {"type": "string", "description": "One line about the place.", "examples": ["The village on both sides of the border."]},
+        "country": {"type": "string", "pattern": "^[A-Z]{2}$", "description": "Country, as an ISO 3166-1 alpha-2 code.", "examples": ["CH"]},
+        "level": {
+          "enum": ["world", "region", "city", "district", "street", "building", "floor", "room"],
+          "description": "How big the place is.",
+          "examples": ["district"]
+        },
+        "kind": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]*$",
+          "description": "What sort of place it is.",
+          "$comment": "vocabulary: place",
+          "examples": ["village"]
+        },
+        "period": {"$ref": "#/$defs/period", "description": "The time shown.", "examples": ["present"]},
+        "url": {"type": "string", "format": "uri", "description": "Where to see it.", "examples": ["https://example.org/village"]},
+        "repository": {"type": "string", "format": "uri", "description": "Where its files live.", "examples": ["https://github.com/example/village"]},
         "license": {
+          "description": "Licences of the project.",
           "type": "object",
           "additionalProperties": false,
           "properties": {
-            "code": { "$ref": "#/$defs/spdx" },
-            "models": { "$ref": "#/$defs/spdx" }
+            "code": {"$ref": "#/$defs/spdx", "description": "Licence of the code.", "examples": ["MIT"]},
+            "models": {"$ref": "#/$defs/spdx", "description": "Licence of the models, unless a model says otherwise.", "examples": ["CC-BY-4.0"]},
+            "data": {"$ref": "#/$defs/spdx", "description": "Licence of this file and of the data.", "examples": ["ODbL-1.0"]}
           }
         },
-        "image": {
+        "authors": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "required": ["name"],
+            "additionalProperties": false,
+            "properties": {
+              "name": {"type": "string", "minLength": 1, "description": "Name to credit.", "examples": ["Marie Example"]},
+              "url": {"type": "string", "format": "uri", "description": "Their page.", "examples": ["https://example.org"]}
+            }
+          },
+          "description": "Who made it."
+        },
+        "updated": {"type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$", "description": "Date of the last change.", "examples": ["2026-12-31"]},
+        "image": {"$ref": "#/$defs/image", "description": "The picture to show for this place."},
+        "sources": {"type": "array", "items": {"$ref": "#/$defs/source"}, "description": "Data the project is built from."},
+        "sameAs": {"$ref": "#/$defs/sameAs", "description": "Which real place this is.", "examples": [{"wikidata": "Q68136"}]},
+        "partOf": {
+          "type": "string",
+          "format": "uri",
+          "description": "Address of the place3d.json this one is a part of.",
+          "examples": ["https://example.org/city/place3d.json"]
+        },
+        "hasPart": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "required": ["url"],
+            "additionalProperties": false,
+            "properties": {
+              "name": {"type": "string", "description": "Name people know it by.", "examples": ["Town hall"]},
+              "url": {
+                "type": "string",
+                "minLength": 1,
+                "description": "Address of the place3d.json of the part, full or relative to this file.",
+                "examples": ["districts/harbour.place3d.json"]
+              },
+              "geometry": {
+                "oneOf": [{"$ref": "#/$defs/point"}, {"$ref": "#/$defs/polygon"}, {"$ref": "#/$defs/multiPolygon"}],
+                "description": "Where the part is, to load only what is near."
+              }
+            }
+          },
+          "description": "Parts kept in their own files, for a big place."
+        },
+        "origin": {"$ref": "#/$defs/anchor", "description": "Zero of the files made for the whole place: ground, whole model, files with origin place."},
+        "model": {"$ref": "#/$defs/model", "description": "The whole place in one file. Its origin is the origin of the place."},
+        "tiles": {
+          "description": "The whole place as 3D Tiles, for a place too big for one file.",
           "type": "object",
-          "required": ["url", "license", "credit"],
+          "required": ["url", "license"],
           "additionalProperties": false,
           "properties": {
-            "url": { "type": "string", "minLength": 1 },
-            "license": { "$ref": "#/$defs/spdx" },
-            "credit": { "type": "string" }
+            "url": {"type": "string", "minLength": 1, "description": "Address of a 3D Tiles tileset.json.", "examples": ["tiles/tileset.json"]},
+            "license": {"$ref": "#/$defs/spdx", "description": "Its licence.", "examples": ["CC-BY-4.0"]},
+            "credits": {"$ref": "#/$defs/credits"}
           }
         },
-        "sources": { "type": "array", "items": { "type": "string" } },
-        "buildings": { "type": "array", "items": { "$ref": "#/$defs/building" } },
-        "uses": { "type": "array", "items": { "$ref": "#/$defs/reuse" } }
+        "terrain": {"$ref": "#/$defs/terrain"},
+        "areas": {"type": "array", "items": {"$ref": "#/$defs/area"}, "description": "Pieces of ground, seen from above."},
+        "ways": {"type": "array", "items": {"$ref": "#/$defs/way"}, "description": "Streets, paths, rails and rivers."},
+        "buildings": {"type": "array", "items": {"$ref": "#/$defs/building"}, "description": "Buildings the project knows."},
+        "objects": {"type": "array", "items": {"$ref": "#/$defs/object"}, "description": "Things outdoors."},
+        "materials": {"type": "array", "items": {"$ref": "#/$defs/material"}, "description": "Materials of your own. Point to one with # and its id."},
+        "viewpoints": {"type": "array", "items": {"$ref": "#/$defs/viewpoint"}, "description": "Places to look from."},
+        "routes": {"type": "array", "items": {"$ref": "#/$defs/route"}, "description": "Ways to go through the place."},
+        "ambience": {"$ref": "#/$defs/ambience"},
+        "uses": {"type": "array", "items": {"$ref": "#/$defs/reuse"}, "description": "Things taken from other projects."}
       }
     }
   },
   "$defs": {
     "position": {
+      "description": "Longitude, latitude and optional altitude in metres above sea level (GeoJSON order, WGS84).",
       "type": "array",
-      "prefixItems": [
-        { "type": "number", "minimum": -180, "maximum": 180 },
-        { "type": "number", "minimum": -90, "maximum": 90 }
-      ],
+      "prefixItems": [{"type": "number", "minimum": -180, "maximum": 180}, {"type": "number", "minimum": -90, "maximum": 90}],
+      "items": {"type": "number"},
       "minItems": 2,
       "maxItems": 3
     },
-    "period": {
-      "description": "The time the model shows: 'present' or a year. Two periods of one building are two entries.",
+    "point": {"type": "object", "required": ["type", "coordinates"], "properties": {"type": {"const": "Point"}, "coordinates": {"$ref": "#/$defs/position"}}},
+    "multiPoint": {
+      "type": "object",
+      "required": ["type", "coordinates"],
+      "properties": {"type": {"const": "MultiPoint"}, "coordinates": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/position"}}}
+    },
+    "lineString": {
+      "type": "object",
+      "required": ["type", "coordinates"],
+      "properties": {"type": {"const": "LineString"}, "coordinates": {"type": "array", "minItems": 2, "items": {"$ref": "#/$defs/position"}}}
+    },
+    "multiLineString": {
+      "type": "object",
+      "required": ["type", "coordinates"],
+      "properties": {
+        "type": {"const": "MultiLineString"},
+        "coordinates": {"type": "array", "minItems": 1, "items": {"type": "array", "minItems": 2, "items": {"$ref": "#/$defs/position"}}}
+      }
+    },
+    "polygon": {
+      "type": "object",
+      "required": ["type", "coordinates"],
+      "properties": {
+        "type": {"const": "Polygon"},
+        "coordinates": {"type": "array", "minItems": 1, "items": {"type": "array", "minItems": 4, "items": {"$ref": "#/$defs/position"}}}
+      }
+    },
+    "multiPolygon": {
+      "type": "object",
+      "required": ["type", "coordinates"],
+      "properties": {
+        "type": {"const": "MultiPolygon"},
+        "coordinates": {
+          "type": "array",
+          "minItems": 1,
+          "items": {"type": "array", "minItems": 1, "items": {"type": "array", "minItems": 4, "items": {"$ref": "#/$defs/position"}}}
+        }
+      }
+    },
+    "localPoint": {
+      "description": "A point indoors, in metres from the anchor of the building: [x, z]. x goes right (east when heading is 0), z goes down the plan (south when heading is 0). Same axes as the .glb.",
+      "type": "array",
+      "items": {"type": "number"},
+      "minItems": 2,
+      "maxItems": 2
+    },
+    "localOutline": {
+      "description": "A closed shape indoors, as a list of [x, z] corners in order. The first corner is not repeated.",
+      "type": "array",
+      "items": {"$ref": "#/$defs/localPoint"},
+      "minItems": 3
+    },
+    "id": {"type": "string", "pattern": "^[a-z0-9][a-z0-9_-]*$"},
+    "color": {"description": "Colour as #rrggbb.", "type": "string", "pattern": "^#[0-9a-fA-F]{6}$"},
+    "materialRef": {
+      "description": "A word of the material list, or # and the id of one of your own materials.",
       "type": "string",
-      "pattern": "^(present|-?[0-9]{1,4})$"
+      "pattern": "^(#[a-z0-9][a-z0-9_-]*|[a-z][a-z0-9_]*)$",
+      "$comment": "vocabulary: material"
+    },
+    "translations": {
+      "description": "Texts by language code (BCP 47).",
+      "type": "object",
+      "minProperties": 1,
+      "additionalProperties": false,
+      "patternProperties": {"^[a-z]{2,3}(-[A-Za-z0-9]+)*$": {"type": "string", "minLength": 1}}
+    },
+    "period": {
+      "description": "'present', a year, or two years separated by a slash. A minus sign means before our era. Two periods of one building are two entries.",
+      "type": "string",
+      "pattern": "^(present|-?[0-9]{1,4}(/(present|-?[0-9]{1,4}))?)$"
     },
     "spdx": {
-      "description": "SPDX licence identifier, for example CC-BY-4.0, CC-BY-SA-4.0, CC0-1.0, ODbL-1.0, MIT.",
+      "description": "SPDX licence identifier, for example CC-BY-4.0, CC-BY-SA-4.0, CC0-1.0, ODbL-1.0, MIT. For your own terms: LicenseRef- and a name.",
       "type": "string",
       "pattern": "^[A-Za-z0-9.+-]+$"
     },
-    "building": {
-      "type": "object",
-      "required": ["id", "anchor"],
-      "additionalProperties": false,
-      "patternProperties": { "^x-": true },
-      "properties": {
-        "id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9_-]*$" },
-        "name": { "type": "string" },
-        "anchor": {
-          "description": "Point on the ground at the centre of the building. It is the origin of the model file.",
-          "type": "object",
-          "required": ["lat", "lon"],
-          "additionalProperties": false,
-          "properties": {
-            "lat": { "type": "number", "minimum": -90, "maximum": 90 },
-            "lon": { "type": "number", "minimum": -180, "maximum": 180 },
-            "altitude": { "type": "number", "description": "Metres above sea level. Optional: a world may put the building on its own ground." }
-          }
-        },
-        "sameAs": {
-          "description": "Which real building this is. Two entries sharing one of these numbers are the same building.",
-          "type": "object",
-          "additionalProperties": false,
-          "minProperties": 1,
-          "properties": {
-            "wikidata": { "type": "string", "pattern": "^Q[0-9]+$" },
-            "osm": { "type": "string", "pattern": "^(node|way|relation)/[0-9]+$" },
-            "national": {
-              "type": "object",
-              "required": ["registry", "id"],
-              "additionalProperties": false,
-              "properties": {
-                "registry": { "type": "string", "examples": ["swissBUILDINGS3D", "RNB"] },
-                "id": { "type": "string" }
-              }
-            },
-            "overture": { "type": "string" },
-            "3dmr": { "type": "integer" }
-          }
-        },
-        "model": {
-          "description": "The shared file. glTF binary. 1 unit = 1 metre, +Y up, +X east, +Z south, origin at the anchor. Without this block the building is listed but cannot be reused.",
-          "type": "object",
-          "required": ["url", "license"],
-          "additionalProperties": false,
-          "properties": {
-            "url": { "type": "string", "pattern": "\\.glb$" },
-            "license": { "$ref": "#/$defs/spdx" },
-            "credits": { "type": "array", "items": { "type": "string" }, "description": "Credits that travel with the file (author, data providers)." },
-            "triangles": { "type": "integer", "minimum": 1 }
-          }
-        },
-        "detail": { "enum": ["volume", "facades", "detailed", "interior"] },
-        "style": { "enum": ["realistic", "lowpoly", "voxel", "cartoon", "other"] },
-        "period": { "$ref": "#/$defs/period" },
-        "derivedFrom": { "$ref": "#/$defs/buildingRef" }
-      }
-    },
-    "buildingRef": {
-      "description": "Link to a building in someone's file: address of their place3d.json, then # and the building id.",
+    "itemRef": {
+      "description": "Link to a thing in someone's file: address of their place3d.json, then # and its id.",
       "type": "string",
       "format": "uri",
       "pattern": "^https://.+#[a-z0-9][a-z0-9_-]*$"
     },
-    "reuse": {
+    "anchor": {
+      "description": "A point on the ground. It is the origin of the model file.",
       "type": "object",
-      "required": ["building"],
+      "required": ["lat", "lon"],
       "additionalProperties": false,
       "properties": {
-        "building": { "$ref": "#/$defs/buildingRef" },
-        "changed": { "type": "boolean" }
+        "lat": {"type": "number", "minimum": -90, "maximum": 90, "description": "Latitude in degrees (WGS84).", "examples": [46.38853]},
+        "lon": {"type": "number", "minimum": -180, "maximum": 180, "description": "Longitude in degrees (WGS84).", "examples": [6.80444]},
+        "altitude": {"type": "number", "description": "Metres above sea level. Optional: a world may put the building on its own ground.", "examples": [384.2]}
+      }
+    },
+    "credit": {
+      "description": "Someone to credit. Plain text is still read; the detailed form is better.",
+      "oneOf": [
+        {"type": "string", "minLength": 1},
+        {
+          "type": "object",
+          "required": ["name"],
+          "additionalProperties": false,
+          "properties": {
+            "name": {"type": "string", "minLength": 1, "description": "Name to show.", "examples": ["OpenStreetMap contributors"]},
+            "url": {"type": "string", "format": "uri", "description": "Their page.", "examples": ["https://www.openstreetmap.org/copyright"]},
+            "license": {"$ref": "#/$defs/spdx", "description": "Licence of what they provided.", "examples": ["ODbL-1.0"]},
+            "role": {"type": "string", "description": "What they did.", "examples": ["outline data"]}
+          }
+        }
+      ]
+    },
+    "credits": {"description": "Credits that travel with the file (author, data providers).", "type": "array", "items": {"$ref": "#/$defs/credit"}},
+    "source": {
+      "description": "Data the project is built from.",
+      "oneOf": [
+        {"type": "string", "minLength": 1},
+        {
+          "type": "object",
+          "required": ["name"],
+          "additionalProperties": false,
+          "properties": {
+            "name": {"type": "string", "minLength": 1, "description": "Name of the data.", "examples": ["OpenStreetMap"]},
+            "url": {"type": "string", "format": "uri", "description": "Where it was taken.", "examples": ["https://www.openstreetmap.org/way/409525865"]},
+            "license": {"$ref": "#/$defs/spdx", "description": "Its licence.", "examples": ["ODbL-1.0"]},
+            "date": {"type": "string", "pattern": "^[0-9]{4}(-[0-9]{2}(-[0-9]{2})?)?$", "description": "When it was taken.", "examples": ["2026-12-30"]},
+            "used": {"type": "string", "description": "What it was used for.", "examples": ["streets and outlines"]}
+          }
+        }
+      ]
+    },
+    "image": {
+      "description": "A picture. A picture without a licence is not shown elsewhere.",
+      "type": "object",
+      "required": ["url", "license", "credit"],
+      "additionalProperties": false,
+      "properties": {
+        "url": {"type": "string", "minLength": 1, "description": "Address of the image, full or relative to this file.", "examples": ["images/cover.jpg"]},
+        "license": {"$ref": "#/$defs/spdx", "description": "Its licence.", "examples": ["CC-BY-4.0"]},
+        "credit": {"type": "string", "description": "Who made it.", "examples": ["Marie Example"]},
+        "alt": {"type": "string", "description": "What it shows, for people who cannot see it.", "examples": ["The square seen from the church"]}
+      }
+    },
+    "registerNumber": {
+      "description": "A number in an official register.",
+      "type": "object",
+      "required": ["registry", "id"],
+      "additionalProperties": false,
+      "properties": {
+        "registry": {"type": "string", "minLength": 1, "description": "Code of the register, from sources/registers.csv.", "examples": ["FR-RNB"]},
+        "id": {"type": "string", "minLength": 1, "description": "The number, as the register writes it.", "examples": ["MXK1FM8ZMWK5"]},
+        "relation": {
+          "enum": ["same", "part", "contains"],
+          "description": "same: the number names this very thing (default). part: this is only a part of what the number names. contains: this covers several numbered things.",
+          "examples": ["same"]
+        }
+      }
+    },
+    "sameAs": {
+      "description": "Which real thing this is. Two entries sharing one of these numbers are the same thing.",
+      "type": "object",
+      "additionalProperties": false,
+      "minProperties": 1,
+      "properties": {
+        "wikidata": {"type": "string", "pattern": "^Q[0-9]+$", "description": "Wikidata item.", "examples": ["Q2970518"]},
+        "osm": {"type": "string", "pattern": "^(node|way|relation)/[0-9]+$", "description": "OpenStreetMap element.", "examples": ["way/409525865"]},
+        "national": {
+          "description": "Numbers in official registers. A list; one single object is still read.",
+          "oneOf": [{"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/registerNumber"}}, {"$ref": "#/$defs/registerNumber"}],
+          "examples": [[{"registry": "FR-RNB", "id": "MXK1FM8ZMWK5"}]]
+        },
+        "overture": {"type": "string", "description": "Overture Maps id.", "examples": ["a3d06c43-702f-4c44-b652-b298e1628b57"]},
+        "3dmr": {"type": "integer", "description": "3D Model Repository number.", "examples": [42]}
+      }
+    },
+    "model": {
+      "description": "The shared file. glTF binary. 1 unit = 1 metre, +Y up, +X east, +Z south, y = 0 on the ground, origin at the anchor.",
+      "type": "object",
+      "required": ["url", "license"],
+      "additionalProperties": false,
+      "patternProperties": {"^x-": true},
+      "properties": {
+        "url": {
+          "type": "string",
+          "pattern": "\\.glb$",
+          "description": "glTF binary file, full address or relative to this file.",
+          "examples": ["models/town_hall.glb"]
+        },
+        "license": {"$ref": "#/$defs/spdx", "description": "Licence of this file. Without it nobody can reuse the model.", "examples": ["CC-BY-4.0"]},
+        "credits": {
+          "$ref": "#/$defs/credits",
+          "description": "Credits that travel with the file.",
+          "examples": [[{"name": "Marie Example", "url": "https://example.org"}]]
+        },
+        "origin": {
+          "enum": ["anchor", "place"],
+          "description": "Where the zero of the file stands. anchor (default): at the anchor of this thing. place: at the origin of the whole place, for a file cut out of one big scene.",
+          "examples": ["anchor"]
+        },
+        "node": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Name of the glTF node to take, when one file holds several things.",
+          "examples": ["Church_01"]
+        },
+        "adjust": {
+          "description": "How to put right a file that does not follow the sharing rule, when it cannot be exported again. Applied in this order: scale, turn, move. A new file does not need it.",
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "scale": {"type": "number", "exclusiveMinimum": 0, "description": "Multiply sizes by this to get metres.", "examples": [0.01]},
+            "heading": {"type": "number", "description": "Turn the file by this, in degrees clockwise seen from above.", "examples": [45]},
+            "offset": {
+              "type": "array",
+              "items": {"type": "number"},
+              "minItems": 3,
+              "maxItems": 3,
+              "description": "Then move it by [x, y, z] metres.",
+              "examples": [[0, -0.2, 0]]
+            }
+          }
+        },
+        "size": {
+          "type": "array",
+          "items": {"type": "number", "minimum": 0},
+          "minItems": 3,
+          "maxItems": 3,
+          "description": "Width (x), height (y) and depth (z) in metres, to check the file.",
+          "examples": [[18.2, 14.5, 11]]
+        },
+        "triangles": {"type": "integer", "minimum": 1, "description": "Number of triangles.", "examples": [4200]},
+        "bytes": {"type": "integer", "minimum": 1, "description": "Size of the file in bytes.", "examples": [812000]},
+        "sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$",
+          "description": "Fingerprint of the file, to know if it changed.",
+          "examples": ["e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"]
+        },
+        "requires": {
+          "type": "array",
+          "items": {"type": "string", "minLength": 1},
+          "description": "glTF extensions without which the file cannot be opened.",
+          "examples": [["KHR_mesh_quantization"]]
+        },
+        "animations": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["name"],
+            "additionalProperties": false,
+            "properties": {
+              "name": {"type": "string", "minLength": 1, "description": "Name in the file.", "examples": ["doors_open"]},
+              "description": {"type": "string", "description": "What moves.", "examples": ["The two doors slide open"]},
+              "loop": {"type": "boolean", "description": "Does it repeat without end?", "examples": [false]}
+            }
+          },
+          "description": "Animations of the file worth knowing.",
+          "examples": [[{"name": "doors_open", "loop": false}]]
+        }
+      }
+    },
+    "variant": {
+      "description": "Another file for the same thing.",
+      "type": "object",
+      "required": ["role", "model"],
+      "additionalProperties": false,
+      "properties": {
+        "role": {
+          "enum": ["light", "detailed", "shell", "interior", "collision", "volume", "night", "winter"],
+          "description": "What this file is for.",
+          "examples": ["light"]
+        },
+        "model": {"$ref": "#/$defs/model", "description": "The shared 3D file."}
+      }
+    },
+    "download": {
+      "description": "The same thing in another format.",
+      "type": "object",
+      "required": ["url", "format", "license"],
+      "additionalProperties": false,
+      "properties": {
+        "url": {"type": "string", "minLength": 1, "description": "Address of the file.", "examples": ["source/town_hall.blend"]},
+        "format": {"type": "string", "minLength": 1, "description": "File format.", "examples": ["blend", "ifc", "usdz", "obj", "stl"]},
+        "license": {"$ref": "#/$defs/spdx", "description": "Its licence.", "examples": ["CC-BY-4.0"]},
+        "description": {"type": "string", "description": "What is in it.", "examples": ["Source file with the modifiers kept"]}
+      }
+    },
+    "material": {
+      "description": "A material of your own.",
+      "type": "object",
+      "required": ["id"],
+      "additionalProperties": false,
+      "patternProperties": {"^x-": true},
+      "properties": {
+        "id": {"$ref": "#/$defs/id", "description": "Short name of this thing, unique in the whole file.", "examples": ["town_hall"]},
+        "name": {"type": "string", "description": "Name people know it by.", "examples": ["Town hall"]},
+        "material": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]*$",
+          "description": "The closest word of the list.",
+          "$comment": "vocabulary: material",
+          "examples": ["brick"]
+        },
+        "color": {"$ref": "#/$defs/color", "description": "Main colour.", "examples": ["#a4553a"]},
+        "roughness": {"type": "number", "minimum": 0, "maximum": 1, "description": "0 = mirror, 1 = matt.", "examples": [0.9]},
+        "metalness": {"type": "number", "minimum": 0, "maximum": 1, "description": "0 = not metal, 1 = metal.", "examples": [0]},
+        "opacity": {"type": "number", "minimum": 0, "maximum": 1, "description": "0 = invisible, 1 = solid.", "examples": [1]},
+        "emissive": {"$ref": "#/$defs/color", "description": "Colour of the light it gives off.", "examples": ["#ffd9a0"]},
+        "textures": {
+          "description": "Images laid on the surface.",
+          "type": "object",
+          "additionalProperties": false,
+          "minProperties": 1,
+          "properties": {
+            "color": {"type": "string", "minLength": 1, "description": "Colour image.", "examples": ["textures/brick_color.jpg"]},
+            "normal": {"type": "string", "minLength": 1, "description": "Relief image (OpenGL, green up).", "examples": ["textures/brick_normal.jpg"]},
+            "roughness": {"type": "string", "minLength": 1, "description": "Roughness image.", "examples": ["textures/brick_roughness.jpg"]},
+            "metalness": {"type": "string", "minLength": 1, "description": "Metalness image.", "examples": ["textures/brick_metalness.jpg"]},
+            "occlusion": {"type": "string", "minLength": 1, "description": "Shadow image.", "examples": ["textures/brick_occlusion.jpg"]}
+          }
+        },
+        "size": {
+          "type": "array",
+          "items": {"type": "number", "exclusiveMinimum": 0},
+          "minItems": 2,
+          "maxItems": 2,
+          "description": "Real width and height covered by the images, in metres.",
+          "examples": [[2, 2]]
+        },
+        "license": {"$ref": "#/$defs/spdx", "description": "Licence of the images.", "examples": ["CC0-1.0"]},
+        "credits": {"$ref": "#/$defs/credits", "description": "Who made the images."}
+      }
+    },
+    "trees": {
+      "description": "Trees standing on this ground or along this way.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "density": {
+          "enum": ["none", "sparse", "dense", "screen"],
+          "description": "none, sparse (a few), dense (a forest), screen (a hiding row on the edge).",
+          "examples": ["dense"]
+        },
+        "species": {
+          "type": "array",
+          "items": {"type": "string", "pattern": "^[a-z][a-z0-9_]*$", "$comment": "vocabulary: species"},
+          "description": "What grows there, the most common first.",
+          "examples": [["oak", "pine"]]
+        },
+        "height": {"type": "number", "exclusiveMinimum": 0, "description": "Usual height in metres.", "examples": [14]},
+        "count": {"type": "integer", "minimum": 0, "description": "Number of trees, if known.", "examples": [120]}
+      }
+    },
+    "terrain": {
+      "description": "Shape of the ground.",
+      "type": "object",
+      "additionalProperties": false,
+      "minProperties": 1,
+      "properties": {
+        "model": {"$ref": "#/$defs/model", "description": "The ground as a 3D file. Its origin is the origin of the place."},
+        "heightmap": {
+          "description": "The ground as an image of heights, centred on the origin of the place.",
+          "type": "object",
+          "required": ["url", "size", "min", "max", "license"],
+          "additionalProperties": false,
+          "properties": {
+            "url": {"type": "string", "minLength": 1, "description": "Grey PNG image, 16 bits, north at the top.", "examples": ["terrain/height.png"]},
+            "size": {
+              "type": "array",
+              "items": {"type": "number", "exclusiveMinimum": 0},
+              "minItems": 2,
+              "maxItems": 2,
+              "description": "Width (west to east) and depth (north to south) covered, in metres.",
+              "examples": [[2000, 2000]]
+            },
+            "min": {"type": "number", "description": "Altitude of black, in metres.", "examples": [372]},
+            "max": {"type": "number", "description": "Altitude of white, in metres.", "examples": [910]},
+            "license": {"$ref": "#/$defs/spdx", "description": "Its licence.", "examples": ["CC-BY-4.0"]},
+            "credits": {"$ref": "#/$defs/credits"}
+          }
+        },
+        "altitude": {"type": "number", "description": "Usual altitude in metres, for flat ground.", "examples": [12]},
+        "source": {"$ref": "#/$defs/source", "description": "Where the heights come from."}
+      }
+    },
+    "area": {
+      "description": "A piece of ground seen from above: square, park, water, field, car park.",
+      "type": "object",
+      "required": ["id", "kind", "geometry"],
+      "additionalProperties": false,
+      "patternProperties": {"^x-": true},
+      "properties": {
+        "id": {"$ref": "#/$defs/id", "description": "Short name of this thing, unique in the whole file.", "examples": ["town_hall"]},
+        "name": {"type": "string", "description": "Name people know it by.", "examples": ["Town hall"]},
+        "names": {"$ref": "#/$defs/translations", "description": "The name in other languages.", "examples": [{"fr": "Mairie", "de": "Rathaus"}]},
+        "description": {"type": "string", "description": "One or two sentences of plain text.", "examples": ["Built in 1897, rebuilt after the fire of 1954."]},
+        "kind": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]*$",
+          "description": "What this ground is.",
+          "$comment": "vocabulary: area",
+          "examples": ["square", "forest"]
+        },
+        "geometry": {"oneOf": [{"$ref": "#/$defs/polygon"}, {"$ref": "#/$defs/multiPolygon"}], "description": "Outline, longitude first."},
+        "surface": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]*$",
+          "description": "What covers the ground.",
+          "$comment": "vocabulary: surface",
+          "examples": ["cobble"]
+        },
+        "material": {"$ref": "#/$defs/materialRef", "description": "Exact material, when the surface word is not enough.", "examples": ["#pink_granite"]},
+        "color": {"$ref": "#/$defs/color", "description": "Main colour.", "examples": ["#b9b2a6"]},
+        "y": {"type": "number", "description": "Height in metres above (+) or below (-) the ground around it.", "examples": [-1.2]},
+        "relief": {"enum": ["level", "slope", "dunes", "peaks", "plateau", "terraces"], "description": "General shape.", "examples": ["level"]},
+        "trees": {"$ref": "#/$defs/trees"},
+        "sport": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]*$",
+          "description": "Sport played there.",
+          "$comment": "vocabulary: sport",
+          "examples": ["football"]
+        },
+        "water": {
+          "description": "Details of a water area.",
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "edge": {"enum": ["quay", "bank", "beach", "coping", "cliff", "reeds"], "description": "How the edge looks.", "examples": ["quay"]},
+            "depth": {"type": "number", "minimum": 0, "description": "Depth in metres.", "examples": [3]},
+            "altitude": {"type": "number", "description": "Altitude of the surface in metres.", "examples": [0.4]},
+            "salt": {"type": "boolean", "description": "Sea water?", "examples": [true]},
+            "frozen": {"type": "boolean", "description": "Frozen?", "examples": [false]}
+          }
+        },
+        "access": {"enum": ["public", "customers", "staff", "private"], "description": "Who may go in.", "examples": ["public"]},
+        "period": {"$ref": "#/$defs/period", "description": "The time shown, when it differs from the place.", "examples": ["1900"]},
+        "sameAs": {"$ref": "#/$defs/sameAs", "description": "Which real thing this is, with its public numbers.", "examples": [{"wikidata": "Q48435"}]},
+        "model": {"$ref": "#/$defs/model", "description": "The shared 3D file."},
+        "derivedFrom": {
+          "$ref": "#/$defs/itemRef",
+          "description": "The version by someone else that this one was made from.",
+          "examples": ["https://example.org/place3d.json#town_hall"]
+        }
+      }
+    },
+    "way": {
+      "description": "Something long that is followed: street, path, rail, river.",
+      "type": "object",
+      "required": ["id", "kind", "geometry"],
+      "additionalProperties": false,
+      "patternProperties": {"^x-": true},
+      "properties": {
+        "id": {"$ref": "#/$defs/id", "description": "Short name of this thing, unique in the whole file.", "examples": ["town_hall"]},
+        "name": {"type": "string", "description": "Name people know it by.", "examples": ["Town hall"]},
+        "names": {"$ref": "#/$defs/translations", "description": "The name in other languages.", "examples": [{"fr": "Mairie", "de": "Rathaus"}]},
+        "description": {"type": "string", "description": "One or two sentences of plain text.", "examples": ["Built in 1897, rebuilt after the fire of 1954."]},
+        "kind": {"type": "string", "pattern": "^[a-z][a-z0-9_]*$", "description": "What this way is.", "$comment": "vocabulary: way", "examples": ["street"]},
+        "geometry": {
+          "oneOf": [{"$ref": "#/$defs/lineString"}, {"$ref": "#/$defs/multiLineString"}],
+          "description": "Line in the middle of the way, longitude first. A third number is the altitude."
+        },
+        "width": {"type": "number", "exclusiveMinimum": 0, "description": "Total width in metres, sidewalks included.", "examples": [12]},
+        "lanes": {"type": "integer", "minimum": 0, "description": "Number of traffic lanes.", "examples": [2]},
+        "oneway": {"type": "boolean", "description": "One way, in the order of the points?", "examples": [false]},
+        "surface": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]*$",
+          "description": "What covers it.",
+          "$comment": "vocabulary: surface",
+          "examples": ["asphalt"]
+        },
+        "material": {"$ref": "#/$defs/materialRef", "description": "Exact material.", "examples": ["#cobble_beige"]},
+        "sidewalk": {
+          "description": "Sidewalks.",
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "left": {"type": "number", "minimum": 0, "description": "Width on the left, in metres, looking along the points. 0 = none.", "examples": [2.5]},
+            "right": {"type": "number", "minimum": 0, "description": "Width on the right.", "examples": [2.5]},
+            "surface": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_]*$",
+              "description": "What covers them.",
+              "$comment": "vocabulary: surface",
+              "examples": ["paving_stones"]
+            }
+          }
+        },
+        "cycleway": {
+          "enum": ["none", "lane", "track", "shared"],
+          "description": "none, lane (painted), track (separated), shared (with walkers or buses).",
+          "examples": ["track"]
+        },
+        "bridge": {"type": "boolean", "description": "On a bridge?", "examples": [false]},
+        "tunnel": {"type": "boolean", "description": "In a tunnel?", "examples": [false]},
+        "layer": {"type": "integer", "description": "Order when ways cross: 0 on the ground, 1 above, -1 below.", "examples": [1]},
+        "trees": {"$ref": "#/$defs/trees"},
+        "color": {"$ref": "#/$defs/color", "description": "Colour of the line, for a metro, tram or bus line.", "examples": ["#0055a4"]},
+        "stops": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["name", "anchor"],
+            "additionalProperties": false,
+            "properties": {
+              "id": {"$ref": "#/$defs/id", "description": "Short name of this thing, unique in the whole file.", "examples": ["town_hall"]},
+              "name": {"type": "string", "description": "Name people know it by.", "examples": ["Town hall"]},
+              "anchor": {"$ref": "#/$defs/anchor"}
+            }
+          },
+          "description": "Stops of the line, in order."
+        },
+        "access": {"enum": ["public", "customers", "staff", "private"], "description": "Who may go in.", "examples": ["public"]},
+        "period": {"$ref": "#/$defs/period", "description": "The time shown, when it differs from the place.", "examples": ["1900"]},
+        "sameAs": {"$ref": "#/$defs/sameAs", "description": "Which real thing this is, with its public numbers.", "examples": [{"wikidata": "Q48435"}]},
+        "model": {"$ref": "#/$defs/model", "description": "The shared 3D file."},
+        "derivedFrom": {
+          "$ref": "#/$defs/itemRef",
+          "description": "The version by someone else that this one was made from.",
+          "examples": ["https://example.org/place3d.json#town_hall"]
+        }
+      }
+    },
+    "roof": {
+      "description": "The roof.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "shape": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]*$",
+          "description": "Shape of the roof.",
+          "$comment": "vocabulary: roof",
+          "examples": ["gabled"]
+        },
+        "height": {"type": "number", "minimum": 0, "description": "Height of the roof alone, in metres.", "examples": [4.2]},
+        "ridge": {"type": "number", "description": "Compass direction of the ridge, in degrees clockwise from north.", "examples": [90]},
+        "material": {"$ref": "#/$defs/materialRef", "description": "What covers it.", "examples": ["slate"]},
+        "color": {"$ref": "#/$defs/color", "description": "Colour.", "examples": ["#4a4f57"]},
+        "access": {"enum": ["public", "customers", "staff", "private"], "description": "Who may go in.", "examples": ["public"]}
+      }
+    },
+    "facade": {
+      "description": "The outside walls.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "material": {"$ref": "#/$defs/materialRef", "description": "Main material of the walls.", "examples": ["stone"]},
+        "color": {"$ref": "#/$defs/color", "description": "Main colour.", "examples": ["#e6dcc8"]},
+        "description": {"type": "string", "description": "One or two sentences of plain text.", "examples": ["Built in 1897, rebuilt after the fire of 1954."]}
+      }
+    },
+    "buildingPart": {
+      "description": "A part with its own shape: tower, wing, dome, porch.",
+      "type": "object",
+      "required": ["id", "part"],
+      "additionalProperties": false,
+      "patternProperties": {"^x-": true},
+      "properties": {
+        "id": {"$ref": "#/$defs/id", "description": "Short name of this thing, unique in the whole file.", "examples": ["town_hall"]},
+        "name": {"type": "string", "description": "Name people know it by.", "examples": ["Town hall"]},
+        "part": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]*$",
+          "description": "What this part is.",
+          "$comment": "vocabulary: part",
+          "examples": ["bell_tower"]
+        },
+        "outline": {"$ref": "#/$defs/localOutline", "description": "Shape seen from above."},
+        "y": {"type": "number", "description": "Height of its underside above the ground, in metres.", "examples": [0]},
+        "height": {"type": "number", "exclusiveMinimum": 0, "description": "Height of its top above the ground, roof included, in metres.", "examples": [32]},
+        "roof": {"$ref": "#/$defs/roof"},
+        "facade": {"$ref": "#/$defs/facade"},
+        "model": {"$ref": "#/$defs/model", "description": "The shared 3D file."}
+      }
+    },
+    "entrance": {
+      "description": "A way in from outside.",
+      "type": "object",
+      "required": ["id", "at"],
+      "additionalProperties": false,
+      "properties": {
+        "id": {"$ref": "#/$defs/id", "description": "Short name of this thing, unique in the whole file.", "examples": ["town_hall"]},
+        "name": {"type": "string", "description": "Name people know it by.", "examples": ["Town hall"]},
+        "kind": {"enum": ["main", "secondary", "service", "emergency", "garage"], "description": "What it is for.", "examples": ["main"]},
+        "at": {"$ref": "#/$defs/localPoint", "description": "Middle of the door.", "examples": [[0, 6.4]]},
+        "level": {"$ref": "#/$defs/id", "description": "Id of the level it opens on.", "examples": ["ground"]},
+        "width": {"type": "number", "exclusiveMinimum": 0, "description": "Width in metres.", "examples": [1.8]},
+        "height": {"type": "number", "exclusiveMinimum": 0, "description": "Height in metres.", "examples": [2.4]},
+        "facing": {
+          "type": "number",
+          "description": "Compass direction you look at when you walk out, in degrees clockwise from the top of the plan (north when the heading of the building is 0).",
+          "examples": [180]
+        },
+        "wheelchair": {"enum": ["yes", "limited", "no"], "description": "Can a wheelchair user get in and around?", "examples": ["yes"]},
+        "access": {"enum": ["public", "customers", "staff", "private"], "description": "Who may go in.", "examples": ["public"]}
+      }
+    },
+    "circulation": {
+      "description": "Something that links levels.",
+      "type": "object",
+      "required": ["id", "kind", "levels"],
+      "additionalProperties": false,
+      "properties": {
+        "id": {"$ref": "#/$defs/id", "description": "Short name of this thing, unique in the whole file.", "examples": ["town_hall"]},
+        "name": {"type": "string", "description": "Name people know it by.", "examples": ["Town hall"]},
+        "kind": {
+          "enum": ["stair", "elevator", "escalator", "ramp", "ladder", "shaft"],
+          "description": "What goes up and down. shaft: pipes and cables, nobody inside.",
+          "examples": ["stair"]
+        },
+        "levels": {
+          "type": "array",
+          "minItems": 1,
+          "items": {"$ref": "#/$defs/id"},
+          "description": "Ids of the levels it serves.",
+          "examples": [["ground", "first"]]
+        },
+        "outline": {"$ref": "#/$defs/localOutline", "description": "Shape seen from above. The same on every level it serves."},
+        "shape": {"enum": ["straight", "l", "u", "spiral", "curved", "scissor"], "description": "Shape of the stairs.", "examples": ["u"]},
+        "width": {"type": "number", "exclusiveMinimum": 0, "description": "Width of the steps or of the door, in metres.", "examples": [1.2]},
+        "riser": {"type": "number", "exclusiveMinimum": 0, "description": "Height of one step, in metres.", "examples": [0.17]},
+        "tread": {"type": "number", "exclusiveMinimum": 0, "description": "Depth of one step, in metres.", "examples": [0.28]},
+        "facing": {
+          "type": "number",
+          "description": "Compass direction you look at when you start to go up, in degrees clockwise from the top of the plan.",
+          "examples": [90]
+        },
+        "direction": {"enum": ["up", "down", "both"], "description": "For an escalator.", "examples": ["up"]},
+        "access": {"enum": ["public", "customers", "staff", "private"], "description": "Who may go in.", "examples": ["public"]},
+        "model": {"$ref": "#/$defs/model", "description": "The shared 3D file."}
+      }
+    },
+    "room": {
+      "description": "A room.",
+      "type": "object",
+      "required": ["id", "kind"],
+      "additionalProperties": false,
+      "patternProperties": {"^x-": true},
+      "properties": {
+        "id": {"$ref": "#/$defs/id", "description": "Short name of this thing, unique in the whole file.", "examples": ["town_hall"]},
+        "name": {"type": "string", "description": "Name people know it by.", "examples": ["Town hall"]},
+        "names": {"$ref": "#/$defs/translations", "description": "The name in other languages.", "examples": [{"fr": "Mairie", "de": "Rathaus"}]},
+        "description": {"type": "string", "description": "One or two sentences of plain text.", "examples": ["Built in 1897, rebuilt after the fire of 1954."]},
+        "kind": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]*$",
+          "description": "What this room is for.",
+          "$comment": "vocabulary: room",
+          "examples": ["classroom"]
+        },
+        "number": {"type": "string", "description": "Number on the door.", "examples": ["A204"]},
+        "outline": {"$ref": "#/$defs/localOutline", "description": "Inside edge of the room."},
+        "holes": {"type": "array", "items": {"$ref": "#/$defs/localOutline"}, "description": "Parts to take away: a patio, a pillar."},
+        "y": {"type": "number", "description": "Height of its floor above the floor of the level, in metres. Default 0.", "examples": [0.4]},
+        "height": {"type": "number", "exclusiveMinimum": 0, "description": "Height from floor to ceiling, in metres.", "examples": [2.7]},
+        "floor": {"$ref": "#/$defs/materialRef", "description": "Floor.", "examples": ["parquet"]},
+        "walls": {"$ref": "#/$defs/materialRef", "description": "Walls.", "examples": ["plaster"]},
+        "ceiling": {"$ref": "#/$defs/materialRef", "description": "Ceiling.", "examples": ["plaster"]},
+        "access": {"enum": ["public", "customers", "staff", "private"], "description": "Who may go in.", "examples": ["public"]},
+        "wheelchair": {"enum": ["yes", "limited", "no"], "description": "Can a wheelchair user get in and around?", "examples": ["yes"]},
+        "sameAs": {"$ref": "#/$defs/sameAs", "description": "Which real thing this is, with its public numbers.", "examples": [{"wikidata": "Q48435"}]},
+        "model": {"$ref": "#/$defs/model", "description": "The shared 3D file."}
+      }
+    },
+    "wall": {
+      "description": "A wall, by its middle line.",
+      "type": "object",
+      "required": ["from", "to"],
+      "additionalProperties": false,
+      "properties": {
+        "from": {"$ref": "#/$defs/localPoint", "description": "One end.", "examples": [[0, 0]]},
+        "to": {"$ref": "#/$defs/localPoint", "description": "Other end.", "examples": [[4.2, 0]]},
+        "kind": {
+          "enum": ["wall", "partition", "glazing", "railing", "curtain"],
+          "description": "wall (carries), partition (light), glazing, railing (low), curtain.",
+          "examples": ["partition"]
+        },
+        "thickness": {"type": "number", "exclusiveMinimum": 0, "description": "Thickness in metres.", "examples": [0.1]},
+        "height": {"type": "number", "exclusiveMinimum": 0, "description": "Height in metres. Default: up to the ceiling.", "examples": [1.1]},
+        "material": {"$ref": "#/$defs/materialRef", "description": "Material.", "examples": ["glass"]}
+      }
+    },
+    "opening": {
+      "description": "A door or a window.",
+      "type": "object",
+      "required": ["kind", "at"],
+      "additionalProperties": false,
+      "properties": {
+        "id": {"$ref": "#/$defs/id", "description": "Short name of this thing, unique in the whole file.", "examples": ["town_hall"]},
+        "kind": {"type": "string", "pattern": "^[a-z][a-z0-9_]*$", "description": "What it is.", "$comment": "vocabulary: opening", "examples": ["door"]},
+        "at": {"$ref": "#/$defs/localPoint", "description": "Middle of the opening, on the wall.", "examples": [[2.1, 0]]},
+        "width": {"type": "number", "exclusiveMinimum": 0, "description": "Width in metres.", "examples": [0.9]},
+        "height": {"type": "number", "exclusiveMinimum": 0, "description": "Height in metres.", "examples": [2.1]},
+        "sill": {"type": "number", "minimum": 0, "description": "Height of its lower edge above the floor, in metres. Default 0.", "examples": [0.9]},
+        "between": {
+          "type": "array",
+          "items": {"type": "string", "pattern": "^(outside|[a-z0-9][a-z0-9_-]*)$"},
+          "minItems": 2,
+          "maxItems": 2,
+          "description": "The two rooms it links, by id, or 'outside'.",
+          "examples": [["hall", "outside"]]
+        },
+        "material": {"$ref": "#/$defs/materialRef", "description": "Material.", "examples": ["glass"]},
+        "access": {"enum": ["public", "customers", "staff", "private"], "description": "Who may go in.", "examples": ["public"]}
+      }
+    },
+    "level": {
+      "description": "A floor of a building.",
+      "type": "object",
+      "required": ["id", "index", "y"],
+      "additionalProperties": false,
+      "patternProperties": {"^x-": true},
+      "properties": {
+        "id": {"$ref": "#/$defs/id", "description": "Short name of this thing, unique in the whole file.", "examples": ["town_hall"]},
+        "name": {"type": "string", "description": "Name people know it by.", "examples": ["Town hall"]},
+        "names": {"$ref": "#/$defs/translations", "description": "The name in other languages.", "examples": [{"fr": "Mairie", "de": "Rathaus"}]},
+        "index": {
+          "type": "number",
+          "description": "Order of the level: 0 = ground floor, 1 = first floor above, -1 = first basement. 0.5 = mezzanine.",
+          "examples": [0]
+        },
+        "y": {"type": "number", "description": "Height of its floor above the anchor, in metres.", "examples": [4.5]},
+        "height": {"type": "number", "exclusiveMinimum": 0, "description": "From this floor to the next one, in metres.", "examples": [3.2]},
+        "outline": {"$ref": "#/$defs/localOutline", "description": "Edge of the floor, when it is not the outline of the building."},
+        "holes": {"type": "array", "items": {"$ref": "#/$defs/localOutline"}, "description": "Openings in the floor: atrium, double height."},
+        "rooms": {"type": "array", "items": {"$ref": "#/$defs/room"}, "description": "Rooms of this level."},
+        "walls": {"type": "array", "items": {"$ref": "#/$defs/wall"}, "description": "Walls that are not simply the edge of a room."},
+        "openings": {"type": "array", "items": {"$ref": "#/$defs/opening"}, "description": "Doors and windows."},
+        "objects": {"type": "array", "items": {"$ref": "#/$defs/object"}, "description": "Furniture and things on this level, placed with at."},
+        "model": {"$ref": "#/$defs/model", "description": "This level alone, as a 3D file. Same origin as the building."}
+      }
+    },
+    "object": {
+      "description": "A thing: bench, tree, statue, car, table. Say what it is with object, or copy another one with like.",
+      "type": "object",
+      "required": ["id"],
+      "additionalProperties": false,
+      "patternProperties": {"^x-": true},
+      "allOf": [{"anyOf": [{"required": ["object"]}, {"required": ["like"]}]}],
+      "properties": {
+        "id": {"$ref": "#/$defs/id", "description": "Short name of this thing, unique in the whole file.", "examples": ["town_hall"]},
+        "object": {"type": "string", "pattern": "^[a-z][a-z0-9_]*$", "description": "What it is.", "$comment": "vocabulary: object", "examples": ["bench"]},
+        "name": {"type": "string", "description": "Name people know it by.", "examples": ["Town hall"]},
+        "names": {"$ref": "#/$defs/translations", "description": "The name in other languages.", "examples": [{"fr": "Mairie", "de": "Rathaus"}]},
+        "description": {"type": "string", "description": "One or two sentences of plain text.", "examples": ["Built in 1897, rebuilt after the fire of 1954."]},
+        "anchor": {"$ref": "#/$defs/anchor", "description": "Where it stands, outdoors."},
+        "at": {"$ref": "#/$defs/localPoint", "description": "Where it stands, indoors.", "examples": [[2.4, -1]]},
+        "repeat": {
+          "type": "array",
+          "minItems": 1,
+          "items": {"type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 3},
+          "description": "The same thing several times: [longitude, latitude] outdoors or [x, z] indoors, then its heading if needed. Used instead of anchor or at.",
+          "examples": [[[1.2, 0.5, 0], [1.2, 1.5, 0]]]
+        },
+        "geometry": {
+          "oneOf": [{"$ref": "#/$defs/lineString"}, {"$ref": "#/$defs/polygon"}, {"$ref": "#/$defs/multiPoint"}],
+          "description": "For something long or wide outdoors: fence, hedge, wall, painted line."
+        },
+        "line": {
+          "type": "array",
+          "minItems": 2,
+          "items": {"$ref": "#/$defs/localPoint"},
+          "description": "For something long indoors: counter, rail, rope.",
+          "examples": [[[0, 0], [3, 0]]]
+        },
+        "like": {"$ref": "#/$defs/id", "description": "Id of another object to copy. Only what is written here changes.", "examples": ["chair"]},
+        "room": {"$ref": "#/$defs/id", "description": "Id of the room it is in.", "examples": ["living"]},
+        "y": {"type": "number", "description": "Height in metres above the ground outdoors, above the floor indoors. Default 0.", "examples": [2.4]},
+        "heading": {
+          "type": "number",
+          "description": "Direction in degrees, clockwise seen from above. 0 = as exported. The front of an object is its +Z side, so it looks south at 0.",
+          "examples": [90]
+        },
+        "scale": {"type": "number", "exclusiveMinimum": 0, "description": "Size compared with the file. Default 1.", "examples": [1.1]},
+        "size": {
+          "type": "array",
+          "items": {"type": "number", "minimum": 0},
+          "minItems": 3,
+          "maxItems": 3,
+          "description": "Width (x), height (y) and depth (z) in metres.",
+          "examples": [[1.8, 0.85, 0.6]]
+        },
+        "count": {"type": "integer", "minimum": 1, "description": "How many there are, when their places are not known.", "examples": [40]},
+        "material": {"$ref": "#/$defs/materialRef", "description": "Main material.", "examples": ["wood"]},
+        "color": {"$ref": "#/$defs/color", "description": "Main colour.", "examples": ["#7a5230"]},
+        "text": {"type": "string", "description": "What is written on it.", "examples": ["Place du Marché"]},
+        "species": {"type": "string", "pattern": "^[a-z][a-z0-9_]*$", "description": "For a plant.", "$comment": "vocabulary: species", "examples": ["plane"]},
+        "light": {
+          "description": "The light it gives.",
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "color": {"$ref": "#/$defs/color", "description": "Colour of the light.", "examples": ["#ffd9a0"]},
+            "lumens": {"type": "number", "minimum": 0, "description": "Brightness in lumens. A bedside lamp gives 400, a street lamp 8000.", "examples": [800]},
+            "range": {"type": "number", "exclusiveMinimum": 0, "description": "How far it lights, in metres.", "examples": [12]},
+            "angle": {
+              "type": "number",
+              "exclusiveMinimum": 0,
+              "maximum": 360,
+              "description": "Width of the beam in degrees. 360 = all around.",
+              "examples": [120]
+            },
+            "on": {"enum": ["always", "night", "never"], "description": "When it is on.", "examples": ["night"]}
+          }
+        },
+        "period": {"$ref": "#/$defs/period", "description": "The time shown, when it differs from the place.", "examples": ["1900"]},
+        "sameAs": {"$ref": "#/$defs/sameAs", "description": "Which real thing this is, with its public numbers.", "examples": [{"wikidata": "Q48435"}]},
+        "model": {"$ref": "#/$defs/model", "description": "The shared 3D file."},
+        "variants": {"type": "array", "items": {"$ref": "#/$defs/variant"}, "description": "Other files of the same thing."},
+        "derivedFrom": {
+          "$ref": "#/$defs/itemRef",
+          "description": "The version by someone else that this one was made from.",
+          "examples": ["https://example.org/place3d.json#town_hall"]
+        }
+      }
+    },
+    "building": {
+      "description": "A building.",
+      "type": "object",
+      "required": ["id", "anchor"],
+      "additionalProperties": false,
+      "patternProperties": {"^x-": true},
+      "properties": {
+        "id": {"$ref": "#/$defs/id", "description": "Short name of this thing, unique in the whole file.", "examples": ["town_hall"]},
+        "name": {"type": "string", "description": "Name people know it by.", "examples": ["Town hall"]},
+        "names": {"$ref": "#/$defs/translations", "description": "The name in other languages.", "examples": [{"fr": "Mairie", "de": "Rathaus"}]},
+        "description": {"type": "string", "description": "One or two sentences of plain text.", "examples": ["Built in 1897, rebuilt after the fire of 1954."]},
+        "kind": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]*$",
+          "description": "What this building is.",
+          "$comment": "vocabulary: building",
+          "examples": ["church"]
+        },
+        "anchor": {"$ref": "#/$defs/anchor", "description": "Point on the ground at the centre of the building. It is the origin of the model file."},
+        "heading": {
+          "type": "number",
+          "description": "Direction in degrees, clockwise seen from above. 0 = as exported. Turns the model and everything indoors together.",
+          "examples": [0]
+        },
+        "geometry": {"oneOf": [{"$ref": "#/$defs/polygon"}, {"$ref": "#/$defs/multiPolygon"}], "description": "Outline on the ground, longitude first."},
+        "sameAs": {"$ref": "#/$defs/sameAs", "description": "Which real building this is. Two entries sharing one of these numbers are the same building."},
+        "parcels": {
+          "type": "array",
+          "minItems": 1,
+          "items": {"$ref": "#/$defs/registerNumber"},
+          "description": "Land parcels it stands on. Never a proof that two buildings are the same.",
+          "examples": [[{"registry": "CH-EGRID", "id": "CH307766467717"}]]
+        },
+        "replaces": {
+          "type": "array",
+          "items": {"type": "string", "pattern": "^(node|way|relation)/[0-9]+$"},
+          "description": "OpenStreetMap elements to hide when this model is shown on a map.",
+          "examples": [["way/409525865"]]
+        },
+        "height": {"type": "number", "exclusiveMinimum": 0, "description": "Height of its highest point above the ground, in metres.", "examples": [21.5]},
+        "y": {
+          "type": "number",
+          "description": "Height of its underside above the ground, in metres. Default 0. For a building over a street.",
+          "examples": [4]
+        },
+        "floorsAbove": {"type": "integer", "minimum": 0, "description": "Number of floors from the ground floor up.", "examples": [4]},
+        "floorsBelow": {"type": "integer", "minimum": 0, "description": "Number of basements.", "examples": [1]},
+        "basis": {
+          "enum": ["measured", "official", "map", "photo", "estimated"],
+          "description": "Where the sizes come from: measured on site, official data, a map, photos, or a guess.",
+          "examples": ["official"]
+        },
+        "form": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]*$",
+          "description": "How it is laid out.",
+          "$comment": "vocabulary: form",
+          "examples": ["courtyard"]
+        },
+        "roof": {"$ref": "#/$defs/roof"},
+        "facade": {"$ref": "#/$defs/facade"},
+        "built": {"$ref": "#/$defs/period", "description": "When it was built.", "examples": ["1897"]},
+        "period": {"$ref": "#/$defs/period", "description": "The time shown, when it differs from the place.", "examples": ["1900"]},
+        "access": {"enum": ["public", "customers", "staff", "private"], "description": "Who may go in.", "examples": ["public"]},
+        "wheelchair": {"enum": ["yes", "limited", "no"], "description": "Can a wheelchair user get in and around?", "examples": ["yes"]},
+        "parts": {"type": "array", "items": {"$ref": "#/$defs/buildingPart"}, "description": "Its parts, when one shape is not enough."},
+        "entrances": {"type": "array", "items": {"$ref": "#/$defs/entrance"}, "description": "Ways in from outside."},
+        "levels": {"type": "array", "items": {"$ref": "#/$defs/level"}, "description": "Its floors."},
+        "circulation": {"type": "array", "items": {"$ref": "#/$defs/circulation"}, "description": "Stairs, lifts and ramps."},
+        "detail": {
+          "enum": ["volume", "facades", "detailed", "interior"],
+          "description": "What the model holds: volume (plain shape), facades (walls and windows), detailed (relief), interior (you can go in).",
+          "examples": ["facades"]
+        },
+        "style": {"enum": ["realistic", "lowpoly", "voxel", "cartoon", "other"], "description": "Look of the model.", "examples": ["realistic"]},
+        "model": {"$ref": "#/$defs/model", "description": "The shared file. Without this block the building is listed but cannot be reused."},
+        "variants": {"type": "array", "items": {"$ref": "#/$defs/variant"}, "description": "Other files of the same building."},
+        "downloads": {"type": "array", "items": {"$ref": "#/$defs/download"}, "description": "The same building in other formats."},
+        "derivedFrom": {
+          "$ref": "#/$defs/itemRef",
+          "description": "The version by someone else that this one was made from.",
+          "examples": ["https://example.org/place3d.json#town_hall"]
+        }
+      }
+    },
+    "reuse": {
+      "description": "Something taken from another project.",
+      "type": "object",
+      "additionalProperties": false,
+      "anyOf": [{"required": ["building"]}, {"required": ["object"]}, {"required": ["area"]}],
+      "properties": {
+        "building": {
+          "$ref": "#/$defs/itemRef",
+          "description": "A building taken from another project.",
+          "examples": ["https://example.org/place3d.json#town_hall"]
+        },
+        "object": {"$ref": "#/$defs/itemRef", "description": "An object taken from another project.", "examples": ["https://example.org/place3d.json#bench"]},
+        "area": {
+          "$ref": "#/$defs/itemRef",
+          "description": "A piece of ground taken from another project.",
+          "examples": ["https://example.org/place3d.json#market_square"]
+        },
+        "as": {"$ref": "#/$defs/id", "description": "Id it has in this file, if it is described here too.", "examples": ["town_hall"]},
+        "changed": {"type": "boolean", "description": "Did you change the file?", "examples": [false]}
+      }
+    },
+    "viewpoint": {
+      "description": "A place to look from.",
+      "type": "object",
+      "required": ["id"],
+      "additionalProperties": false,
+      "anyOf": [{"required": ["anchor"]}, {"required": ["building", "at"]}],
+      "properties": {
+        "id": {"$ref": "#/$defs/id", "description": "Short name of this thing, unique in the whole file.", "examples": ["town_hall"]},
+        "name": {"type": "string", "description": "Name people know it by.", "examples": ["Town hall"]},
+        "kind": {
+          "enum": ["start", "photo", "panorama", "overview"],
+          "description": "start (where a visitor arrives), photo (a nice view), panorama (look all around), overview (from above).",
+          "examples": ["start"]
+        },
+        "anchor": {"$ref": "#/$defs/anchor", "description": "Where the viewer stands, outdoors."},
+        "building": {"$ref": "#/$defs/id", "description": "Id of the building, indoors.", "examples": ["town_hall"]},
+        "level": {"$ref": "#/$defs/id", "description": "Id of the level, indoors.", "examples": ["ground"]},
+        "at": {"$ref": "#/$defs/localPoint", "description": "Where the viewer stands, indoors.", "examples": [[0, 3]]},
+        "y": {"type": "number", "description": "Height of the eyes above the ground or the floor, in metres. Default 1.6.", "examples": [1.6]},
+        "facing": {
+          "type": "number",
+          "description": "Compass direction looked at, in degrees clockwise from north; indoors, from the top of the plan.",
+          "examples": [45]
+        },
+        "pitch": {"type": "number", "minimum": -90, "maximum": 90, "description": "Look up (+) or down (-), in degrees.", "examples": [-10]},
+        "fov": {"type": "number", "exclusiveMinimum": 0, "maximum": 180, "description": "Vertical angle seen, in degrees.", "examples": [50]},
+        "image": {"$ref": "#/$defs/image", "description": "What is seen from there."}
+      }
+    },
+    "route": {
+      "description": "A way to go through the place.",
+      "type": "object",
+      "required": ["id", "kind"],
+      "additionalProperties": false,
+      "anyOf": [{"required": ["geometry"]}, {"required": ["stops"]}],
+      "properties": {
+        "id": {"$ref": "#/$defs/id", "description": "Short name of this thing, unique in the whole file.", "examples": ["town_hall"]},
+        "name": {"type": "string", "description": "Name people know it by.", "examples": ["Town hall"]},
+        "description": {"type": "string", "description": "One or two sentences of plain text.", "examples": ["Built in 1897, rebuilt after the fire of 1954."]},
+        "kind": {
+          "enum": ["walk", "run", "ride", "drive", "rail", "boat", "fly", "visit"],
+          "description": "How people move. visit: from one thing to the next.",
+          "examples": ["walk"]
+        },
+        "geometry": {"$ref": "#/$defs/lineString", "description": "The line followed, longitude first. A third number is the altitude."},
+        "stops": {
+          "type": "array",
+          "items": {"$ref": "#/$defs/id"},
+          "description": "Ids of the viewpoints, buildings, rooms or objects to stop at, in order.",
+          "examples": [["station", "town_hall"]]
+        },
+        "loop": {"type": "boolean", "description": "Does it come back to its start?", "examples": [true]},
+        "length": {"type": "number", "exclusiveMinimum": 0, "description": "Length in metres.", "examples": [4200]},
+        "climb": {"type": "number", "minimum": 0, "description": "Total climb in metres.", "examples": [85]},
+        "wheelchair": {"enum": ["yes", "limited", "no"], "description": "Can a wheelchair user get in and around?", "examples": ["yes"]}
+      }
+    },
+    "sound": {
+      "description": "A sound of the place.",
+      "type": "object",
+      "required": ["url", "license"],
+      "additionalProperties": false,
+      "properties": {
+        "id": {"$ref": "#/$defs/id", "description": "Short name of this thing, unique in the whole file.", "examples": ["town_hall"]},
+        "name": {"type": "string", "description": "Name people know it by.", "examples": ["Town hall"]},
+        "url": {"type": "string", "minLength": 1, "description": "Audio file.", "examples": ["sounds/bells.ogg"]},
+        "license": {"$ref": "#/$defs/spdx", "description": "Its licence.", "examples": ["CC0-1.0"]},
+        "credits": {"$ref": "#/$defs/credits"},
+        "anchor": {"$ref": "#/$defs/anchor"},
+        "building": {"$ref": "#/$defs/id", "description": "Id of the building it is heard in.", "examples": ["church"]},
+        "radius": {"type": "number", "exclusiveMinimum": 0, "description": "Distance at which it is no longer heard, in metres.", "examples": [120]},
+        "loop": {"type": "boolean", "description": "Does it repeat?", "examples": [true]}
+      }
+    },
+    "ambience": {
+      "description": "How the place feels when you arrive. A world may ignore it.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "time": {"type": "string", "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$", "description": "Local time shown.", "examples": ["18:30"]},
+        "season": {"enum": ["spring", "summer", "autumn", "winter"], "description": "Season shown.", "examples": ["summer"]},
+        "weather": {"enum": ["clear", "cloudy", "overcast", "rain", "snow", "fog", "storm"], "description": "Weather shown.", "examples": ["clear"]},
+        "sky": {
+          "description": "Image of the sky.",
+          "type": "object",
+          "required": ["url", "license"],
+          "additionalProperties": false,
+          "properties": {
+            "url": {"type": "string", "minLength": 1, "description": "Panorama image of the sky.", "examples": ["sky/evening.hdr"]},
+            "license": {"$ref": "#/$defs/spdx", "description": "Its licence.", "examples": ["CC0-1.0"]},
+            "credits": {"$ref": "#/$defs/credits"}
+          }
+        },
+        "sounds": {"type": "array", "items": {"$ref": "#/$defs/sound"}, "description": "Sounds of the place."}
       }
     }
   }
