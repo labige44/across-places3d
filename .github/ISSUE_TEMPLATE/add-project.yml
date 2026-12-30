@@ -1,0 +1,33 @@
+name: Add a project
+description: Put a 3D place on the list.
+title: "Add: "
+body:
+  - type: input
+    id: name
+    attributes:
+      label: Name of the project
+    validations:
+      required: true
+  - type: input
+    id: place
+    attributes:
+      label: Place shown
+      description: A real region, city, district, street or building.
+    validations:
+      required: true
+  - type: input
+    id: link
+    attributes:
+      label: Repository or website
+    validations:
+      required: true
+  - type: input
+    id: licence
+    attributes:
+      label: Licence of the code and of the models
+      description: Leave empty if there is none.
+  - type: input
+    id: file
+    attributes:
+      label: Address of your place3d.json
+      description: Optional.

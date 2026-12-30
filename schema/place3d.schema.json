@@ -1,0 +1,169 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Across Place 3D, place3d.json 0.1 (draft)",
+  "description": "One file per 3D project, at the root of its repository: which real place it shows, which buildings it knows, and which ones others may reuse. The file is a GeoJSON Feature.",
+  "type": "object",
+  "required": ["type", "geometry", "properties"],
+  "additionalProperties": false,
+  "properties": {
+    "type": { "const": "Feature" },
+    "geometry": {
+      "description": "Where the place is: a point or an outline, longitude first (GeoJSON, WGS84).",
+      "oneOf": [
+        {
+          "type": "object",
+          "required": ["type", "coordinates"],
+          "properties": {
+            "type": { "const": "Point" },
+            "coordinates": { "$ref": "#/$defs/position" }
+          }
+        },
+        {
+          "type": "object",
+          "required": ["type", "coordinates"],
+          "properties": {
+            "type": { "const": "Polygon" },
+            "coordinates": {
+              "type": "array",
+              "minItems": 1,
+              "items": { "type": "array", "minItems": 4, "items": { "$ref": "#/$defs/position" } }
+            }
+          }
+        }
+      ]
+    },
+    "properties": {
+      "type": "object",
+      "required": ["place3d", "name", "level"],
+      "anyOf": [{ "required": ["url"] }, { "required": ["repository"] }],
+      "additionalProperties": false,
+      "patternProperties": { "^x-": true },
+      "properties": {
+        "place3d": { "const": "0.1" },
+        "name": { "type": "string", "minLength": 1 },
+        "alternateNames": { "type": "array", "items": { "type": "string" } },
+        "description": { "type": "string" },
+        "country": { "type": "string", "pattern": "^[A-Z]{2}$" },
+        "level": { "enum": ["world", "region", "city", "district", "street", "building", "floor", "room"] },
+        "period": { "$ref": "#/$defs/period" },
+        "url": { "type": "string", "format": "uri" },
+        "repository": { "type": "string", "format": "uri" },
+        "license": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "code": { "$ref": "#/$defs/spdx" },
+            "models": { "$ref": "#/$defs/spdx" }
+          }
+        },
+        "image": {
+          "type": "object",
+          "required": ["url", "license", "credit"],
+          "additionalProperties": false,
+          "properties": {
+            "url": { "type": "string", "minLength": 1 },
+            "license": { "$ref": "#/$defs/spdx" },
+            "credit": { "type": "string" }
+          }
+        },
+        "sources": { "type": "array", "items": { "type": "string" } },
+        "buildings": { "type": "array", "items": { "$ref": "#/$defs/building" } },
+        "uses": { "type": "array", "items": { "$ref": "#/$defs/reuse" } }
+      }
+    }
+  },
+  "$defs": {
+    "position": {
+      "type": "array",
+      "prefixItems": [
+        { "type": "number", "minimum": -180, "maximum": 180 },
+        { "type": "number", "minimum": -90, "maximum": 90 }
+      ],
+      "minItems": 2,
+      "maxItems": 3
+    },
+    "period": {
+      "description": "The time the model shows: 'present' or a year. Two periods of one building are two entries.",
+      "type": "string",
+      "pattern": "^(present|-?[0-9]{1,4})$"
+    },
+    "spdx": {
+      "description": "SPDX licence identifier, for example CC-BY-4.0, CC-BY-SA-4.0, CC0-1.0, ODbL-1.0, MIT.",
+      "type": "string",
+      "pattern": "^[A-Za-z0-9.+-]+$"
+    },
+    "building": {
+      "type": "object",
+      "required": ["id", "anchor"],
+      "additionalProperties": false,
+      "patternProperties": { "^x-": true },
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9_-]*$" },
+        "name": { "type": "string" },
+        "anchor": {
+          "description": "Point on the ground at the centre of the building. It is the origin of the model file.",
+          "type": "object",
+          "required": ["lat", "lon"],
+          "additionalProperties": false,
+          "properties": {
+            "lat": { "type": "number", "minimum": -90, "maximum": 90 },
+            "lon": { "type": "number", "minimum": -180, "maximum": 180 },
+            "altitude": { "type": "number", "description": "Metres above sea level. Optional: a world may put the building on its own ground." }
+          }
+        },
+        "sameAs": {
+          "description": "Which real building this is. Two entries sharing one of these numbers are the same building.",
+          "type": "object",
+          "additionalProperties": false,
+          "minProperties": 1,
+          "properties": {
+            "wikidata": { "type": "string", "pattern": "^Q[0-9]+$" },
+            "osm": { "type": "string", "pattern": "^(node|way|relation)/[0-9]+$" },
+            "national": {
+              "type": "object",
+              "required": ["registry", "id"],
+              "additionalProperties": false,
+              "properties": {
+                "registry": { "type": "string", "examples": ["swissBUILDINGS3D", "RNB"] },
+                "id": { "type": "string" }
+              }
+            },
+            "overture": { "type": "string" },
+            "3dmr": { "type": "integer" }
+          }
+        },
+        "model": {
+          "description": "The shared file. glTF binary. 1 unit = 1 metre, +Y up, +X east, +Z south, origin at the anchor. Without this block the building is listed but cannot be reused.",
+          "type": "object",
+          "required": ["url", "license"],
+          "additionalProperties": false,
+          "properties": {
+            "url": { "type": "string", "pattern": "\\.glb$" },
+            "license": { "$ref": "#/$defs/spdx" },
+            "credits": { "type": "array", "items": { "type": "string" }, "description": "Credits that travel with the file (author, data providers)." },
+            "triangles": { "type": "integer", "minimum": 1 }
+          }
+        },
+        "detail": { "enum": ["volume", "facades", "detailed", "interior"] },
+        "style": { "enum": ["realistic", "lowpoly", "voxel", "cartoon", "other"] },
+        "period": { "$ref": "#/$defs/period" },
+        "derivedFrom": { "$ref": "#/$defs/buildingRef" }
+      }
+    },
+    "buildingRef": {
+      "description": "Link to a building in someone's file: address of their place3d.json, then # and the building id.",
+      "type": "string",
+      "format": "uri",
+      "pattern": "^https://.+#[a-z0-9][a-z0-9_-]*$"
+    },
+    "reuse": {
+      "type": "object",
+      "required": ["building"],
+      "additionalProperties": false,
+      "properties": {
+        "building": { "$ref": "#/$defs/buildingRef" },
+        "changed": { "type": "boolean" }
+      }
+    }
+  }
+}

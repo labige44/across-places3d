@@ -1,0 +1,17 @@
+name: Fix or remove an entry
+description: Correct an entry, or ask for its removal.
+title: "Entry: "
+body:
+  - type: input
+    id: name
+    attributes:
+      label: Name of the project on the list
+    validations:
+      required: true
+  - type: textarea
+    id: change
+    attributes:
+      label: What to change
+      description: A removal asked by the author is done without discussion.
+    validations:
+      required: true

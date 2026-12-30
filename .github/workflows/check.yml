@@ -1,0 +1,11 @@
+name: check
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: pipx run check-jsonschema --schemafile schema/place3d.schema.json examples/*.json
+      - run: pipx run check-jsonschema --schemafile schema/list.schema.json list/places.geojson
