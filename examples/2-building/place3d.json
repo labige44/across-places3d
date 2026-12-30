@@ -1,0 +1,77 @@
+{
+  "type": "Feature",
+  "geometry": {"type": "Point", "coordinates": [6.8043438, 46.3927386]},
+  "properties": {
+    "place3d": "0.2",
+    "name": "Château de Saint-Gingolph",
+    "description": "One building on the Swiss side of a village cut in two by a border: both countries number it. The model is the plain volume, made from this file with place3d.py build.",
+    "country": "CH",
+    "level": "building",
+    "kind": "castle",
+    "period": "present",
+    "repository": "https://github.com/labige44/across-places3d",
+    "license": {"models": "ODbL-1.0", "data": "ODbL-1.0"},
+    "updated": "2026-12-31",
+    "sources": [
+      {
+        "name": "OpenStreetMap contributors",
+        "url": "https://www.openstreetmap.org/copyright",
+        "license": "ODbL-1.0",
+        "used": "outlines, names and positions"
+      }
+    ],
+    "buildings": [
+      {
+        "id": "castle",
+        "name": "Château de Saint-Gingolph",
+        "names": {"fr": "Château de Saint-Gingolph"},
+        "kind": "castle",
+        "anchor": {"lat": 46.3927386, "lon": 6.8043438},
+        "sameAs": {
+          "wikidata": "Q2970518",
+          "osm": "way/409525865",
+          "overture": "a3d06c43-702f-4c44-b652-b298e1628b57",
+          "national": [
+            {"registry": "CH-EGID", "id": "927377"},
+            {"registry": "FR-RNB", "id": "MXK1FM8ZMWK5"},
+            {"registry": "FR-BDTOPO", "id": "BATIMENT0000000067388955"}
+          ]
+        },
+        "parcels": [{"registry": "CH-EGRID", "id": "CH307766467717"}],
+        "height": 9.6,
+        "floorsAbove": 3,
+        "basis": "estimated",
+        "roof": {"shape": "half_hipped"},
+        "built": "1585",
+        "detail": "volume",
+        "style": "other",
+        "model": {
+          "url": "models/castle.glb",
+          "license": "ODbL-1.0",
+          "credits": [
+            {
+              "name": "OpenStreetMap contributors",
+              "url": "https://www.openstreetmap.org/copyright",
+              "license": "ODbL-1.0"
+            }
+          ],
+          "size": [30.37, 9.6, 32.29],
+          "triangles": 43,
+          "bytes": 4636,
+          "sha256": "62559f0862fe046b7f07f192f94a3dadbef212873984d82c0f45122f8c94b79b"
+        },
+        "geometry": {
+          "type": "Polygon",
+          "coordinates": [
+            [
+              [6.8042907, 46.3928914], [6.8042028, 46.3927822], [6.8041483, 46.3927145],
+              [6.8042953, 46.3926582], [6.8043024, 46.3926555], [6.804445, 46.3926009],
+              [6.8045431, 46.3927228], [6.8043777, 46.3927862], [6.8044219, 46.3928411],
+              [6.8042907, 46.3928914]
+            ]
+          ]
+        }
+      }
+    ]
+  }
+}

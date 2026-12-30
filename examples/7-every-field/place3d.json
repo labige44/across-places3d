@@ -1,0 +1,669 @@
+{
+  "$schema": "https://raw.githubusercontent.com/labige44/across-places3d/master/schema/place3d.schema.json",
+  "type": "Feature",
+  "bbox": [-30.0007026, 39.9994596, -29.9992974, 40.0005404],
+  "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+      [
+        [-30.0007026, 40.0005404], [-29.9992974, 40.0005404], [-29.9992974, 39.9994596],
+        [-30.0007026, 39.9994596], [-30.0007026, 40.0005404]
+      ]
+    ]
+  },
+  "properties": {
+    "place3d": "0.2",
+    "name": "Example hamlet",
+    "names": {"fr": "Hameau d’exemple"},
+    "alternateNames": ["Nowhere"],
+    "description": "An invented hamlet in the middle of the ocean. It uses every field of the format once, to test readers.",
+    "country": "PT",
+    "level": "district",
+    "kind": "city",
+    "period": "1890/1920",
+    "url": "https://example.org/hamlet",
+    "repository": "https://example.org/hamlet/source",
+    "license": {"code": "MIT", "models": "CC0-1.0", "data": "CC0-1.0"},
+    "authors": [{"name": "Example Studio", "url": "https://example.org/"}],
+    "updated": "2026-12-31",
+    "image": {
+      "url": "https://example.org/pictures/hamlet.jpg",
+      "license": "CC0-1.0",
+      "credit": "Example Studio",
+      "alt": "The hamlet from above"
+    },
+    "sources": [
+      {
+        "name": "Invented survey",
+        "url": "https://example.org/survey",
+        "license": "CC0-1.0",
+        "date": "2026-12-31",
+        "used": "everything"
+      }
+    ],
+    "sameAs": {"wikidata": "Q1000001"},
+    "partOf": "https://example.org/island/place3d.json",
+    "hasPart": [
+      {
+        "name": "Harbour",
+        "url": "https://example.org/harbour/place3d.json",
+        "geometry": {"type": "Point", "coordinates": [-29.9964869, 40.0]}
+      }
+    ],
+    "origin": {"lat": 40.0, "lon": -30.0, "altitude": 12},
+    "model": {
+      "url": "https://example.org/models/hamlet.glb",
+      "license": "CC0-1.0",
+      "credits": [{"name": "Example Studio", "url": "https://example.org/", "license": "CC0-1.0", "role": "models"}],
+      "origin": "place"
+    },
+    "tiles": {
+      "url": "https://example.org/tiles/tileset.json",
+      "license": "CC0-1.0",
+      "credits": [{"name": "Example Studio", "url": "https://example.org/", "license": "CC0-1.0", "role": "models"}]
+    },
+    "terrain": {
+      "model": {
+        "url": "https://example.org/models/ground.glb",
+        "license": "CC0-1.0",
+        "credits": [{"name": "Example Studio", "url": "https://example.org/", "license": "CC0-1.0", "role": "models"}],
+        "origin": "place"
+      },
+      "heightmap": {
+        "url": "https://example.org/ground/height.png",
+        "size": [120, 120],
+        "min": 0,
+        "max": 14,
+        "license": "CC0-1.0",
+        "credits": [{"name": "Example Studio", "url": "https://example.org/", "license": "CC0-1.0", "role": "models"}]
+      },
+      "altitude": 12,
+      "source": "Invented survey"
+    },
+    "ambience": {
+      "time": "18:30",
+      "season": "autumn",
+      "weather": "cloudy",
+      "sky": {
+        "url": "https://example.org/sky/evening.hdr",
+        "license": "CC0-1.0",
+        "credits": [{"name": "Example Studio", "url": "https://example.org/", "license": "CC0-1.0", "role": "models"}]
+      },
+      "sounds": [
+        {
+          "id": "bell",
+          "name": "Bell",
+          "url": "https://example.org/sounds/bell.ogg",
+          "license": "CC0-1.0",
+          "credits": [{"name": "Example Studio", "url": "https://example.org/", "license": "CC0-1.0", "role": "models"}],
+          "anchor": {"lat": 40.0, "lon": -29.9998829},
+          "building": "hall",
+          "radius": 200,
+          "loop": false
+        }
+      ]
+    },
+    "materials": [
+      {
+        "id": "warm_plaster",
+        "name": "Warm plaster",
+        "material": "plaster",
+        "color": "#e8d6b8",
+        "roughness": 0.9,
+        "metalness": 0,
+        "opacity": 1
+      },
+      {
+        "id": "floor_tiles",
+        "material": "ceramic",
+        "color": "#b5654a",
+        "emissive": "#000000",
+        "textures": {
+          "color": "https://example.org/textures/tiles-color.jpg",
+          "normal": "https://example.org/textures/tiles-normal.jpg",
+          "roughness": "https://example.org/textures/tiles-roughness.jpg",
+          "metalness": "https://example.org/textures/tiles-metalness.jpg",
+          "occlusion": "https://example.org/textures/tiles-occlusion.jpg"
+        },
+        "size": [1.2, 1.2],
+        "license": "CC0-1.0",
+        "credits": [{"name": "Example Studio", "url": "https://example.org/", "license": "CC0-1.0", "role": "models"}]
+      }
+    ],
+    "viewpoints": [
+      {
+        "id": "arrival",
+        "name": "Arrival",
+        "kind": "start",
+        "anchor": {"lat": 39.9997298, "lon": -30.0002342},
+        "y": 1.6,
+        "facing": 35,
+        "pitch": 5,
+        "fov": 55,
+        "image": {
+          "url": "https://example.org/pictures/arrival.jpg",
+          "license": "CC0-1.0",
+          "credit": "Example Studio",
+          "alt": "The hall from the street"
+        }
+      },
+      {
+        "id": "in_the_lobby",
+        "kind": "photo",
+        "building": "hall",
+        "level": "ground",
+        "at": [0, 3],
+        "facing": 0
+      }
+    ],
+    "routes": [
+      {
+        "id": "round",
+        "name": "Round the hamlet",
+        "description": "A short walk.",
+        "kind": "walk",
+        "geometry": {
+          "type": "LineString",
+          "coordinates": [
+            [-30.0002342, 39.9997298], [-29.9998243, 39.9997298], [-29.9998243, 40.0001801],
+            [-30.0002342, 40.0000901], [-30.0002342, 39.9997298]
+          ]
+        },
+        "stops": ["arrival", "hall", "fountain"],
+        "loop": true,
+        "length": 176,
+        "climb": 2,
+        "wheelchair": "yes"
+      }
+    ],
+    "uses": [
+      {"object": "https://example.org/elsewhere/place3d.json#fountain", "as": "fountain", "changed": false},
+      {"area": "https://example.org/elsewhere/place3d.json#green", "as": "green", "changed": true}
+    ],
+    "areas": [
+      {
+        "id": "green",
+        "name": "Village green",
+        "names": {"fr": "Pré communal"},
+        "description": "Grass with trees around.",
+        "kind": "park",
+        "geometry": {
+          "type": "Polygon",
+          "coordinates": [
+            [
+              [-30.0005855, 40.0004503], [-30.0001171, 40.0004503], [-30.0001171, 40.0001351],
+              [-30.0005855, 40.0001351], [-30.0005855, 40.0004503]
+            ]
+          ]
+        },
+        "surface": "grass",
+        "material": "grass",
+        "color": "#8fbf6a",
+        "y": 0.1,
+        "relief": "slope",
+        "trees": {"density": "sparse", "species": ["oak"], "height": 9, "count": 12},
+        "access": "public",
+        "period": "present",
+        "sameAs": {"osm": "way/4"},
+        "model": {
+          "url": "https://example.org/models/green.glb",
+          "license": "CC0-1.0",
+          "credits": [{"name": "Example Studio", "url": "https://example.org/", "license": "CC0-1.0", "role": "models"}]
+        },
+        "derivedFrom": "https://example.org/elsewhere/place3d.json#green"
+      },
+      {
+        "id": "pitch",
+        "kind": "sports_pitch",
+        "sport": "football",
+        "geometry": {
+          "type": "Polygon",
+          "coordinates": [
+            [
+              [-29.9997658, 40.0004503], [-29.9993559, 40.0004503], [-29.9993559, 40.0002252],
+              [-29.9997658, 40.0002252], [-29.9997658, 40.0004503]
+            ]
+          ]
+        }
+      },
+      {
+        "id": "orchards",
+        "kind": "orchard",
+        "geometry": {
+          "type": "MultiPolygon",
+          "coordinates": [
+            [
+              [
+                [-30.0006441, 39.9997298], [-30.0004684, 39.9997298], [-30.0004684, 39.9995497],
+                [-30.0006441, 39.9995497], [-30.0006441, 39.9997298]
+              ]
+            ],
+            [
+              [
+                [-30.0004099, 39.9997298], [-30.0002342, 39.9997298], [-30.0002342, 39.9995497],
+                [-30.0004099, 39.9995497], [-30.0004099, 39.9997298]
+              ]
+            ]
+          ]
+        }
+      },
+      {
+        "id": "pond",
+        "name": "Pond",
+        "kind": "pond",
+        "geometry": {
+          "type": "Polygon",
+          "coordinates": [
+            [
+              [-29.9997658, 39.9997748], [-29.999473, 39.9997748], [-29.999473, 39.9995947],
+              [-29.9997658, 39.9995947], [-29.9997658, 39.9997748]
+            ]
+          ]
+        },
+        "water": {"edge": "reeds", "depth": 1.5, "altitude": 11.4, "salt": false, "frozen": false}
+      }
+    ],
+    "ways": [
+      {
+        "id": "main_street",
+        "name": "Main street",
+        "names": {"fr": "Grande rue"},
+        "description": "The only street.",
+        "kind": "street",
+        "geometry": {"type": "LineString", "coordinates": [[-30.0007026, 39.9998649], [-29.9992974, 39.9998649]]},
+        "width": 6,
+        "lanes": 2,
+        "oneway": false,
+        "surface": "asphalt",
+        "material": "asphalt",
+        "sidewalk": {"left": 1.5, "right": 1.5, "surface": "paving_stones"},
+        "cycleway": "lane",
+        "bridge": false,
+        "tunnel": false,
+        "layer": 0,
+        "trees": {"density": "none"},
+        "color": "#6b6b70",
+        "access": "public",
+        "period": "present",
+        "sameAs": {"osm": "way/5"},
+        "model": {
+          "url": "https://example.org/models/main_street.glb",
+          "license": "CC0-1.0",
+          "credits": [{"name": "Example Studio", "url": "https://example.org/", "license": "CC0-1.0", "role": "models"}]
+        },
+        "derivedFrom": "https://example.org/elsewhere/place3d.json#street"
+      },
+      {
+        "id": "tram",
+        "kind": "tram_line",
+        "geometry": {"type": "LineString", "coordinates": [[-30.0007026, 39.9998109], [-29.9992974, 39.9998109]]},
+        "stops": [{"id": "tram_stop", "name": "Village hall", "anchor": {"lat": 39.9998109, "lon": -29.9999414}}]
+      }
+    ],
+    "buildings": [
+      {
+        "id": "hall",
+        "name": "Village hall",
+        "names": {"fr": "Salle du village"},
+        "description": "A small hall with a bell tower.",
+        "kind": "town_hall",
+        "anchor": {"lat": 40.0, "lon": -30.0, "altitude": 12},
+        "heading": 20,
+        "sameAs": {
+          "wikidata": "Q1000000",
+          "osm": "way/1",
+          "overture": "00000000-0000-4000-8000-000000000000",
+          "3dmr": 1,
+          "national": [{"registry": "FR-RNB", "id": "ABCDEFGH1234", "relation": "same"}]
+        },
+        "parcels": [{"registry": "CH-EGRID", "id": "CH123456789012"}],
+        "height": 14,
+        "y": 0,
+        "floorsAbove": 2,
+        "floorsBelow": 0,
+        "basis": "estimated",
+        "form": "block",
+        "roof": {
+          "shape": "gabled",
+          "height": 2.5,
+          "ridge": 110,
+          "material": "slate",
+          "color": "#4b525c",
+          "access": "private"
+        },
+        "facade": {"material": "#warm_plaster", "color": "#e8d6b8", "description": "Plaster with stone corners"},
+        "built": "1897",
+        "period": "present",
+        "access": "public",
+        "wheelchair": "limited",
+        "detail": "interior",
+        "style": "lowpoly",
+        "model": {
+          "url": "models/hall.glb",
+          "license": "CC0-1.0",
+          "credits": [{"name": "Example Studio", "url": "https://example.org/", "license": "CC0-1.0", "role": "models"}],
+          "size": [20.0, 14.0, 10.0],
+          "triangles": 26,
+          "bytes": 4396,
+          "sha256": "08aea0556b87d63e6092ea40c33f533f57082025a5ff3f6f6d0ee92af0e11501",
+          "origin": "anchor"
+        },
+        "variants": [
+          {
+            "role": "light",
+            "model": {
+              "url": "https://example.org/models/hall-light.glb",
+              "license": "CC0-1.0",
+              "credits": [
+                {
+                  "name": "Example Studio",
+                  "url": "https://example.org/",
+                  "license": "CC0-1.0",
+                  "role": "models"
+                }
+              ]
+            }
+          }
+        ],
+        "downloads": [
+          {
+            "url": "https://example.org/downloads/hall.blend",
+            "format": "blend",
+            "license": "CC0-1.0",
+            "description": "Source file"
+          }
+        ],
+        "derivedFrom": "https://example.org/elsewhere/place3d.json#hall",
+        "geometry": {
+          "type": "Polygon",
+          "coordinates": [
+            [
+              [-30.000068, 40.000067], [-29.9998919, 40.0000177], [-29.999904, 39.9999923],
+              [-29.9998599, 39.99998], [-29.999876, 39.9999461], [-29.99992, 39.9999584],
+              [-29.999932, 39.999933], [-30.0001081, 39.9999823], [-30.000068, 40.000067]
+            ]
+          ]
+        },
+        "replaces": ["way/2"],
+        "parts": [
+          {
+            "id": "main_wing",
+            "name": "Main wing",
+            "part": "main_body",
+            "outline": [[-8, -5], [8, -5], [8, 5], [-8, 5]],
+            "height": 8,
+            "roof": {"shape": "gabled", "height": 2.5}
+          },
+          {
+            "id": "bell_tower",
+            "name": "Bell tower",
+            "part": "tower",
+            "outline": [[8, -2], [12, -2], [12, 2], [8, 2]],
+            "y": 0,
+            "height": 14,
+            "roof": {"shape": "pyramidal", "height": 3, "material": "slate"},
+            "facade": {"material": "limestone"},
+            "model": {
+              "url": "https://example.org/models/bell_tower.glb",
+              "license": "CC0-1.0",
+              "credits": [
+                {
+                  "name": "Example Studio",
+                  "url": "https://example.org/",
+                  "license": "CC0-1.0",
+                  "role": "models"
+                }
+              ]
+            }
+          }
+        ],
+        "entrances": [
+          {
+            "id": "front_door",
+            "name": "Front door",
+            "kind": "main",
+            "at": [0, 5],
+            "level": "ground",
+            "width": 1.6,
+            "height": 2.4,
+            "facing": 180,
+            "wheelchair": "yes",
+            "access": "public"
+          }
+        ],
+        "circulation": [
+          {
+            "id": "stairs",
+            "name": "Stairs",
+            "kind": "stair",
+            "levels": ["ground", "upstairs"],
+            "outline": [[4, -5], [8, -5], [8, -3.6], [4, -3.6]],
+            "shape": "straight",
+            "width": 1.4,
+            "riser": 0.17,
+            "tread": 0.28,
+            "facing": 90,
+            "direction": "both",
+            "access": "public",
+            "model": {
+              "url": "https://example.org/models/stairs.glb",
+              "license": "CC0-1.0",
+              "credits": [
+                {
+                  "name": "Example Studio",
+                  "url": "https://example.org/",
+                  "license": "CC0-1.0",
+                  "role": "models"
+                }
+              ]
+            }
+          }
+        ],
+        "levels": [
+          {
+            "id": "ground",
+            "name": "Ground floor",
+            "names": {"fr": "Rez-de-chaussée"},
+            "index": 0,
+            "y": 0,
+            "height": 3,
+            "outline": [[-8, -5], [8, -5], [8, 5], [-8, 5]],
+            "rooms": [
+              {
+                "id": "lobby",
+                "name": "Lobby",
+                "names": {"fr": "Hall"},
+                "description": "Where people wait.",
+                "kind": "lobby",
+                "number": "0.1",
+                "outline": [[-2, -5], [4, -5], [4, -3.6], [8, -3.6], [8, 5], [-2, 5]],
+                "holes": [[[2, 0], [3, 0], [3, 1], [2, 1]]],
+                "y": 0,
+                "height": 2.8,
+                "floor": "#floor_tiles",
+                "walls": "plaster",
+                "ceiling": "wood",
+                "access": "public",
+                "wheelchair": "yes",
+                "sameAs": {"osm": "way/3"},
+                "model": {
+                  "url": "https://example.org/models/lobby.glb",
+                  "license": "CC0-1.0",
+                  "credits": [
+                    {
+                      "name": "Example Studio",
+                      "url": "https://example.org/",
+                      "license": "CC0-1.0",
+                      "role": "models"
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "office",
+                "name": "Office",
+                "kind": "office",
+                "outline": [[-8, -5], [-2, -5], [-2, 5], [-8, 5]],
+                "access": "staff"
+              }
+            ],
+            "walls": [
+              {
+                "from": [-2, -5],
+                "to": [-2, 5],
+                "kind": "glazing",
+                "thickness": 0.08,
+                "height": 2.6,
+                "material": "glass"
+              }
+            ],
+            "openings": [
+              {
+                "id": "office_door",
+                "kind": "door",
+                "at": [-2, 2],
+                "width": 0.9,
+                "height": 2.1,
+                "between": ["lobby", "office"],
+                "material": "glass",
+                "access": "staff"
+              },
+              {"kind": "window", "at": [-8, 0], "width": 1.4, "height": 1.2, "sill": 0.9},
+              {"kind": "door", "at": [0, 5], "width": 1.6, "height": 2.4, "between": ["lobby", "outside"]}
+            ],
+            "objects": [
+              {
+                "id": "desk",
+                "object": "desk",
+                "name": "Desk",
+                "room": "office",
+                "at": [-6, 0],
+                "heading": 90,
+                "size": [1.6, 0.75, 0.8],
+                "material": "wood"
+              },
+              {"id": "desk_2", "like": "desk", "room": "office", "at": [-6, 3]},
+              {
+                "id": "chairs",
+                "object": "chair",
+                "room": "lobby",
+                "repeat": [[0, -4.4], [0.7, -4.4], [1.4, -4.4, 10]],
+                "size": [0.45, 0.9, 0.5]
+              },
+              {
+                "id": "counter",
+                "object": "counter",
+                "room": "lobby",
+                "line": [[5, 1], [7.5, 1], [7.5, 3]],
+                "size": [1, 1.1, 0.6]
+              },
+              {"id": "leaflets", "object": "book", "room": "lobby", "count": 40}
+            ]
+          },
+          {
+            "id": "upstairs",
+            "name": "First floor",
+            "index": 1,
+            "y": 3,
+            "height": 2.5,
+            "outline": [[-8, -5], [8, -5], [8, 5], [-8, 5]],
+            "holes": [[[4, -5], [8, -5], [8, -3.6], [4, -3.6]]],
+            "model": {
+              "url": "https://example.org/models/upstairs.glb",
+              "license": "CC0-1.0",
+              "credits": [
+                {
+                  "name": "Example Studio",
+                  "url": "https://example.org/",
+                  "license": "CC0-1.0",
+                  "role": "models"
+                }
+              ],
+              "origin": "anchor"
+            }
+          }
+        ]
+      }
+    ],
+    "objects": [
+      {
+        "id": "oaks",
+        "object": "tree",
+        "species": "oak",
+        "size": [6, 9, 6],
+        "repeat": [[-30.000527, 40.0004053], [-30.0004099, 40.0004053], [-30.0002928, 40.0004053]]
+      },
+      {
+        "id": "fountain",
+        "object": "fountain",
+        "name": "Old fountain",
+        "names": {"fr": "Vieille fontaine"},
+        "description": "Dry in winter.",
+        "anchor": {"lat": 39.999955, "lon": -30.0001757},
+        "y": 0,
+        "heading": 45,
+        "scale": 1,
+        "size": [2, 1.4, 2],
+        "material": "limestone",
+        "color": "#cfc7b4",
+        "text": "1902",
+        "period": "1902/present",
+        "sameAs": {"osm": "node/6"},
+        "model": {
+          "url": "https://example.org/models/fountain.glb",
+          "license": "CC0-1.0",
+          "credits": [{"name": "Example Studio", "url": "https://example.org/", "license": "CC0-1.0", "role": "models"}],
+          "node": "Fountain_01",
+          "adjust": {"scale": 0.01, "heading": 90, "offset": [0, -0.2, 0]},
+          "size": [2, 1.4, 2],
+          "triangles": 4200,
+          "bytes": 812000,
+          "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+          "requires": ["KHR_mesh_quantization"],
+          "animations": [{"name": "water", "description": "Water runs", "loop": true}]
+        },
+        "variants": [
+          {
+            "role": "winter",
+            "model": {
+              "url": "https://example.org/models/fountain-frozen.glb",
+              "license": "CC0-1.0",
+              "credits": [
+                {
+                  "name": "Example Studio",
+                  "url": "https://example.org/",
+                  "license": "CC0-1.0",
+                  "role": "models"
+                }
+              ]
+            }
+          }
+        ],
+        "derivedFrom": "https://example.org/elsewhere/place3d.json#fountain"
+      },
+      {
+        "id": "bollards",
+        "object": "bollard",
+        "geometry": {
+          "type": "MultiPoint",
+          "coordinates": [[-30.0000937, 39.9999009], [-30.0001171, 39.9999009], [-30.0001405, 39.9999009]]
+        },
+        "size": [0.2, 0.9, 0.2]
+      },
+      {
+        "id": "lamp",
+        "object": "street_lamp",
+        "anchor": {"lat": 39.9999009, "lon": -30.0000586},
+        "size": [0.4, 4, 0.4],
+        "light": {"color": "#ffd9a0", "lumens": 3000, "range": 15, "angle": 120, "on": "night"}
+      },
+      {
+        "id": "fence",
+        "object": "fence",
+        "geometry": {"type": "LineString", "coordinates": [[-29.9997658, 39.9997839], [-29.999473, 39.9997839]]},
+        "size": [1, 1.1, 0.1]
+      }
+    ],
+    "x-game": {"spawn": "arrival"}
+  }
+}

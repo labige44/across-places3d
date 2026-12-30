@@ -91,18 +91,19 @@ def pretty(value, indent=0, width=110):
 # ---------------------------------------------------------------- words
 
 class Words:
+    # some fields may take the words of a neighbour list
+    WITH = {"object": ("object", "building", "area"), "place": ("place", "building", "area"), "material": ("material", "surface")}
+
     def __init__(self):
         self.lists = {}
         for one in load_json(resource("vocabulary/vocabulary.json"))["lists"]:
             self.lists[one["key"]] = {w["key"]: dict(w, group=g["key"]) for g in one["groups"] for w in g["words"]}
 
     def known(self, name, word):
-        if name == "object":  # an object may also be a small building or a piece of ground
-            return any(word in self.lists[k] for k in ("object", "building", "area"))
-        return word in self.lists[name]
+        return any(word in self.lists[one] for one in self.WITH.get(name, (name,)))
 
     def closest(self, name, word):
-        keys = list(self.lists[name])
+        keys = [k for one in self.WITH.get(name, (name,)) for k in self.lists[one]]
         found = difflib.get_close_matches(word, keys, 3, 0.6)
         return found or [k for k in keys if word in k or k in word][:3]
 
@@ -275,19 +276,23 @@ def turn(point, heading):
 
 
 def signed_area(ring):
+    ox, oz = ring[0][:2]
+    ring = [(p[0] - ox, p[1] - oz) for p in ring]
     return sum(a[0] * b[1] - b[0] * a[1] for a, b in zip(ring, ring[1:] + ring[:1])) / 2
 
 
 def centroid(ring):
+    ox, oz = ring[0][:2]
+    ring = [(p[0] - ox, p[1] - oz) for p in ring]  # far from zero, the sums below lose their precision
     area = signed_area(ring)
-    if abs(area) < 1e-12:
-        return (sum(p[0] for p in ring) / len(ring), sum(p[1] for p in ring) / len(ring))
+    if abs(area) < 1e-15:
+        return (ox + sum(p[0] for p in ring) / len(ring), oz + sum(p[1] for p in ring) / len(ring))
     x = z = 0
     for a, b in zip(ring, ring[1:] + ring[:1]):
         cross = a[0] * b[1] - b[0] * a[1]
         x += (a[0] + b[0]) * cross
         z += (a[1] + b[1]) * cross
-    return (x / 6 / area, z / 6 / area)
+    return (ox + x / 6 / area, oz + z / 6 / area)
 
 
 def inside(point, ring):
@@ -406,6 +411,71 @@ def lines_of(geometry):
     if geometry["type"] == "LineString":
         return [geometry["coordinates"]]
     return geometry["coordinates"] if geometry["type"] == "MultiLineString" else []
+
+
+def clip_ring(ring, box):
+    """The part of a ring inside a box (west, south, east, north)."""
+    points = ring[:-1] if ring[0] == ring[-1] else ring
+    for axis, limit, keep in ((0, box[0], 1), (0, box[2], -1), (1, box[1], 1), (1, box[3], -1)):
+        out = []
+        for a, b in zip(points, points[1:] + points[:1]):
+            ina, inb = (a[axis] - limit) * keep >= 0, (b[axis] - limit) * keep >= 0
+            if ina:
+                out.append(a)
+            if ina != inb:
+                t = (limit - a[axis]) / (b[axis] - a[axis])
+                out.append([limit if k == axis else round(a[k] + (b[k] - a[k]) * t, 7) for k in (0, 1)])
+        points = out
+        if len(points) < 3:
+            return None
+    points = [p for p, q in zip(points, points[-1:] + points[:-1]) if p != q]
+    return points + points[:1] if len(points) >= 3 else None
+
+
+def clip(geometry, box):
+    """A geometry cut to a box, or None."""
+    if not box or not geometry:
+        return geometry
+    if geometry["type"] in ("Polygon", "MultiPolygon"):
+        groups = geometry["coordinates"] if geometry["type"] == "MultiPolygon" else [geometry["coordinates"]]
+        kept = []
+        for group in groups:
+            outer = clip_ring(group[0], box)
+            if outer:
+                kept.append([outer] + [h for h in (clip_ring(hole, box) for hole in group[1:]) if h])
+        if not kept:
+            return None
+        return {"type": "Polygon", "coordinates": kept[0]} if len(kept) == 1 else {"type": "MultiPolygon", "coordinates": kept}
+    pieces, piece = [], []
+    inbox = lambda p: box[0] <= p[0] <= box[2] and box[1] <= p[1] <= box[3]
+    for a, b in zip(geometry["coordinates"], geometry["coordinates"][1:]):
+        low, high = 0.0, 1.0
+        for axis, near, far in ((0, box[0], box[2]), (1, box[1], box[3])):
+            d = b[axis] - a[axis]
+            if d == 0:
+                if not near <= a[axis] <= far:
+                    low = 2
+                continue
+            t, u = sorted(((near - a[axis]) / d, (far - a[axis]) / d))
+            low, high = max(low, t), min(high, u)
+        if low >= high:
+            if piece:
+                pieces.append(piece)
+            piece = []
+            continue
+        at = lambda t: [round(a[k] + (b[k] - a[k]) * t, 7) for k in (0, 1)]
+        if not piece:
+            piece = [a if inbox(a) else at(low)]
+        piece.append(b if inbox(b) else at(high))
+        if not inbox(b):
+            pieces.append(piece)
+            piece = []
+    if piece:
+        pieces.append(piece)
+    pieces = [q for q in pieces if len(q) > 1 and q[0] != q[-1] or len(q) > 3]
+    if not pieces:
+        return None
+    return {"type": "LineString", "coordinates": pieces[0]} if len(pieces) == 1 else {"type": "MultiLineString", "coordinates": pieces}
 
 
 def positions_of(geometry):
@@ -903,6 +973,25 @@ def check_models(place, report):
                 report.add("warning", path, f"{url} is {across:.0f} m away from its origin")
 
 
+def check_files(place, report):
+    """Pictures, textures, sounds and downloads kept beside the file."""
+    def walk(value, path, key=""):
+        if isinstance(value, dict):
+            for name, item in value.items():
+                if not name.startswith("x-") and name != "model":
+                    walk(item, f"{path}.{name}" if path else name, name if key != "textures" else "url")
+        elif isinstance(value, list):
+            for i, item in enumerate(value):
+                walk(item, f"{path}[{i}]", key)
+        elif key == "url" and isinstance(value, str) and not re.match(r"^[a-z]+:", value):
+            file = os.path.normpath(os.path.join(place.folder, urllib.parse.unquote(value)))
+            if not (file + os.sep).startswith(place.folder + os.sep):
+                report.add("error", path, f"{value} goes out of the folder of the file")
+            elif not os.path.exists(file):
+                report.add("error", path, f"{value} is not there")
+    walk(place.props, "")
+
+
 def check_openness(place, report):
     text = json.dumps({k: v for k, v in place.props.items()}, ensure_ascii=False)
     if re.search(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+\.[A-Za-z]{2,}", text):
@@ -949,6 +1038,7 @@ def validate(path):
         check_building(building, f"buildings[{i}]", report)
     check_registers(place, report)
     check_models(place, report)
+    check_files(place, report)
     check_openness(place, report)
     return place, report
 
@@ -1154,8 +1244,9 @@ class Drawing:
         if any(abs(x - ox) < half + ohalf and abs(y - oy) < size for ox, oy, ohalf in self.labels):
             return
         self.labels.append((x, y, half))
-        self.body.append(f'<text x="{x:.1f}" y="{y + size / 3:.1f}" font-size="{size:.1f}" text-anchor="middle" fill="#2b2a27" '
-                         f'stroke="#fff" stroke-width="2" stroke-opacity=".75" paint-order="stroke">{escape(text)}</text>')
+        place = f'x="{x:.1f}" y="{y + size / 3:.1f}" font-size="{size:.1f}" text-anchor="middle"'
+        self.body.append(f'<text {place} fill="#fff" stroke="#fff" stroke-width="2.5" stroke-linejoin="round" opacity=".8" aria-hidden="true">{escape(text)}</text>'
+                         f'<text {place} fill="#2b2a27">{escape(text)}</text>')
 
     def svg(self, north=0):
         step = next(s for s in (1, 2, 5, 10, 20, 50, 100, 200, 500, 1000, 2000, 5000, 10000, 1e9) if s * self.k > 70)
@@ -1289,7 +1380,7 @@ def draw_level(place, name):
     if not every:
         raise SystemExit(f"Level \"{name}\" has no outline and no room with an outline")
     box = (min(p[0] for p in every), min(p[1] for p in every), max(p[0] for p in every), max(p[1] for p in every))
-    out = Drawing(box, f"{building.get('name', building['id'])}, {level.get('name', level['id'])}", credit_line(place))
+    out = Drawing(box, f"{building.get('name', building['id'])}, {level.get('name') or 'level ' + format(level['index'], 'g')}", credit_line(place))
     if edge:
         out.shape([edge] + level.get("holes", []), "#fbfaf7", "#2b2a27", 2.4, level.get("name", level["id"]))
     for room in sorted(rooms, key=lambda r: -abs(signed_area(r["outline"]))):
@@ -1617,6 +1708,8 @@ def cmd_build(args):
             mesh.add(name, shifted(faces, spot[0], 0, spot[1], angle), color)
     if not args.building:
         words = Words()
+        for n, group in enumerate(rings_of(place.data["geometry"])):  # a plain ground under everything, where the place has an outline
+            mesh.add("ground" + (f"_{n + 1}" if n else ""), prism([[frame.local(p) for p in ring] for ring in group], -0.8, -0.42), "#d5cfc2")
         for n, item in enumerate(sorted(place.items("areas"), key=lambda a: -sum(abs(signed_area(g[0])) for g in rings_of(a["geometry"])))):
             color = item.get("color") or AREA_WORDS.get(item["kind"]) or AREA_COLORS.get(words.lists["area"].get(item["kind"], {}).get("group"), "#e4e0d8")
             for group in rings_of(item["geometry"]):
@@ -1757,6 +1850,10 @@ SURFACES = {"paved": "asphalt", "sett": "cobble", "cobblestone": "cobble", "unhe
 class FromOsm:
     def __init__(self, elements, args):
         self.args = args
+        self.box = None
+        if args.bbox:
+            s, w, n, e = map(float, args.bbox.split(","))
+            self.box = (w, s, e, n)
         self.words = Words()
         self.used = set()
         self.elements = [e for e in elements if e.get("tags")]
@@ -1771,6 +1868,8 @@ class FromOsm:
         for key in list(order) + [k for k in tags if k not in order]:
             if key in tags and f"{key}={tags[key]}" in table:
                 return table[f"{key}={tags[key]}"]
+            if (key in order or name != "object") and tags.get(key) in self.words.lists[name]:
+                return tags[key]  # many values are already words of the list
         return None
 
     def geometry(self, e):
@@ -1816,6 +1915,8 @@ class FromOsm:
             roof["shape"] = shape
         if number(tags.get("roof:height")):
             roof["height"] = number(tags["roof:height"])
+        elif shape and shape != "flat" and number(tags.get("roof:levels")):
+            roof["height"] = round(number(tags["roof:levels"]) * 3.2, 1)
         cover = self.word("material", {"roof:material": tags.get("roof:material", "")})
         if cover:
             roof["material"] = cover
@@ -1874,6 +1975,48 @@ class FromOsm:
                 out.append(float(piece))
         return out
 
+    def parts(self, building, shell):
+        """The building:part shapes drawn inside a building."""
+        frame = Frame(building["anchor"]["lon"], building["anchor"]["lat"])
+        rings = [g[0] for g in rings_of(building["geometry"])]
+        out = []
+        for e in self.elements:
+            tags = e["tags"]
+            if e is shell or tags.get("building:part", "no") == "no" or e["type"] == "node":
+                continue
+            geometry = self.geometry(e)
+            if not geometry:
+                continue
+            for group in rings_of(geometry):
+                middle = interior_point(group[0])
+                if not any(inside(middle, ring) or to_ring(middle, ring) * 1e5 < 1 for ring in rings):
+                    continue
+                floors = (number(tags.get("building:levels")) or 0) + (number(tags.get("roof:levels")) or 0)
+                height = number(tags.get("height")) or round(floors * 3.2, 1)
+                low = number(tags.get("min_height")) or round((number(tags.get("building:min_level")) or 0) * 3.2, 1)
+                kind = self.word("part", {"building:part": tags["building:part"]}) or {"chapel": "extension", "tower": "tower", "roof": "roof", "porch": "porch"}.get(tags["building:part"], "tower" if tags.get("roof:shape") in ("cone", "pyramidal", "onion", "dome") else "main_body")
+                item = {"id": slug(tags.get("name") or building["id"] + "_part", self.used), "part": kind, "outline": [[round(v, 2) for v in frame.local(p)] for p in group[0]]}
+                if "name" in tags:
+                    item["name"] = tags["name"]
+                if low:
+                    item["y"] = low
+                if height > low:
+                    item["height"] = height
+                item.update(self.look(tags))
+                out.append(item)
+        if out:
+            building["parts"] = out
+
+    def raise_to(self, building):
+        """A building is at least as high as its parts and its top level."""
+        tops = [p["height"] for p in building.get("parts", []) if "height" in p]
+        tops += [v["y"] + v["height"] for v in building.get("levels", [])]
+        if tops and max(tops) > building.get("height", 0):
+            building["height"], building["basis"] = round(max(tops), 1), "estimated"
+        floors = len([v for v in building.get("levels", []) if v["index"] >= 0 and v["index"] == int(v["index"])])
+        if floors > building.get("floorsAbove", floors):
+            building["floorsAbove"] = floors
+
     def inside(self, building, shell):
         """Levels, rooms, doors and stairs drawn with the OpenStreetMap indoor tags."""
         frame = Frame(building["anchor"]["lon"], building["anchor"]["lat"])
@@ -1901,7 +2044,7 @@ class FromOsm:
                 continue
             geometry = self.geometry(e)
             spans = self.levels_of(tags)
-            moves = tags.get("stairs") == "yes" or tags.get("highway") in ("elevator", "steps")
+            moves = tags.get("stairs") == "yes" or tags.get("highway") in ("elevator", "steps") or tags.get("room") in ("stairs", "elevator")
             if not spans:
                 continue
             outline = holes = None
@@ -1918,7 +2061,7 @@ class FromOsm:
                 continue
             name = tags.get("name") or tags.get("ref")
             if moves:
-                kind = "elevator" if tags.get("highway") == "elevator" else "escalator" if tags.get("conveying") else "stair"
+                kind = "elevator" if "elevator" in (tags.get("highway"), tags.get("room")) else "escalator" if tags.get("conveying") else "stair"
                 item = {"id": slug(name or kind, self.used), "kind": kind, "levels": [level(i)["id"] for i in sorted(spans)], "outline": outline}
                 circulation.append(item)
                 continue
@@ -1945,8 +2088,8 @@ class FromOsm:
                 continue
             spot = local(points[0])
             width = number(tags.get("width") or tags.get("door:width"))
-            if "entrance" in tags and tags["entrance"] != "no":
-                kind = {"main": "main", "service": "service", "emergency": "emergency", "exit": "emergency", "garage": "garage"}.get(tags["entrance"], "secondary")
+            if "entrance" in tags and tags["entrance"] != "no" and "indoor" not in tags:
+                kind = {"main": "main", "service": "service", "emergency": "emergency", "garage": "garage"}.get(tags["entrance"], "secondary")
                 item = {"id": slug(tags.get("name") or "entrance", self.used), "kind": kind, "at": spot}
                 spans = [i for i in self.levels_of(tags) if i in levels] or ([0.0] if 0.0 in levels else [])
                 if spans:
@@ -1956,8 +2099,8 @@ class FromOsm:
                 if tags.get("wheelchair") in ("yes", "limited", "no"):
                     item["wheelchair"] = tags["wheelchair"]
                 entrances.append(item)
-            for index in self.levels_of(tags):
-                if index not in levels:
+            for index in dict.fromkeys(self.levels_of(tags) + self.levels_of(tags, "repeat_on")):
+                if index not in levels or tags.get("door", "yes") == "no" and "entrance" not in tags:
                     continue
                 sides = [r["id"] for r in levels[index]["rooms"] if to_ring(spot, r["outline"]) < 0.25]
                 item = {"kind": self.word("opening", {"door": tags.get("door", "")}) or "door", "at": spot}
@@ -1970,7 +2113,19 @@ class FromOsm:
                 levels[index]["openings"].append(item)
         if not levels:
             return
+        for one in levels.values():
+            shapes = sorted((r for r in one["rooms"]), key=lambda r: abs(signed_area(r["outline"])))
+            for i, small in enumerate(shapes):
+                for big in shapes[i + 1:]:
+                    if inside(interior_point(small["outline"]), big["outline"]) and all(inside(p, big["outline"]) or to_ring(p, big["outline"]) < 0.05 for p in small["outline"]):
+                        big.setdefault("holes", []).append(small["outline"])
+                        break
+            edges = [q for r in one["rooms"] for q in zip(r["outline"], r["outline"][1:] + r["outline"][:1])]
+            edges += list(zip(*(lambda k: (k, k[1:] + k[:1]))([frame.local(p) for p in ring])))
+            one["openings"] = [o for o in one["openings"] if min(to_segment(o["at"], a, b) for a, b in edges) <= 0.5]
         ordered = [levels[i] for i in sorted(levels)]
+        served = {name for one in circulation for name in one["levels"]}
+        ordered = [one for one in ordered if one["rooms"] or one["id"] in served]
         for one in ordered:
             for key in ("rooms", "openings"):
                 if not one[key]:
@@ -1986,27 +2141,37 @@ class FromOsm:
         areas, ways, buildings, points = [], [], [], {}
         wanted = self.args.building
         counts = {"left out": 0}
-        for e in self.elements:
+        for e in sorted(self.elements, key=lambda e: e["tags"].get("building", "no") == "no"):
             tags = e["tags"]
             geometry = self.geometry(e) if e["type"] != "node" else None
             if tags.get("building", "no") != "no" and geometry:
+                middle = centroid(rings_of(geometry)[0][0])
+                if self.box and not (self.box[0] <= middle[0] <= self.box[2] and self.box[1] <= middle[1] <= self.box[3]):
+                    continue
                 if wanted and f"{e['type']}/{e['id']}" != wanted:
                     continue
                 item = self.building(e)
                 self.inside(item, e)
+                self.parts(item, e)
+                self.raise_to(item)
                 buildings.append(item)
                 continue
-            if wanted or "indoor" in tags or tags.get("building:part"):
+            if wanted or "indoor" in tags or tags.get("building:part") or tags.get("boundary") or tags.get("type") in ("route", "boundary"):
+                continue
+            if e["type"] == "node" and self.box and not (self.box[0] <= e["lon"] <= self.box[2] and self.box[1] <= e["lat"] <= self.box[3]):
                 continue
             if e["type"] == "way" and (tags.get("highway") or tags.get("railway") or tags.get("waterway")) and tags.get("area") != "yes" and len(e["points"]) > 1:
                 kind = ROADS.get(tags.get("highway")) or self.word("way", tags, ("service", "footway", "junction", "highway", "railway", "waterway"))
                 if not kind:
                     counts["left out"] += 1
                     continue
+                line = clip({"type": "LineString", "coordinates": [[round(p[0], 7), round(p[1], 7)] for p in e["points"]]}, self.box)
+                if not line:
+                    continue
                 item = {"id": slug(tags.get("name") or f"w{e['id']}", self.used)}
                 self.common(e, item)
                 item["kind"] = kind
-                item["geometry"] = {"type": "LineString", "coordinates": [[round(p[0], 7), round(p[1], 7)] for p in e["points"]]}
+                item["geometry"] = line
                 for key, tag in (("width", "width"),):
                     if number(tags.get(tag)):
                         item[key] = number(tags[tag])
@@ -2025,6 +2190,9 @@ class FromOsm:
                 ways.append(item)
                 continue
             if geometry:
+                geometry = clip(geometry, self.box)
+                if not geometry:
+                    continue
                 kind = self.word("area", tags, ("water", "wetland", "place", "leisure", "amenity", "natural", "landuse", "highway"))
                 if kind:
                     item = {"id": slug(tags.get("name") or f"a{e['id']}", self.used)}
@@ -2053,9 +2221,12 @@ class FromOsm:
                 else:
                     points.setdefault((word, species), {"id": None, "object": word, **({"species": species} if species else {}), "repeat": []})["repeat"].append(spot)
             elif e["type"] == "way" and len(e["points"]) > 1:
+                shape = geometry or clip({"type": "LineString", "coordinates": [[round(p[0], 7), round(p[1], 7)] for p in e["points"]]}, self.box)
+                if not shape or shape["type"] not in ("LineString", "Polygon"):
+                    continue
                 item = {"id": slug(tags.get("name") or word, self.used), "object": word}
                 self.common(e, item)
-                item["geometry"] = geometry or {"type": "LineString", "coordinates": [[round(p[0], 7), round(p[1], 7)] for p in e["points"]]}
+                item["geometry"] = shape
                 points[("way", e["id"])] = item
         for item in points.values():
             if item["id"] is None:
@@ -2065,11 +2236,13 @@ class FromOsm:
 
 def cmd_from_osm(args):
     source = args.data
-    if args.bbox:
+    if args.download:
+        if not args.bbox:
+            raise SystemExit("--download needs --bbox south,west,north,east")
         s, w, n, e = map(float, args.bbox.split(","))
         if (n - s) * (e - w) > 0.0004:
             raise SystemExit("Take a smaller area (about 1 km by 1 km at most)")
-        query = f"[out:json][timeout:60];(nwr({s},{w},{n},{e}););out geom;"
+        query = f"[out:json][timeout:60];(node({s},{w},{n},{e});way({s},{w},{n},{e});rel[type=multipolygon]({s},{w},{n},{e}););out geom;"
         request = urllib.request.Request("https://overpass-api.de/api/interpreter", urllib.parse.urlencode({"data": query}).encode(), {"User-Agent": AGENT})
         with urllib.request.urlopen(request, timeout=90) as answer, open(source, "wb") as handle:
             handle.write(answer.read())
@@ -2198,8 +2371,9 @@ def main(argv=None):
     c.add_argument("--cut", type=float, help="cut the walls at this height, in metres, to look inside")
     c.add_argument("-o", "--output", required=True)
     c = command("from-osm", cmd_from_osm, "Make a first draft from OpenStreetMap data (Overpass JSON or .osm), indoor rooms included.")
-    c.add_argument("data", help="file to read; with --bbox, file where the download is kept")
-    c.add_argument("--bbox", help="download this area first: south,west,north,east")
+    c.add_argument("data", help="file to read; with --download, file where the data is kept")
+    c.add_argument("--bbox", help="keep only this area: south,west,north,east")
+    c.add_argument("--download", action="store_true", help="get the area from OpenStreetMap first (overpass-api.de)")
     c.add_argument("--building", help="only this building, for example way/123")
     c.add_argument("--name")
     c.add_argument("--place-level", default="district", choices=["city", "district", "street"])

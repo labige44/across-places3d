@@ -1,6 +1,6 @@
 # Register codes
 
-`registers.csv` is the closed list of register codes allowed in `sameAs.national` and `parcels`.
+`registers.csv` is the list of register codes for `sameAs.national` and `parcels`.
 
 ## Add a register
 

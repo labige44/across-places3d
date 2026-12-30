@@ -1,0 +1,13 @@
+{
+  "type": "Feature",
+  "geometry": {"type": "Point", "coordinates": [2.1744, 41.4036]},
+  "properties": {
+    "place3d": "0.2",
+    "name": "Barcelona 3D",
+    "country": "ES",
+    "level": "city",
+    "period": "present",
+    "repository": "https://github.com/orbitaloop/barcelona-3d",
+    "license": {"code": "MIT"}
+  }
+}

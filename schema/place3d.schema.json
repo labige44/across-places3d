@@ -46,7 +46,7 @@
         "kind": {
           "type": "string",
           "pattern": "^[a-z][a-z0-9_]*$",
-          "description": "What sort of place it is.",
+          "description": "What sort of place it is: a word of the place list, or of the building or area list when the place is a single building or ground.",
           "$comment": "vocabulary: place",
           "examples": ["village"]
         },
@@ -200,7 +200,7 @@
     "id": {"type": "string", "pattern": "^[a-z0-9][a-z0-9_-]*$"},
     "color": {"description": "Colour as #rrggbb.", "type": "string", "pattern": "^#[0-9a-fA-F]{6}$"},
     "materialRef": {
-      "description": "A word of the material list, or # and the id of one of your own materials.",
+      "description": "A word of the material list or of the surface list, or # and the id of one of your own materials.",
       "type": "string",
       "pattern": "^(#[a-z0-9][a-z0-9_-]*|[a-z][a-z0-9_]*)$",
       "$comment": "vocabulary: material"

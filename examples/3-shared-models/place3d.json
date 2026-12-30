@@ -1,0 +1,258 @@
+{
+  "type": "Feature",
+  "geometry": {"type": "Point", "coordinates": [2.1744, 41.4036]},
+  "properties": {
+    "place3d": "0.2",
+    "name": "Barcelona 3D, seven landmarks",
+    "description": "Seven files of a public project, described where they are: nothing is copied and nothing is exported again. adjust says how to turn them.",
+    "country": "ES",
+    "level": "city",
+    "kind": "city",
+    "period": "present",
+    "repository": "https://github.com/orbitaloop/barcelona-3d",
+    "license": {"code": "MIT", "models": "MIT"},
+    "authors": [{"name": "Simple AI Studio", "url": "https://simpleaistudio.com"}],
+    "updated": "2026-12-30",
+    "sources": [
+      {
+        "name": "OpenStreetMap contributors",
+        "url": "https://www.openstreetmap.org/copyright",
+        "license": "ODbL-1.0",
+        "used": "outlines"
+      }
+    ],
+    "buildings": [
+      {
+        "id": "sagrada",
+        "name": "Sagrada Família",
+        "kind": "church",
+        "anchor": {"lat": 41.40359062, "lon": 2.17434812, "altitude": 31.2},
+        "sameAs": {"osm": "relation/9194723", "wikidata": "Q48435"},
+        "detail": "detailed",
+        "style": "realistic",
+        "model": {
+          "url": "https://raw.githubusercontent.com/orbitaloop/barcelona-3d/5b71bfb9d701817c662ef200e251a37bc846b6a4/public/assets/landmarks/sagrada.glb",
+          "license": "MIT",
+          "credits": [
+            {
+              "name": "Simple AI Studio (Barcelona 3D)",
+              "url": "https://github.com/orbitaloop/barcelona-3d",
+              "license": "MIT",
+              "role": "models"
+            },
+            {
+              "name": "OpenStreetMap contributors",
+              "url": "https://www.openstreetmap.org/copyright",
+              "license": "ODbL-1.0",
+              "role": "outlines"
+            }
+          ],
+          "size": [131.32, 173.37, 128.06],
+          "triangles": 186539,
+          "bytes": 2425988,
+          "sha256": "71f483ce63d5603b25319def82c4ab5f45209a1ac870fa4bd5d71b4d5ab2ac10",
+          "requires": ["EXT_meshopt_compression", "KHR_mesh_quantization"],
+          "adjust": {"heading": 314.45}
+        }
+      },
+      {
+        "id": "monumental",
+        "name": "La Monumental",
+        "kind": "arena",
+        "anchor": {"lat": 41.40008348, "lon": 2.18120776, "altitude": 15.35},
+        "sameAs": {"osm": "way/221458555", "wikidata": "Q337522"},
+        "detail": "detailed",
+        "style": "realistic",
+        "model": {
+          "url": "https://raw.githubusercontent.com/orbitaloop/barcelona-3d/5b71bfb9d701817c662ef200e251a37bc846b6a4/public/assets/landmarks/monumental.glb",
+          "license": "MIT",
+          "credits": [
+            {
+              "name": "Simple AI Studio (Barcelona 3D)",
+              "url": "https://github.com/orbitaloop/barcelona-3d",
+              "license": "MIT",
+              "role": "models"
+            },
+            {
+              "name": "OpenStreetMap contributors",
+              "url": "https://www.openstreetmap.org/copyright",
+              "license": "ODbL-1.0",
+              "role": "outlines"
+            }
+          ],
+          "size": [102.55, 43.16, 108.58],
+          "triangles": 110000,
+          "bytes": 998476,
+          "sha256": "c570a87e0fad66f1d4612bc104d0962586337e77abd149f97d144ea768a90478",
+          "requires": ["EXT_meshopt_compression", "KHR_mesh_quantization"],
+          "adjust": {"heading": 314.46}
+        }
+      },
+      {
+        "id": "glories",
+        "name": "Torre Glòries",
+        "kind": "building",
+        "anchor": {"lat": 41.40351475, "lon": 2.18952119, "altitude": 9.81},
+        "sameAs": {"osm": "way/44213122", "wikidata": "Q336246"},
+        "detail": "detailed",
+        "style": "realistic",
+        "model": {
+          "url": "https://raw.githubusercontent.com/orbitaloop/barcelona-3d/5b71bfb9d701817c662ef200e251a37bc846b6a4/public/assets/landmarks/glories.glb",
+          "license": "MIT",
+          "credits": [
+            {
+              "name": "Simple AI Studio (Barcelona 3D)",
+              "url": "https://github.com/orbitaloop/barcelona-3d",
+              "license": "MIT",
+              "role": "models"
+            },
+            {
+              "name": "OpenStreetMap contributors",
+              "url": "https://www.openstreetmap.org/copyright",
+              "license": "ODbL-1.0",
+              "role": "outlines"
+            }
+          ],
+          "size": [40.4, 149.4, 43.7],
+          "triangles": 15148,
+          "bytes": 147000,
+          "sha256": "54798cc1d782045cb159888f8f8120bc74dedb1481cff6f06d02348acc92efc7",
+          "requires": ["EXT_meshopt_compression", "KHR_mesh_quantization"],
+          "adjust": {"heading": 314.46}
+        }
+      },
+      {
+        "id": "pedrera",
+        "name": "La Pedrera (Casa Milà)",
+        "kind": "apartments",
+        "anchor": {"lat": 41.39534956, "lon": 2.16187559, "altitude": 37.63},
+        "sameAs": {"osm": "relation/8974896", "wikidata": "Q207870"},
+        "detail": "detailed",
+        "style": "realistic",
+        "model": {
+          "url": "https://raw.githubusercontent.com/orbitaloop/barcelona-3d/5b71bfb9d701817c662ef200e251a37bc846b6a4/public/assets/landmarks/pedrera.glb",
+          "license": "MIT",
+          "credits": [
+            {
+              "name": "Simple AI Studio (Barcelona 3D)",
+              "url": "https://github.com/orbitaloop/barcelona-3d",
+              "license": "MIT",
+              "role": "models"
+            },
+            {
+              "name": "OpenStreetMap contributors",
+              "url": "https://www.openstreetmap.org/copyright",
+              "license": "ODbL-1.0",
+              "role": "outlines"
+            }
+          ],
+          "size": [65.81, 37.1, 50.05],
+          "triangles": 68119,
+          "bytes": 837140,
+          "sha256": "ffcaa593596df5a5bef6b26cc282c9e2ab633a4688987b94840a829aa8e53017",
+          "requires": ["EXT_meshopt_compression", "KHR_mesh_quantization"],
+          "adjust": {"heading": 359.45}
+        }
+      },
+      {
+        "id": "batllo",
+        "name": "Casa Batlló",
+        "kind": "house",
+        "anchor": {"lat": 41.39169611, "lon": 2.16497086, "altitude": 29.05},
+        "sameAs": {"osm": "relation/9427554", "wikidata": "Q461371"},
+        "detail": "detailed",
+        "style": "realistic",
+        "model": {
+          "url": "https://raw.githubusercontent.com/orbitaloop/barcelona-3d/5b71bfb9d701817c662ef200e251a37bc846b6a4/public/assets/landmarks/batllo.glb",
+          "license": "MIT",
+          "credits": [
+            {
+              "name": "Simple AI Studio (Barcelona 3D)",
+              "url": "https://github.com/orbitaloop/barcelona-3d",
+              "license": "MIT",
+              "role": "models"
+            },
+            {
+              "name": "OpenStreetMap contributors",
+              "url": "https://www.openstreetmap.org/copyright",
+              "license": "ODbL-1.0",
+              "role": "outlines"
+            }
+          ],
+          "size": [16.44, 39.3, 54.17],
+          "triangles": 54638,
+          "bytes": 406592,
+          "sha256": "cec2b1f163c6ad37ee555026a6df0e2bbf0a72c3642535bf033a6c50170fd306",
+          "requires": ["EXT_meshopt_compression", "KHR_mesh_quantization"],
+          "adjust": {"heading": 226.95}
+        }
+      },
+      {
+        "id": "arc",
+        "name": "Arc de Triomf",
+        "kind": "building",
+        "anchor": {"lat": 41.39104135, "lon": 2.18064542, "altitude": 10.92},
+        "sameAs": {"osm": "way/377875377", "wikidata": "Q631075"},
+        "detail": "detailed",
+        "style": "realistic",
+        "model": {
+          "url": "https://raw.githubusercontent.com/orbitaloop/barcelona-3d/5b71bfb9d701817c662ef200e251a37bc846b6a4/public/assets/landmarks/arc.glb",
+          "license": "MIT",
+          "credits": [
+            {
+              "name": "Simple AI Studio (Barcelona 3D)",
+              "url": "https://github.com/orbitaloop/barcelona-3d",
+              "license": "MIT",
+              "role": "models"
+            },
+            {
+              "name": "OpenStreetMap contributors",
+              "url": "https://www.openstreetmap.org/copyright",
+              "license": "ODbL-1.0",
+              "role": "outlines"
+            }
+          ],
+          "size": [29.1, 32.0, 14.1],
+          "triangles": 23576,
+          "bytes": 247876,
+          "sha256": "b713c89d42e30ebf082559cdc0391479b11bea8caa2ec77a04b7bbfe6b2fc3b4",
+          "requires": ["EXT_meshopt_compression", "KHR_mesh_quantization"],
+          "adjust": {"heading": 315.26}
+        }
+      },
+      {
+        "id": "cathedral",
+        "name": "Barcelona Cathedral",
+        "kind": "cathedral",
+        "anchor": {"lat": 41.38426004, "lon": 2.17616544, "altitude": 12.56},
+        "sameAs": {"osm": "relation/3298476", "wikidata": "Q17155"},
+        "detail": "detailed",
+        "style": "realistic",
+        "model": {
+          "url": "https://raw.githubusercontent.com/orbitaloop/barcelona-3d/5b71bfb9d701817c662ef200e251a37bc846b6a4/public/assets/landmarks/cathedral.glb",
+          "license": "MIT",
+          "credits": [
+            {
+              "name": "Simple AI Studio (Barcelona 3D)",
+              "url": "https://github.com/orbitaloop/barcelona-3d",
+              "license": "MIT",
+              "role": "models"
+            },
+            {
+              "name": "OpenStreetMap contributors",
+              "url": "https://www.openstreetmap.org/copyright",
+              "license": "ODbL-1.0",
+              "role": "outlines"
+            }
+          ],
+          "size": [87.06, 72.4, 84.2],
+          "triangles": 43021,
+          "bytes": 637796,
+          "sha256": "cf2e5c3fa57edc65668807dba698ea5e7b2c6c1625ad83eb36418a9a922dec3d",
+          "requires": ["EXT_meshopt_compression", "KHR_mesh_quantization"],
+          "adjust": {"heading": 134.46}
+        }
+      }
+    ]
+  }
+}
