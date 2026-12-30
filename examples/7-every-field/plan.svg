@@ -12,11 +12,11 @@
 <circle cx="168.0" cy="168.1" r="18.7" fill="#5f9a4b" fill-opacity=".8"><title>tree</title></circle>
 <circle cx="252.9" cy="168.1" r="18.7" fill="#5f9a4b" fill-opacity=".8"><title>tree</title></circle>
 <circle cx="337.7" cy="168.1" r="18.7" fill="#5f9a4b" fill-opacity=".8"><title>tree</title></circle>
-<circle cx="422.6" cy="592.4" r="8.5" fill="#c0562f" fill-opacity=".8"><title>Old fountain</title></circle>
+<path d="M422.6,580.4 L434.6,592.4 L422.6,604.4 L410.6,592.4 Z" fill="#cfc7b4" fill-rule="evenodd" stroke="#c0562f" stroke-width="0.8"><title>Old fountain</title></path>
 <circle cx="482.0" cy="643.4" r="1.6" fill="#c0562f" fill-opacity=".8"><title>bollard</title></circle>
 <circle cx="465.1" cy="643.4" r="1.6" fill="#c0562f" fill-opacity=".8"><title>bollard</title></circle>
 <circle cx="448.1" cy="643.4" r="1.6" fill="#c0562f" fill-opacity=".8"><title>bollard</title></circle>
-<circle cx="507.5" cy="643.4" r="1.7" fill="#c0562f" fill-opacity=".8"><title>street_lamp</title></circle>
+<path d="M505.8,641.7 L509.2,641.7 L509.2,645.1 L505.8,645.1 Z" fill="#c0562f" fill-rule="evenodd" stroke="#c0562f" stroke-width="0.8"><title>street_lamp</title></path>
 <polyline points="719.7,753.6 931.9,753.6" fill="none" stroke="#c0562f" stroke-width="4.2" stroke-linecap="butt" stroke-linejoin="round"><title>fence</title></polyline>
 <polyline points="380.2,804.6 677.3,804.6 677.3,380.3 380.2,465.1 380.2,804.6" fill="none" stroke="#d0305a" stroke-width="2.4" stroke-linecap="butt" stroke-linejoin="round" stroke-dasharray="8 4"><title>Round the hamlet</title></polyline>
 <circle cx="380.2" cy="804.6" r="8.5" fill="#d0305a" fill-opacity=".8"><title>Arrival</title></circle>

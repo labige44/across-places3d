@@ -190,7 +190,7 @@
       {
         "id": "arc",
         "name": "Arc de Triomf",
-        "kind": "building",
+        "kind": "triumphal_arch",
         "anchor": {"lat": 41.39104135, "lon": 2.18064542, "altitude": 10.92},
         "sameAs": {"osm": "way/377875377", "wikidata": "Q631075"},
         "detail": "detailed",

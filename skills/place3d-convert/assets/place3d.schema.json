@@ -59,7 +59,11 @@
           "additionalProperties": false,
           "properties": {
             "code": {"$ref": "#/$defs/spdx", "description": "Licence of the code.", "examples": ["MIT"]},
-            "models": {"$ref": "#/$defs/spdx", "description": "Licence of the models, unless a model says otherwise.", "examples": ["CC-BY-4.0"]},
+            "models": {
+              "$ref": "#/$defs/spdx",
+              "description": "Licence most of the models have, for people. Each shared model still writes its own.",
+              "examples": ["CC-BY-4.0"]
+            },
             "data": {"$ref": "#/$defs/spdx", "description": "Licence of this file and of the data.", "examples": ["ODbL-1.0"]}
           }
         },

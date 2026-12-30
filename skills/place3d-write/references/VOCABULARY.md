@@ -1,6 +1,6 @@
 # Every word
 
-Written by `tools/sync.py` from [vocabulary.json](https://github.com/labige44/across-places3d/blob/master/vocabulary/vocabulary.json): do not edit by hand. 1158 words in 14 lists, in English and French.
+Written by `tools/sync.py` from [vocabulary.json](https://github.com/labige44/across-places3d/blob/master/vocabulary/vocabulary.json): do not edit by hand. 1161 words in 14 lists, in English and French.
 
 **The lists are open.** Use the closest word. If none fits, write your own in the same style (`lower_case_with_underscores`): the file stays valid, the checker only says that other tools may not know it. Then [open an issue](https://github.com/labige44/across-places3d/blob/master/docs/CONTRIBUTING.md#add-a-word) so that it joins the list.
 
@@ -10,12 +10,12 @@ Neighbour lists are accepted where it makes sense: an object may take a building
 
 The last column is the OpenStreetMap tag with the same meaning, when there is one.
 
-- [object](#object): what a thing is (`objects[].object`), 497 words
-- [building](#building): what a building is (`buildings[].kind`), 139 words
+- [object](#object): what a thing is (`objects[].object`), 498 words
+- [building](#building): what a building is (`buildings[].kind`), 140 words
 - [area](#area): what a piece of ground is (`areas[].kind`), 77 words
 - [way](#way): what a way is (`ways[].kind`), 41 words
 - [surface](#surface): what the ground is made of (`surface`), 26 words
-- [room](#room): what a room is (`rooms[].kind`), 84 words
+- [room](#room): what a room is (`rooms[].kind`), 85 words
 - [material](#material): what something is made of (`material`), 67 words
 - [roof](#roof): what shape a roof has (`roof.shape`), 19 words
 - [form](#form): how a building is laid out (`buildings[].form`), 17 words
@@ -490,6 +490,7 @@ What a thing is. Field: `objects[].object`.
 | Word | English | French | OpenStreetMap |
 |---|---|---|---|
 | `whiteboard` | Whiteboard | Tableau blanc |  |
+| `menu_board` | Menu board | Ardoise de menu |  |
 | `blackboard` | Blackboard | Tableau noir |  |
 | `flip_chart` | Flip chart | Tableau de papier |  |
 | `notice_board` | Notice board | Panneau d'affichage intérieur |  |
@@ -714,6 +715,7 @@ What a building is. Field: `buildings[].kind`.
 | `saloon` | Saloon | Saloon |  |
 | `building_group` | Group of buildings | Groupe de bâtiments |  |
 | `film_set` | Film set | Décor de façades |  |
+| `triumphal_arch` | Triumphal arch | Arc de triomphe | `building=triumphal_arch` |
 | `archway` | Archway | Passage voûté |  |
 
 ### building: housing
@@ -1155,6 +1157,7 @@ What a room is. Field: `rooms[].kind`.
 | `waiting_room` | Waiting room | Salle d'attente | `room=waiting` |
 | `shop` | Shop | Boutique | `room=shop` |
 | `restaurant` | Restaurant | Salle de restaurant | `room=restaurant` |
+| `cafe` | Café | Café |  |
 | `bar` | Bar | Bar | `room=bar` |
 | `canteen` | Canteen | Cantine |  |
 | `exhibition_room` | Exhibition room | Salle d'exposition | `room=exhibition` |

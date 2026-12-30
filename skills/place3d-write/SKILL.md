@@ -14,12 +14,13 @@ One JSON file, a GeoJSON `Feature`, named `place3d.json` at the root of the proj
 ## Three rules
 
 1. **Never invent.** No position, size, number, licence or author that you do not know. Leave the field out. If you estimate a size, write `"basis": "estimated"` on the building and tell the user.
+   **Designing is different.** When the user asks you to furnish or imagine, you choose places and sizes: that is the work. Say in `description` that the furniture is a design, not a survey, and do not touch what was measured.
 2. **The user chooses the licence.** Ask when none is written in the project. Data from OpenStreetMap is `ODbL-1.0`, with "OpenStreetMap contributors" in the credits.
 3. **Private places stay private.** Do not describe the inside of a home unless the user confirms that the people who live there agree. No e-mail address, no resident.
 
 ## How to work
 
-Run the script from the folder of this skill.
+`scripts/place3d.py` is in the folder of this skill: give its full path when you work elsewhere.
 
 1. **Choose the step.** Card (position and link), shared models, described place, interior. Go only as far as the request.
 2. **Start from what exists**: a `place3d.json` already there, the models of the project, or OpenStreetMap:
@@ -40,7 +41,7 @@ Run the script from the folder of this skill.
    python3 scripts/place3d.py draw place3d.json --level ID -o level.svg
    ```
 
-   Correct every error. Correct each warning or explain it to the user. Open the plan: a room in the wrong place is seen at once.
+   Correct every error. Correct each warning or explain it to the user. Open the plan: a room in the wrong place is seen at once. The names of things show when you point at them, and are in the `<title>` tags of the SVG. To see it in 3D with the walls cut: `python3 scripts/place3d.py build place3d.json --inside --cut 1.2 -o open.glb`. Things are boxes, and `text` is not drawn.
 6. **Tell the user** what is measured, what is estimated and what is missing.
 
 ## The smallest file
@@ -68,6 +69,8 @@ Run the script from the folder of this skill.
 - `y` of a level is above the anchor; `y` of a thing is above its floor.
 - Stairs and lifts go in `circulation` of the building, not in the rooms.
 - Every `id` is unique in the whole file.
+- Things outdoors go in `properties.objects`, with an `anchor`. From metres to degrees, around the anchor of the building: `lat = lat0 - z / 111200`, `lon = lon0 + x / (111320 * cos(lat0))`. Plans and `.glb` of one level do not show them.
+- A building without `geometry` is only a dot on the plan of the place: give it its outline.
 
 ## A room with furniture
 
@@ -82,6 +85,8 @@ Run the script from the folder of this skill.
   ]
 }]
 ```
+
+Usual sizes, width x height x depth in metres: chair 0.45 x 0.9 x 0.5, bar stool 0.4 x 0.75 x 0.4, table for two 0.7 x 0.75 x 0.7, for four 1.2 x 0.75 x 0.8, counter 1.1 high and 0.6 deep, double bed 1.6 x 0.5 x 2, sofa 2 x 0.8 x 0.9, bench 1.5 x 0.45 x 0.5. Always write `size`: without it, a small box is drawn.
 
 The third number of `repeat` is the heading. Leave 0.9 m to walk between things, and nothing in front of a door.
 

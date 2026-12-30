@@ -17,7 +17,7 @@ CARRIED = {
     "assets/vocabulary.json": "vocabulary/vocabulary.json",
     "assets/registers.csv": "sources/registers.csv",
 }
-REFERENCES = {"place3d-write": ("docs/FIELDS.md", "docs/VOCABULARY.md"), "place3d-read": ("docs/FIELDS.md",)}
+REFERENCES = {"place3d-write": ("docs/FIELDS.md", "docs/VOCABULARY.md"), "place3d-read": ("docs/FIELDS.md",), "place3d-validate": ("docs/FIELDS.md",)}
 SECTIONS = [
     ("The place", ["file", "place", "anchor", "sameAs", "registerNumber", "credit", "source", "image"]),
     ("3D files", ["model", "variant", "download"]),

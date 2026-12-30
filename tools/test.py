@@ -163,7 +163,40 @@ with tempfile.TemporaryDirectory() as folder:
             found = any(level in line and words in line for line in text.splitlines())
             check(f"{'refused' if level == 'ERROR' else 'warned'}: {name}", found and (code == 1) == (level == "ERROR"), text.strip())
 
+    data = copy.deepcopy(BASE)  # a first error does not hide the others
+    hall(data)["model"].pop("license")
+    data["properties"]["areas"][1].update(id="green")
+    hall(data)["model"].update(url="models/hal.glb")
+    with open(path, "w", encoding="utf-8") as handle:
+        json.dump(data, handle)
+    code, text = run("validate", path)
+    check("all the errors at once", code == 1 and all(w in text for w in ("SPDX", "already used", "is not there")), text)
+    data = copy.deepcopy(BASE)
+    hall(data)["model"].update(size=[1, 1, 1])
+    hall(data)["height"] = 14 / 100
+    with open(path, "w", encoding="utf-8") as handle:
+        json.dump(data, handle)
+    check("model made in centimetres", "adjust.scale 0.01" in run("validate", path)[1], run("validate", path)[1])
+    data = copy.deepcopy(BASE)
+    hall(data)["anchor"] = "here"
+    data["properties"]["areas"] = [3]
+    with open(path, "w", encoding="utf-8") as handle:
+        json.dump(data, handle)
+    code, text = run("validate", path)
+    check("a very broken file is refused, not a crash", code == 1 and "NOT VALID" in text and "not everything could be checked" in text, text)
+
     # 5
+    data = copy.deepcopy(BASE)
+    ground = hall(data)["levels"][0]
+    ground["objects"] = [{"id": "long_counter", "object": "counter", "line": [[-2, 0], [2, 0]], "size": [4, 1.1, 0.6]}]
+    with open(path, "w", encoding="utf-8") as handle:
+        json.dump(data, handle)
+    code, text = run("build", path, "--level", ground["id"], "-o", os.path.join(folder, "level.glb"))
+    glb = tool.Glb(os.path.join(folder, "level.glb"))
+    check("a counter along a line is built, and the credit is inside", code == 0 and abs(glb.box("long_counter")[1][1] - 1.1) < 0.01 and glb.json["asset"].get("copyright", "").startswith("Data: "), text)
+    check("words in any order", "bike_rack" in run("words", "bicycle rack")[1])
+    code, text = run("read", os.path.join(EXAMPLES, "5-interior", "place3d.json"), "--rooms")
+    check("read shows the levels, the doors and every model", all(w in text for w in ("(id chateau_de_chenonceau_l0)", "door at", "castle-open.glb", "measures 53.5")), text)
     for name in ("4-square", "6-complete"):
         code, text = run("build", os.path.join(EXAMPLES, name, "place3d.json"), "-o", os.path.join(folder, "all.glb"))
         glb = tool.Glb(os.path.join(folder, "all.glb"))

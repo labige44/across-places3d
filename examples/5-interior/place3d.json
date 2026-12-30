@@ -56,8 +56,8 @@
           ],
           "size": [53.54, 25.6, 91.67],
           "triangles": 1604,
-          "bytes": 140796,
-          "sha256": "f2912ed7ae2a6580f65f159f106e19d321644459435700f71b80f56cb103e86c"
+          "bytes": 140856,
+          "sha256": "f6f39c8edd4e6dab1079c5581d7963090e603e7ed47bbd8cfad1697cec181d6c"
         },
         "variants": [
           {
@@ -74,8 +74,8 @@
               ],
               "size": [53.78, 12.1, 91.89],
               "triangles": 12995,
-              "bytes": 959824,
-              "sha256": "6819db6ab28ea14e4c6b433b758aced827d597a1c714e5e5504b77914bde70df"
+              "bytes": 959880,
+              "sha256": "ae40a63a59001cb1a6273e703988237c97e69e3136b3e3c9e095b33fa7afddcf"
             }
           }
         ],
@@ -473,11 +473,7 @@
             ],
             "openings": [
               {"kind": "door", "at": [-3.23, -2.27], "between": ["room", "corridor_2"]},
-              {
-                "kind": "door",
-                "at": [-9.8, -14.55],
-                "between": ["vestibule_de_katerine_briconnet", "outside"]
-              },
+              {"kind": "door", "at": [-9.8, -14.55]},
               {
                 "kind": "door",
                 "at": [-3.63, -4.37],
@@ -553,7 +549,7 @@
               }
             ],
             "openings": [
-              {"kind": "door", "at": [-11.51, -17.91], "between": ["vestibule_du_second_etage", "outside"]},
+              {"kind": "door", "at": [-11.51, -17.91]},
               {
                 "kind": "door",
                 "at": [-5.67, -6.23],

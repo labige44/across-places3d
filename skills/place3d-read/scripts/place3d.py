@@ -117,6 +117,13 @@ class Words:
                 names = (word["key"].replace("_", " "), word["en"].lower(), word["fr"].lower())
                 if any(text in n for n in names):
                     out.append((min(abs(len(n) - len(text)) for n in names if text in n), name, word))
+        if not out and " " in text:  # no such expression: the words that share the most with it
+            parts = [p for p in text.split() if len(p) > 2]
+            for name, words in self.lists.items():
+                for word in () if only and name != only else words.values():
+                    known = set(re.findall(r"\w+", f"{word['key'].replace('_', ' ')} {word['en']} {word['fr']}".lower()))
+                    if any(p in known for p in parts):
+                        out.append((-sum(p in known for p in parts), name, word))
         return [(n, w) for _, n, w in sorted(out, key=lambda r: (r[0], r[1]))]
 
 
@@ -797,7 +804,7 @@ def check_geometry(place, report):
         if math.hypot(x, z) <= reach:
             return
         bx, bz = frame.local((position[1], position[0]))
-        swapped = " Longitude and latitude look swapped." if math.hypot(bx, bz) <= reach else ""
+        swapped = " Longitude and latitude look swapped, here or in the geometry of the place." if math.hypot(bx, bz) <= reach else ""
         report.add("warning", path, f"is {math.hypot(x, z) / 1000:.0f} km from the place.{swapped}")
 
     shape(place.data["geometry"], "geometry")
@@ -915,6 +922,9 @@ def check_registers(place, report):
             report.add("error", path, f"{number['registry']} numbers parcels: write it in parcels")
 
 
+UNITS = {"centimetres": 100, "millimetres": 1000, "inches": 39.37, "feet": 3.281}
+
+
 def check_models(place, report):
     for path, model, owner in place.models():
         url = model["url"]
@@ -965,8 +975,9 @@ def check_models(place, report):
             if top <= 0:
                 report.add("error", path, f"{url} is all under the ground: is +Y up?")
             if "height" in building and top > 0 and not 0.8 < top / building["height"] < 1.25:
-                report.add("warning", path, f"{url} is {top:.1f} m high, but the building says {building['height']} m")
-            if max(size) * scale < 1 or max(size) * scale > 2000:
+                unit = next((name for name, times in UNITS.items() if 0.8 < top / building["height"] / times < 1.25), None)
+                report.add("warning", path, f"{url} is {top:.1f} m high, but the building says {building['height']} m" + (f". It looks made in {unit}: adjust.scale {round(1 / UNITS[unit], 4)}" if unit else ""))
+            if max(size) * scale < 1 or max(size) * scale > 1000:
                 report.add("warning", path, f"{url} is {max(size) * scale:.2f} m wide: is 1 unit = 1 metre?")
             across = max(abs(box[0][0] + box[1][0]), abs(box[0][2] + box[1][2])) / 2 * scale
             if across > max(size[0], size[2]) * scale * 0.5 + 1:
@@ -1022,6 +1033,8 @@ def validate(path):
     place = Place(path)
     schema = Schema(load_json(resource("schema/place3d.schema.json")))
     for where, text in schema.check(place.data, schema.root):
+        if text == 'needs "license"' and where.endswith("model"):
+            text += ": the licence of this 3D file, as an SPDX name such as CC-BY-4.0. The one of the project does not replace it"
         report.add("error", re.sub(r"^properties\.", "", where) or "file", text)
     words = Words()
     for where, name, word in schema.vocabulary(place.data, schema.root):
@@ -1029,18 +1042,24 @@ def validate(path):
             near = words.closest(name, word)
             report.add("warning", re.sub(r"^properties\.", "", where),
                        f"\"{word}\" is not in the {name} list" + (f". Close words: {', '.join(near)}" if near else ". It is kept, but other tools will not know it"))
-    if report.count("error"):  # the next checks need a file with the right shape
-        return place, report
-    check_ids(place, report)
-    check_materials(place, report)
-    check_geometry(place, report)
+    checks = {"ids and links": check_ids, "materials": check_materials, "positions": check_geometry, "buildings": check_buildings,
+              "register numbers": check_registers, "3D files": check_models, "other files": check_files, "openness": check_openness}
+    broken, skipped = report.count("error"), []
+    for name, check in checks.items():
+        try:
+            check(place, report)
+        except (KeyError, TypeError, ValueError, IndexError, AttributeError, StopIteration, ZeroDivisionError, RecursionError):
+            if not broken:
+                raise
+            skipped.append(name)  # the file has not the right shape yet
+    if skipped:
+        report.add("note", "file", f"not everything could be checked ({', '.join(skipped)}): repair the errors, then run this again")
+    return place, report
+
+
+def check_buildings(place, report):
     for i, building in enumerate(place.items("buildings")):
         check_building(building, f"buildings[{i}]", report)
-    check_registers(place, report)
-    check_models(place, report)
-    check_files(place, report)
-    check_openness(place, report)
-    return place, report
 
 
 def cmd_validate(args):
@@ -1091,10 +1110,22 @@ def terms(licence):
             asks.append("same licence for your version")
         return ", ".join(asks)
     if licence.startswith("ODbL"):
-        return "keep the credit, same licence for the data you derive"
+        return "keep the credit, same licence for the data or the model you derive from it, and offer that version to those who receive it"
     if re.match(r"^(MIT|Apache-2\.0|BSD-.*|ISC|Zlib|CC-PDDC)$", licence):
         return "keep the credit and the licence text"
     return "read its terms before reusing"
+
+
+def measured(place, model):
+    """The real size of a .glb kept beside the file."""
+    if re.match(r"^[a-z]+://", model["url"]):
+        return "; online, not measured"
+    try:
+        box = Glb(os.path.join(place.folder, urllib.parse.unquote(model["url"]))).box(model.get("node"))
+    except (OSError, ValueError, KeyError, IndexError, TypeError, struct.error):
+        return "; cannot be opened, run validate"
+    scale = model.get("adjust", {}).get("scale", 1)
+    return "; measures " + " x ".join(f"{(box[1][k] - box[0][k]) * scale:.1f}" for k in range(3)) + " m (x, height, z)" if box else "; empty"
 
 
 def cmd_read(args):
@@ -1130,16 +1161,24 @@ def cmd_read(args):
         size = f"{building['height']} m" if "height" in building else ""
         floors = f"{building['floorsAbove']} floors" if "floorsAbove" in building else ""
         model = building.get("model")
-        reuse = f"model {model['url']}, {model['license']}: {terms(model['license'])}" if model else "no model to take"
-        print(f"  {building['id']}: " + "; ".join(v for v in (building.get("name"), building.get("kind"), size, floors, reuse) if v))
+        print(f"  {building['id']}: " + "; ".join(v for v in (building.get("name"), building.get("kind"), size, floors, "" if model else "no model to take") if v))
+        for path, one, owner in place.models():
+            if owner == building["id"]:
+                print(f"    model {one['url']}, {one.get('license')}: {terms(one.get('license'))}{measured(place, one)}")
+        for one in building.get("circulation", []) if args.rooms else []:
+            print(f"    {one['kind']} {one['id']}: levels {', '.join(one['levels'])}")
+        for one in building.get("entrances", []) if args.rooms else []:
+            print(f"    entrance {one.get('id', '')} {one.get('name', '')}".rstrip() + (f": level {one['level']}" if "level" in one else ""))
         for level in sorted(building.get("levels", []), key=lambda v: -v["index"]):
             rooms = level.get("rooms", [])
             area = sum(abs(signed_area(r["outline"])) - sum(abs(signed_area(h)) for h in r.get("holes", [])) for r in rooms if r.get("outline"))
             things = sum(len(o["repeat"]) if "repeat" in o else o.get("count", 1) for o in level.get("objects", []))
-            print(f"    level {level['index']:g} {level.get('name', level['id'])}: {len(rooms)} rooms, {area:.0f} m², {things} objects")
+            print(f"    level {level['index']:g} {level.get('name', '')} (id {level['id']}): {len(rooms)} rooms, {area:.0f} m², {things} objects")
             if args.rooms:
                 for room in rooms:
                     print(f"      {room['id']}: {room.get('name', '')} [{room['kind']}]" + (f" {abs(signed_area(room['outline'])):.1f} m²" if room.get("outline") else ""))
+                for one in level.get("openings", []):
+                    print(f"      {one['kind']} at {one['at'][0]:g}, {one['at'][1]:g}: " + (" - ".join(one["between"]) if "between" in one else "rooms not said"))
     if len(chosen) > args.limit:
         print(f"  … and {len(chosen) - args.limit} more buildings (--limit {len(chosen)})")
     for use in place.items("uses"):
@@ -1163,7 +1202,7 @@ def cmd_credits(args):
         print(f"{text}  [{licence}: {terms(licence)}]  for {', '.join(names[:6])}{'…' if len(names) > 6 else ''}")
     if not args.ids:
         for source in place.props.get("sources", []):
-            print("Data: " + credit_text(source))
+            print("Data of the whole file, to credit when you reuse the file itself: " + credit_text(source))
     return 1 if missing else 0
 
 
@@ -1278,6 +1317,10 @@ def draw_place(place):
             elif "anchor" in item:
                 every.append(frame.local((item["anchor"]["lon"], item["anchor"]["lat"])))
             every += local(item.get("repeat", []))
+            if key == "objects":  # room for the thing around its point
+                half = max(place.filled(item).get("size", [1, 1, 1])) / 2
+                spots = local(item.get("repeat", [])) + ([frame.local((item["anchor"]["lon"], item["anchor"]["lat"]))] if "anchor" in item else [])
+                every += [(x + s * half, z + s * half) for x, z in spots for s in (-1, 1)]
     own = local(positions_of(place.data["geometry"]))
     if len(own) > 2:
         every = own  # the outline of the place is the frame of the drawing
@@ -1339,8 +1382,13 @@ def draw_place(place):
                 out.line(local(line), color, 0.5, title=item.get("name", word))
             for rings in rings_of(item["geometry"]):
                 out.shape([local(r) for r in rings], "#d9b9a6", color, 0.6, item.get("name", word))
+        plan = item.get("size")
         for p in points:
-            out.dot(p, color, size, item.get("name", word))
+            if plan and not green and min(plan[0], plan[2]) > 0.2:
+                corners = [turn((sx * plan[0] / 2, sz * plan[2] / 2), item.get("heading", 0)) for sx, sz in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
+                out.shape([[(p[0] + c[0], p[1] + c[1]) for c in corners]], item.get("color", color), color, 0.8, item.get("name", word))
+            else:
+                out.dot(p, color, size, item.get("name", word))
     for item in place.items("routes"):
         if "geometry" in item:
             out.line(local(item["geometry"]["coordinates"]), "#d0305a", pixels=2.4, title=item.get("name", "route"), dash="8 4")
@@ -1368,6 +1416,9 @@ def find_level(place, name):
     for building, level in options:
         if name in (level["id"], f"{building['id']}/{level['id']}"):
             return building, level
+    same = [(b, v) for b, v in options if name == format(v["index"], "g")]
+    if len(same) == 1:  # its number is enough when only one building has levels
+        return same[0]
     raise SystemExit(f"No level \"{name}\". Levels: " + (", ".join(v["id"] for _, v in options) or "none in this file"))
 
 
@@ -1454,7 +1505,7 @@ class Mesh:
         if triangles:
             self.nodes.append((name, triangles, color))
 
-    def glb(self, title):
+    def glb(self, title, credit=""):
         chunks, views, accessors, meshes, nodes, materials, table = [], [], [], [], [], [], {}
         offset = 0
 
@@ -1490,7 +1541,7 @@ class Mesh:
             nodes.append({"name": name, "mesh": len(meshes) - 1})
         if not nodes:
             raise SystemExit("Nothing to build: no outline with a height")
-        head = json.dumps({"asset": {"version": "2.0", "generator": AGENT, "extras": {"title": title}}, "scene": 0, "scenes": [{"nodes": list(range(len(nodes)))}],
+        head = json.dumps({"asset": {"version": "2.0", "generator": AGENT, **({"copyright": credit} if credit else {}), "extras": {"title": title}}, "scene": 0, "scenes": [{"nodes": list(range(len(nodes)))}],
                            "nodes": nodes, "meshes": meshes, "materials": materials, "accessors": accessors, "bufferViews": views,
                            "buffers": [{"byteLength": offset}]}, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
         head += b" " * (-len(head) % 4)
@@ -1655,6 +1706,9 @@ def build_level(mesh, place, building, level, base, cut=None):
             ring = [turn((sx * size[0] / 2, sz * size[2] / 2), angle) for sx, sz in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
             low = base + item.get("y", 0)
             faces += prism([[(p[0] + c[0], p[1] + c[1]) for c in ring]], low, low + max(size[1], 0.02), floor=True)
+        for a, b in zip(item.get("line", []), item.get("line", [])[1:]):  # a counter, a shelf, a rail
+            low = base + item.get("y", 0)
+            faces += wall_faces(tuple(a), tuple(b), low, low + max(size[1], 0.02), max(size[2], 0.05), [])
         mesh.add(item["id"], faces, color)
 
 
@@ -1675,7 +1729,7 @@ def cmd_build(args):
     if args.level:
         building, level = find_level(place, args.level)
         build_level(mesh, place, building, level, 0, args.cut)
-        save(args.output, mesh.glb(f"{place.props['name']}, {args.level}"))
+        save(args.output, mesh.glb(f"{place.props['name']}, {args.level}", credit_line(place)))
         return 0
     chosen = [b for b in place.items("buildings") if not args.building or b["id"] == args.building]
     if args.building and not chosen:
@@ -1750,7 +1804,7 @@ def cmd_build(args):
             mesh.add(item["id"] + "_trunks", trunk, "#7a5b3f")
     if skipped:
         print(f"No outline or no height, not built: {', '.join(skipped[:8])}{'…' if len(skipped) > 8 else ''}", file=sys.stderr)
-    save(args.output, mesh.glb(place.props["name"]))
+    save(args.output, mesh.glb(place.props["name"], credit_line(place)))
     return 0
 
 
@@ -2108,7 +2162,7 @@ class FromOsm:
                     item["width"] = width
                 if len(sides) == 2:
                     item["between"] = sides
-                elif len(sides) == 1 and "entrance" in tags:
+                elif len(sides) == 1 and "entrance" in tags and index == 0:  # upstairs, it may be a terrace or a stair
                     item["between"] = [sides[0], "outside"]
                 levels[index]["openings"].append(item)
         if not levels:
@@ -2350,7 +2404,7 @@ def main(argv=None):
     c.add_argument("--json", action="store_true", help="answer in JSON")
     c = command("read", cmd_read, "Say what a file holds and what can be reused.")
     c.add_argument("file")
-    c.add_argument("--rooms", action="store_true", help="list every room")
+    c.add_argument("--rooms", action="store_true", help="list every room, door, stair and entrance")
     c.add_argument("--limit", type=int, default=20, help="number of buildings listed")
     c.add_argument("--json", action="store_true", help="answer in JSON")
     c = command("credits", cmd_credits, "Print the credits to show for the whole file or for some things.")
@@ -2366,7 +2420,7 @@ def main(argv=None):
     c = command("build", cmd_build, "Make a .glb of plain volumes from the outlines and heights.")
     c.add_argument("file")
     c.add_argument("--building", help="one building alone, its anchor at zero: a file ready to share")
-    c.add_argument("--level", help="one level alone, with its rooms, doors and things")
+    c.add_argument("--level", help="one level alone, with its rooms, doors and things (nothing from outdoors)")
     c.add_argument("--inside", action="store_true", help="show levels and rooms instead of plain volumes")
     c.add_argument("--cut", type=float, help="cut the walls at this height, in metres, to look inside")
     c.add_argument("-o", "--output", required=True)

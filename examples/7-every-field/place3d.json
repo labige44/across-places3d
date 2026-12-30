@@ -344,8 +344,8 @@
           "credits": [{"name": "Example Studio", "url": "https://example.org/", "license": "CC0-1.0", "role": "models"}],
           "size": [20.0, 14.0, 10.0],
           "triangles": 26,
-          "bytes": 4396,
-          "sha256": "08aea0556b87d63e6092ea40c33f533f57082025a5ff3f6f6d0ee92af0e11501",
+          "bytes": 4444,
+          "sha256": "1c45f35ff5e350c3d75c04996bad88abead6f59ee45b219c117166b32064730f",
           "origin": "anchor"
         },
         "variants": [

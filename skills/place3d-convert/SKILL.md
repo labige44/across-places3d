@@ -9,7 +9,7 @@ metadata:
 
 # Convert a place3d.json
 
-Run the script from the folder of this skill.
+`scripts/place3d.py` is in the folder of this skill: give its full path when you work elsewhere.
 
 | From | To | Command |
 |---|---|---|
@@ -27,15 +27,15 @@ Run the script from the folder of this skill.
 ## After a conversion
 
 1. Validate: `python3 scripts/place3d.py validate FILE`.
-2. Look at the plan or at the model.
+2. Look at the plan or at the model. If you cannot open images, compare the sizes given by `read` with the real ones, and ask the user to look.
 3. Tell the user **what was lost or estimated**:
    - from OpenStreetMap: a height missing there is worked out from the number of floors, or left out; heights of floors are estimated (`--level-height`); rooms exist only where someone mapped them;
-   - to `.glb`: volumes without windows or textures. Things are simple shapes;
+   - to `.glb`: volumes without windows or textures. Things are simple boxes, `text` is not drawn, and the `.glb` of one level leaves the outdoors out;
    - to GeoJSON: outlines and main facts, not the furniture.
 
 ## Licence
 
-OpenStreetMap data is `ODbL-1.0`. `from-osm` writes it with the credit: keep both, also on the `.glb` you build from it.
+OpenStreetMap data is `ODbL-1.0`. `from-osm` writes it with the credit: keep both. `build` writes the credit inside the `.glb` (`asset.copyright`) and `draw` under the plan: show it where people see the model too.
 
 Be kind to the public server: one small area at a time, and keep the downloaded file to try again without asking for it twice.
 

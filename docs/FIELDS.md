@@ -52,7 +52,7 @@ At least one of: `url`, `repository`.
 | `repository` |  | text | Where its files live. | `"https://github.com/example/village"` |
 | `license` |  | object | Licences of the project. |  |
 | `license.code` |  | SPDX licence | Licence of the code. | `"MIT"` |
-| `license.models` |  | SPDX licence | Licence of the models, unless a model says otherwise. | `"CC-BY-4.0"` |
+| `license.models` |  | SPDX licence | Licence most of the models have, for people. Each shared model still writes its own. | `"CC-BY-4.0"` |
 | `license.data` |  | SPDX licence | Licence of this file and of the data. | `"ODbL-1.0"` |
 | `authors` |  | list of object | Who made it. |  |
 | `authors[].name` | yes | text | Name to credit. | `"Marie Example"` |

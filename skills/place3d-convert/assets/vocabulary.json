@@ -404,6 +404,7 @@
       ]},
       {"key": "school_office", "en": "School and office", "fr": "École et bureau", "words": [
         {"key": "whiteboard", "en": "Whiteboard", "fr": "Tableau blanc"},
+        {"key": "menu_board", "en": "Menu board", "fr": "Ardoise de menu"},
         {"key": "blackboard", "en": "Blackboard", "fr": "Tableau noir"},
         {"key": "flip_chart", "en": "Flip chart", "fr": "Tableau de papier"},
         {"key": "notice_board", "en": "Notice board", "fr": "Panneau d'affichage intérieur"},
@@ -590,6 +591,7 @@
         {"key": "saloon", "en": "Saloon", "fr": "Saloon"},
         {"key": "building_group", "en": "Group of buildings", "fr": "Groupe de bâtiments"},
         {"key": "film_set", "en": "Film set", "fr": "Décor de façades"},
+        {"key": "triumphal_arch", "en": "Triumphal arch", "fr": "Arc de triomphe", "osm": "building=triumphal_arch"},
         {"key": "archway", "en": "Archway", "fr": "Passage voûté"}
       ]},
       {"key": "housing", "en": "Housing", "fr": "Logement", "words": [
@@ -948,6 +950,7 @@
         {"key": "waiting_room", "en": "Waiting room", "fr": "Salle d'attente", "osm": "room=waiting"},
         {"key": "shop", "en": "Shop", "fr": "Boutique", "osm": "room=shop"},
         {"key": "restaurant", "en": "Restaurant", "fr": "Salle de restaurant", "osm": "room=restaurant"},
+        {"key": "cafe", "en": "Café", "fr": "Café"},
         {"key": "bar", "en": "Bar", "fr": "Bar", "osm": "room=bar"},
         {"key": "canteen", "en": "Canteen", "fr": "Cantine"},
         {"key": "exhibition_room", "en": "Exhibition room", "fr": "Salle d'exposition", "osm": "room=exhibition"},

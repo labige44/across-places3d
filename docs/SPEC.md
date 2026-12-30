@@ -3,7 +3,7 @@
 One text file that describes a real place in 3D: where it is, what stands there down to the rooms and the furniture, which 3D files show it, who made them and how others may reuse them.
 
 - [Every field](FIELDS.md), with its meaning, its values and an example
-- [Every word](VOCABULARY.md): 1,158 words for things, buildings, rooms, materials
+- [Every word](VOCABULARY.md): 1,161 words for things, buildings, rooms, materials
 - [Schema](../schema/place3d.schema.json), for your editor and your checks
 - [Seven examples](../examples/README.md), from ten lines to a whole castle
 
@@ -74,7 +74,7 @@ There are two ways to give a position, and each field uses only one.
 | Written | `[longitude, latitude]` in `geometry` and `repeat`, `{"lat", "lon"}` in `anchor` | `[x, z]` from the anchor of the building |
 | Outlines | closed: the last point repeats the first | open: do not repeat the first point |
 
-**Metres.** x goes to the right and z goes down, on a plan with the north at the top: x is east, z is south. They are the same x and z as in the 3D file, so a plan and a model fall on each other without any conversion.
+**Metres.** x goes to the right and z goes down, on a plan with the north at the top: x is east, z is south. They are the same x and z as in the 3D file, so a plan and a model fall on each other without any conversion. **North is true north, not the north of a map grid**: national grids are turned by up to a few degrees, enough to move the corner of a building by a metre.
 
 **Heights.** `altitude` is above the sea. `y` is above the ground for a building, above the anchor for a level, above the floor for a thing in a room. `height` is a size. Everything is in metres.
 
@@ -94,7 +94,7 @@ A shared file **must** follow these rules, so that it falls into place in any wo
 - glTF binary (`.glb`);
 - 1 unit = 1 metre;
 - +Y up, +X east, +Z south;
-- y = 0 on the ground;
+- **y = 0 is the ground at the anchor.** Foundations and cellars go below, in negative. On a slope, the ground at the anchor counts, not the lowest corner;
 - origin at the `anchor`, usually the centre of the building;
 - a `license`, or nobody can reuse it, and the `credits` that travel with it.
 
@@ -171,7 +171,7 @@ How to write the numbers, and how to decide: [building numbers](BUILDING-NUMBERS
 
 ## 11. Licences, credits and reuse
 
-**Each author chooses.** Licences are written as [SPDX identifiers](https://spdx.org/licenses/). There are three, because they often differ: `license.code`, `license.models` and `license.data` (this file). The `license` of a model wins over the one of the project.
+**Each author chooses.** Licences are written as [SPDX identifiers](https://spdx.org/licenses/). There are three, because they often differ: `license.code`, `license.models` and `license.data` (this file). `license.models` is a summary for people: each shared model still writes its own `license`, which is the one that counts.
 
 - **CC BY 4.0** is suggested for models: anyone may reuse them and must credit you. **CC0** asks for nothing.
 - What is drawn from **OpenStreetMap** stays under **ODbL 1.0**: write it in `license.data`, and add "OpenStreetMap contributors" to the credits.
@@ -241,7 +241,7 @@ Until 1.0, a new number can add fields; a removal or a change of meaning is anno
 | Streets, rails, rivers | none | `ways` |
 | Buildings | position, numbers, one file | outline, height, floors, roof, walls, parts, entrances |
 | Inside | none | levels, rooms, walls, doors, stairs, furniture |
-| Words | none | 1,158 words in English and French, tied to OpenStreetMap |
+| Words | none | 1,161 words in English and French, tied to OpenStreetMap |
 | Materials | none | word list, or your own with images |
 | 3D files | file, licence, credits | also correction, size, fingerprint, variants, other formats, required extensions |
 | Building numbers | one register | several, with 20 known registers, and parcels |

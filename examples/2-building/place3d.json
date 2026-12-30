@@ -57,8 +57,8 @@
           ],
           "size": [30.37, 9.6, 32.29],
           "triangles": 43,
-          "bytes": 4636,
-          "sha256": "62559f0862fe046b7f07f192f94a3dadbef212873984d82c0f45122f8c94b79b"
+          "bytes": 4696,
+          "sha256": "a89b67720ce92b87bdbf6666545aacb44743cd06f7c6c15dd39c5efdbc3d9200"
         },
         "geometry": {
           "type": "Polygon",

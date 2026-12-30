@@ -55,7 +55,7 @@ Then open an "Add a project" issue. Your project gets its point on the map and i
 |---|---|
 | [docs](../docs) | [specification](../docs/SPEC.md), [every field](../docs/FIELDS.md), [every word](../docs/VOCABULARY.md), guides, [building numbers](../docs/BUILDING-NUMBERS.md) |
 | [schema](../schema/place3d.schema.json) | the rules a program can check |
-| [vocabulary](../vocabulary/vocabulary.json) | 1,158 words in English and French |
+| [vocabulary](../vocabulary/vocabulary.json) | 1,161 words in English and French |
 | [tools](../tools/place3d.py) | one Python file, nothing to install: check, read, draw, build, convert |
 | [examples](../examples/README.md) | seven files, from ten lines to a whole castle |
 | [skills](../skills/README.md) | for Claude and other assistants |
