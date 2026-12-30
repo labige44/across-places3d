@@ -4,7 +4,7 @@ description: Write or complete a place3d.json file (Across Places 3D) that descr
 license: MIT
 compatibility: Needs Python 3.9 or later. Internet only to start from OpenStreetMap.
 metadata:
-  version: "0.2"
+  version: "0.3"
 ---
 
 # Write a place3d.json
@@ -13,9 +13,9 @@ One JSON file, a GeoJSON `Feature`, named `place3d.json` at the root of the proj
 
 ## Three rules
 
-1. **Never invent.** No position, size, number, licence or author that you do not know. Leave the field out. If you estimate a size, write `"basis": "estimated"` on the building and tell the user.
+1. **Never invent.** No position, size, number, licence or author that you do not know. Leave the field out. If you estimate a size, write `"basis": "estimated"` on the building and tell the user. Say what is known and what is made up with `measured` and `illustrated`; put a word there only if the project or the user says it.
    **Designing is different.** When the user asks you to furnish or imagine, you choose places and sizes: that is the work. Say in `description` that the furniture is a design, not a survey, and do not touch what was measured.
-2. **The user chooses the licence.** Ask when none is written in the project. Data from OpenStreetMap is `ODbL-1.0`, with "OpenStreetMap contributors" in the credits.
+2. **The user chooses the licence.** Ask when none is written in the project. Data from OpenStreetMap is `ODbL-1.0`, with "OpenStreetMap contributors" in the credits. Several sources: `CC-BY-4.0 AND ODbL-1.0`. No 3D file but open data (GeoJSON): link it in `downloads`.
 3. **Private places stay private.** Do not describe the inside of a home unless the user confirms that the people who live there agree. No e-mail address, no resident.
 
 ## How to work
@@ -51,7 +51,7 @@ One JSON file, a GeoJSON `Feature`, named `place3d.json` at the root of the proj
   "type": "Feature",
   "geometry": { "type": "Point", "coordinates": [2.1744, 41.4036] },
   "properties": {
-    "place3d": "0.2",
+    "place3d": "0.3",
     "name": "My town in 3D",
     "level": "city",
     "url": "https://example.org"

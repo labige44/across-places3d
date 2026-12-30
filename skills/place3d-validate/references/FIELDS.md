@@ -39,7 +39,7 @@ At least one of: `url`, `repository`.
 
 | Field | Required | Value | Meaning | Example |
 |---|---|---|---|---|
-| `place3d` | yes | `0.1` \| `0.2` | Version of the format. | `"0.2"` |
+| `place3d` | yes | `0.1` \| `0.2` \| `0.3` | Version of the format. | `"0.3"` |
 | `name` | yes | text | Name of the project or of the place it shows. | `"Saint-Gingolph in 3D"` |
 | `names` |  | language: text | The name in other languages. | `{"fr": "Mairie", "de": "Rathaus"}` |
 | `alternateNames` |  | list of text | Other names of the place. | `["San Gingolfo"]` |
@@ -60,6 +60,9 @@ At least one of: `url`, `repository`.
 | `updated` |  | text | Date of the last change. | `"2026-12-31"` |
 | `image` |  | [image](#image) | The picture to show for this place. |  |
 | `sources` |  | list of [source](#source) | Data the project is built from. |  |
+| `downloads` |  | list of [download](#download) | Files of the whole place that others may take: the data its buildings are drawn from, or other formats. |  |
+| `measured` |  | list of `position` \| `outline` \| `height` \| `floors` \| `roof` \| `walls` \| `windows` \| `doors` \| `colors` \| `materials` \| `interior` \| `objects` | What is measured on every building that does not say it itself. | `["outline", "height"]` |
+| `illustrated` |  | list of `position` \| `outline` \| `height` \| `floors` \| `roof` \| `walls` \| `windows` \| `doors` \| `colors` \| `materials` \| `interior` \| `objects` | What is made up on every building that does not say it itself. | `["windows", "colors"]` |
 | `sameAs` |  | [sameAs](#sameas) | Which real place this is. | `{"wikidata": "Q68136"}` |
 | `partOf` |  | text | Address of the place3d.json this one is a part of. | `"https://example.org/city/place3d.json"` |
 | `hasPart` |  | list of object | Parts kept in their own files, for a big place. |  |
@@ -209,7 +212,7 @@ Another file for the same thing.
 
 ### download
 
-The same thing in another format.
+The same thing in another format, or the data it is drawn from.
 
 | Field | Required | Value | Meaning | Example |
 |---|---|---|---|---|
@@ -350,6 +353,8 @@ A building.
 | `floorsAbove` |  | whole number (≥ 0) | Number of floors from the ground floor up. | `4` |
 | `floorsBelow` |  | whole number (≥ 0) | Number of basements. | `1` |
 | `basis` |  | `measured` \| `official` \| `map` \| `photo` \| `estimated` | Where the sizes come from: measured on site, official data, a map, photos, or a guess. | `"official"` |
+| `measured` |  | list of `position` \| `outline` \| `height` \| `floors` \| `roof` \| `walls` \| `windows` \| `doors` \| `colors` \| `materials` \| `interior` \| `objects` | What comes from a survey, a scan or an official record. | `["outline", "height"]` |
+| `illustrated` |  | list of `position` \| `outline` \| `height` \| `floors` \| `roof` \| `walls` \| `windows` \| `doors` \| `colors` \| `materials` \| `interior` \| `objects` | What is drawn to look right, without knowing. | `["windows", "colors"]` |
 | `form` |  | [form word](https://github.com/labige44/across-places3d/blob/master/docs/VOCABULARY.md#form) | How it is laid out. | `"courtyard"` |
 | `roof` |  | [roof](#roof) | The roof. |  |
 | `facade` |  | [facade](#facade) | The outside walls. |  |
@@ -365,7 +370,7 @@ A building.
 | `style` |  | `realistic` \| `lowpoly` \| `voxel` \| `cartoon` \| `other` | Look of the model. | `"realistic"` |
 | `model` |  | [model](#model) | The shared file. Without this block the building is listed but cannot be reused. |  |
 | `variants` |  | list of [variant](#variant) | Other files of the same building. |  |
-| `downloads` |  | list of [download](#download) | The same building in other formats. |  |
+| `downloads` |  | list of [download](#download) | The same building in other formats, or the data it is drawn from. |  |
 | `derivedFrom` |  | address`#id` | The version by someone else that this one was made from. | `"https://example.org/place3d.json#town_hall"` |
 
 <a id="roof"></a>

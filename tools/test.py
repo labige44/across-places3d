@@ -220,7 +220,33 @@ with tempfile.TemporaryDirectory() as folder:
     still = run("validate", path)[0] == 0
     code, text = run("upgrade", path, "-o", path)
     after = json.load(open(path, encoding="utf-8"))["properties"]
-    check("0.1 is still read, and becomes 0.2", was and still and code == 0 and after["place3d"] == "0.2" and isinstance(after["buildings"][0]["sameAs"]["national"], list) and run("validate", path)[0] == 0, text)
+    check("0.1 is still read, and becomes 0.3", was and still and code == 0 and after["place3d"] == "0.3" and isinstance(after["buildings"][0]["sameAs"]["national"], list) and run("validate", path)[0] == 0, text)
+    base = {"id": "a", "anchor": {"lat": 45, "lon": 6}, "height": 9, "basis": "official", "measured": ["outline", "height"], "illustrated": ["windows", "colors"]}
+    city = {"type": "Feature", "geometry": {"type": "Point", "coordinates": [6, 45]}, "properties": {"place3d": "0.3", "name": "City", "level": "city", "url": "https://example.org", "license": {"data": "CC-BY-4.0 AND ODbL-1.0"},
+            "downloads": [{"url": "https://example.org/b.geojson", "format": "geojson", "license": "CC-BY-4.0 AND ODbL-1.0"}], "measured": ["outline"], "buildings": [base]}}
+
+    def says(change=None):
+        data = copy.deepcopy(city)
+        if change:
+            change(data["properties"])
+        json.dump(data, open(path, "w"))
+        return run("validate", path)
+    code, text = says()
+    check("a city that shares its data, with two licences", code == 0 and "0 warnings" in text, text)
+    code, text = run("read", path)
+    check("read says what is made up and what may be taken", code == 0 and "illustrated: windows, colors" in text and "all of them apply" in text and "b.geojson" in text, text)
+    code, text = says(lambda p: p["buildings"][0].update(illustrated=["height"]))
+    check("measured and illustrated at once", code == 1 and "both measured and illustrated" in text, text)
+    code, text = says(lambda p: p.update(place3d="0.2"))
+    check("0.2 with fields of 0.3", code == 0 and "says 0.2 but uses" in text, text)
+    refused = [w for w in ("CC BY 4.0", "CC-BY-4.0 and ODbL-1.0", "MIT AND", "(MIT OR CC0-1.0", "MIT, CC0-1.0") if says(lambda p: p["license"].update(data=w))[0] == 0]
+    taken = [w for w in ("MIT", "(MIT OR CC0-1.0) AND ODbL-1.0", "GPL-3.0-only WITH Classpath-exception-2.0", "LicenseRef-mine") if says(lambda p: p["license"].update(data=w))[0]]
+    check("how licences are written", not refused and not taken, f"{refused} {taken}")
+    earlier = json.load(open(os.path.join(ROOT, "schema", "0.2", "place3d.schema.json"), encoding="utf-8"))
+    card = copy.deepcopy(examples["1-card"])
+    card["properties"]["place3d"] = "0.2"
+    json.dump(card, open(path, "w", encoding="utf-8"))
+    check("0.2 is still read", not tool.Schema(earlier).check(card, earlier) and run("validate", path)[0] == 0)
 
 # 6
 try:

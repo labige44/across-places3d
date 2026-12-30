@@ -1,4 +1,4 @@
-# place3d.json, version 0.2
+# place3d.json, version 0.3
 
 One text file that describes a real place in 3D: where it is, what stands there down to the rooms and the furniture, which 3D files show it, who made them and how others may reuse them.
 
@@ -133,6 +133,15 @@ The front of an object is its +Z side. At `heading` 0 it looks south.
 
 `height` is the top of the building, roof included. `basis` says where the sizes come from: `measured`, `official`, `map`, `photo` or `estimated`.
 
+**`measured` and `illustrated` say what is known and what is made up**, with the same twelve words: `position`, `outline`, `height`, `floors`, `roof`, `walls`, `windows`, `doors`, `colors`, `materials`, `interior`, `objects`.
+
+```json
+"measured": ["outline", "height"],
+"illustrated": ["windows", "colors"]
+```
+
+`measured` means a survey, a scan or an official record. `illustrated` means drawn to look right. A word in neither list means that the file does not say, not that it is true. Written on the place, the two lists hold for every building that has neither of them. A building that writes one or both answers for itself. They are about the `model` as well as the description: someone who reuses the building keeps them.
+
 `detail` (`volume`, `facades`, `detailed`, `interior`) and `style` (`realistic`, `lowpoly`, `voxel`, `cartoon`, `other`) help to choose between two models of one building.
 
 `replaces` lists the OpenStreetMap elements to hide when the model is shown over a map.
@@ -171,11 +180,20 @@ How to write the numbers, and how to decide: [building numbers](BUILDING-NUMBERS
 
 ## 11. Licences, credits and reuse
 
-**Each author chooses.** Licences are written as [SPDX identifiers](https://spdx.org/licenses/). There are three, because they often differ: `license.code`, `license.models` and `license.data` (this file). `license.models` is a summary for people: each shared model still writes its own `license`, which is the one that counts.
+**Each author chooses, within what their sources allow.** A building drawn from someone else's data carries the conditions of that data: its author cannot remove them. Licences are written as [SPDX identifiers](https://spdx.org/licenses/). There are three, because they often differ: `license.code`, `license.models` and `license.data` (this file). `license.models` is a summary for people: each shared model still writes its own `license`, which is the one that counts.
 
 - **CC BY 4.0** is suggested for models: anyone may reuse them and must credit you. **CC0** asks for nothing.
 - What is drawn from **OpenStreetMap** stays under **ODbL 1.0**: write it in `license.data`, and add "OpenStreetMap contributors" to the credits.
+- **Several sources, several licences**: `"license": "CC-BY-4.0 AND ODbL-1.0"` means that all of them apply. `OR` means take the one you prefer. Name each source in `credits`, with its own `license`.
 - A model without a licence can be looked at, not reused.
+
+**No 3D file to share?** Some projects draw their buildings from outlines and heights. Link that data in `downloads`, on the place or on one building, and others can raise the same volumes:
+
+```json
+"downloads": [{ "url": "data/buildings.geojson", "format": "geojson", "license": "CC-BY-4.0 AND ODbL-1.0", "description": "Outlines, heights and roof levels" }]
+```
+
+`sources` says where your data comes from. `downloads` is what others may take from you.
 
 **When you take something**, list it in `uses`: the address of its file, `#`, its id. Say `changed: true` if you edited it, and `as` if you describe it in your file too. Keep its credits and follow its licence.
 
@@ -228,9 +246,19 @@ How to write the numbers, and how to decide: [building numbers](BUILDING-NUMBERS
 
 **Why not 1.0.** It will be 1.0 when two programs written by different people read the same files and put things in the same place. From then on, nothing is removed and no meaning changes before 2.0.
 
-**Every 0.1 file is a valid 0.2 file.** `place3d.py upgrade` rewrites one. The [0.1 schema](../schema/0.1/place3d.schema.json) stays available.
+**Every 0.1 or 0.2 file is a valid 0.3 file.** `place3d.py upgrade` rewrites one. The [0.1](../schema/0.1/place3d.schema.json) and [0.2](../schema/0.2/place3d.schema.json) schemas stay available.
 
 Until 1.0, a new number can add fields; a removal or a change of meaning is announced here first. New words do not change the number.
+
+### What 0.3 adds to 0.2
+
+Three things asked by [Open Charlottesville](https://github.com/mjspeck/open-city-travel/issues/4), a city drawn from public data:
+
+| | 0.2 | 0.3 |
+|---|---|---|
+| Licences | one per file | several, with `AND` and `OR` |
+| Known or made up | where the sizes come from (`basis`) | also `measured` and `illustrated`, on the place or on a building |
+| Data to take | for one building | also for the whole place (`downloads`) |
 
 ### What 0.2 adds to 0.1
 

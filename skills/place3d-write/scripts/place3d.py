@@ -13,7 +13,7 @@ https://github.com/labige44/across-places3d
   place3d.py build FILE -o place.glb     plain volumes in 3D, from the numbers
   place3d.py from-osm DATA -o FILE       a first draft from OpenStreetMap
   place3d.py to-geojson FILE -o MAP      a layer for any map
-  place3d.py upgrade FILE -o FILE        0.1 to 0.2
+  place3d.py upgrade FILE -o FILE        0.1 or 0.2 to 0.3
 
 Files come from other people: this program only reads them as data.
 """
@@ -31,7 +31,7 @@ import urllib.parse
 import urllib.request
 import xml.etree.ElementTree as ET
 
-VERSION = "0.2"
+VERSION = "0.3"
 HERE = os.path.dirname(os.path.abspath(__file__))
 AGENT = "place3d-tool/" + VERSION
 
@@ -676,6 +676,7 @@ class Report:
 
 NEW_IN_02 = {"names", "kind", "authors", "updated", "sameAs", "partOf", "hasPart", "origin", "model", "tiles", "terrain", "areas",
              "ways", "objects", "materials", "viewpoints", "routes", "ambience"}
+NEW_IN_03 = {"downloads", "measured", "illustrated"}
 
 
 def check_ids(place, report):
@@ -1003,6 +1004,15 @@ def check_files(place, report):
     walk(place.props, "")
 
 
+def licences(value, inside=False):
+    """Every licence written in the file, the ones of the project included."""
+    if isinstance(value, dict):
+        return {w for k, v in value.items() if not k.startswith("x-") for w in licences(v, inside or k == "license")}
+    if isinstance(value, list):
+        return {w for v in value for w in licences(v)}
+    return {value} if inside and isinstance(value, str) else set()
+
+
 def check_openness(place, report):
     text = json.dumps({k: v for k, v in place.props.items()}, ensure_ascii=False)
     if re.search(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+\.[A-Za-z]{2,}", text):
@@ -1014,7 +1024,23 @@ def check_openness(place, report):
     if place.props["place3d"] == "0.1":
         used = sorted(NEW_IN_02 & set(place.props))
         if used:
-            report.add("warning", "place3d", f"says 0.1 but uses {', '.join(used)}: write \"0.2\"")
+            report.add("warning", "place3d", f"says 0.1 but uses {', '.join(used)}: write \"{VERSION}\"")
+    if place.props["place3d"] in ("0.1", "0.2"):
+        used = NEW_IN_03 & set(place.props) | {k for b in place.items("buildings") for k in ("measured", "illustrated") if k in b}
+        if any(" " in one for one in licences(place.props)):
+            used.add("several licences")
+        if used:
+            report.add("warning", "place3d", f"says {place.props['place3d']} but uses {', '.join(sorted(used))}: write \"{VERSION}\"")
+    for licence in sorted(licences(place.props)):
+        if licence.count("(") != licence.count(")"):
+            report.add("error", "license", f"\"{licence}\": a bracket is missing")
+    for i, one in enumerate([place.props] + place.items("buildings")):
+        spot = f"buildings[{i - 1}]" if i else "measured"
+        both = sorted(set(one.get("measured", [])) & set(one.get("illustrated", [])))
+        if both:
+            report.add("error", spot, f"{', '.join(both)}: both measured and illustrated")
+        if one.get("basis") == "estimated" and "height" in one.get("measured", []):
+            report.add("warning", spot, "the height is measured, but basis says the sizes are estimated")
     lonely = [b["id"] for b in place.items("buildings") if "sameAs" not in b and "sameAs" not in place.props]
     if lonely:
         report.add("note", "buildings", f"{len(lonely)} without a public number (sameAs), so others cannot tell which building it is: {', '.join(lonely[:5])}{'…' if len(lonely) > 5 else ''}")
@@ -1098,6 +1124,10 @@ def terms(licence):
     """What a licence asks, in short. None when it is not known here."""
     if not licence:
         return "no licence: look, do not reuse"
+    names = list(dict.fromkeys(re.findall(r"[A-Za-z0-9.+-]+", re.sub(r" WITH [A-Za-z0-9.+-]+|\b(AND|OR)\b", " ", licence))))
+    if len(names) > 1:
+        rule = "all of them apply" if " OR " not in licence else "take the one you prefer" if " AND " not in licence else "read how they combine"
+        return rule + ": " + "; ".join(f"{name}, {terms(name)}" for name in names)
     if re.match(r"^(CC0-1\.0|Unlicense|0BSD|PDDL-1\.0)$", licence):
         return "free to reuse"
     if licence.startswith("CC-BY"):
@@ -1146,6 +1176,11 @@ def cmd_read(args):
         print(p["description"])
     print(f"Where: {lat:.5f}, {lon:.5f}   Time shown: {p.get('period', 'not said')}   Format {p['place3d']}, step {number} of 4 ({name})")
     print("See it: " + (p.get("url") or p.get("repository")))
+    for one in p.get("downloads", []):
+        print(f"To take: {one['url']} ({one['format']}{', ' + one['description'] if 'description' in one else ''}), {one['license']}: {terms(one['license'])}")
+    for key in ("measured", "illustrated"):
+        if key in p:
+            print(f"{key.capitalize()}, unless a building says otherwise: {', '.join(p[key])}")
     for key in ("areas", "ways", "buildings", "objects"):
         items = place.items(key)
         if not items:
@@ -1162,6 +1197,11 @@ def cmd_read(args):
         floors = f"{building['floorsAbove']} floors" if "floorsAbove" in building else ""
         model = building.get("model")
         print(f"  {building['id']}: " + "; ".join(v for v in (building.get("name"), building.get("kind"), size, floors, "" if model else "no model to take") if v))
+        for key in ("measured", "illustrated"):
+            if key in building:
+                print(f"    {key}: {', '.join(building[key])}")
+        for one in building.get("downloads", []):
+            print(f"    to take: {one['url']} ({one['format']}), {one['license']}: {terms(one['license'])}")
         for path, one, owner in place.models():
             if owner == building["id"]:
                 print(f"    model {one['url']}, {one.get('license')}: {terms(one.get('license'))}{measured(place, one)}")
@@ -2363,7 +2403,7 @@ def cmd_to_geojson(args):
 
 
 def cmd_upgrade(args):
-    """0.1 to 0.2: same content, clearer credits, registers as a list."""
+    """0.1 or 0.2 to 0.3: same content, clearer credits, registers as a list."""
     place = Place(args.file)
     place.props["place3d"] = VERSION
 
@@ -2438,7 +2478,7 @@ def main(argv=None):
     c.add_argument("file")
     c.add_argument("--rooms", action="store_true", help="with the rooms")
     c.add_argument("-o", "--output", default="-")
-    c = command("upgrade", cmd_upgrade, "Rewrite a 0.1 file as 0.2.")
+    c = command("upgrade", cmd_upgrade, "Rewrite a 0.1 or 0.2 file as 0.3.")
     c.add_argument("file")
     c.add_argument("-o", "--output", required=True)
     args = parser.parse_args(argv)

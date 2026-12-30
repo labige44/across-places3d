@@ -37,7 +37,7 @@ Put a `place3d.json` at the root of your repository:
   "type": "Feature",
   "geometry": { "type": "Point", "coordinates": [6.931, 46.99] },
   "properties": {
-    "place3d": "0.2",
+    "place3d": "0.3",
     "name": "My town in 3D",
     "level": "city",
     "url": "https://example.org"
@@ -71,4 +71,4 @@ Then open an "Add a project" issue. Your project gets its point on the map and i
 
 Created by [Kévin Bigeard](https://github.com/labige44), founder of **[Across The Line](https://www.acrosstheline.fr/)**, a sports platform for clubs, races and athletes.
 
-Version 0.2, a draft: [tell us what is missing](../docs/CONTRIBUTING.md#change-the-format).
+Version 0.3, a draft: [tell us what is missing](../docs/CONTRIBUTING.md#change-the-format).

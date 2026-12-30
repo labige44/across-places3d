@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "Across Places 3D, place3d.json 0.2",
-  "description": "One file per 3D place: where it is, what stands there, which 3D files show it, and how others may reuse them. The file is a GeoJSON Feature. Every 0.1 file is a valid 0.2 file.",
+  "title": "Across Places 3D, place3d.json 0.3",
+  "description": "One file per 3D place: where it is, what stands there, which 3D files show it, and how others may reuse them. The file is a GeoJSON Feature. Every 0.1 or 0.2 file is a valid 0.3 file.",
   "type": "object",
   "required": ["type", "geometry", "properties"],
   "additionalProperties": false,
@@ -32,7 +32,7 @@
       "additionalProperties": false,
       "patternProperties": {"^x-": true},
       "properties": {
-        "place3d": {"enum": ["0.1", "0.2"], "description": "Version of the format.", "examples": ["0.2"]},
+        "place3d": {"enum": ["0.1", "0.2", "0.3"], "description": "Version of the format.", "examples": ["0.3"]},
         "name": {"type": "string", "minLength": 1, "description": "Name of the project or of the place it shows.", "examples": ["Saint-Gingolph in 3D"]},
         "names": {"$ref": "#/$defs/translations", "description": "The name in other languages.", "examples": [{"fr": "Mairie", "de": "Rathaus"}]},
         "alternateNames": {"type": "array", "items": {"type": "string"}, "description": "Other names of the place.", "examples": [["San Gingolfo"]]},
@@ -84,6 +84,31 @@
         "updated": {"type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$", "description": "Date of the last change.", "examples": ["2026-12-31"]},
         "image": {"$ref": "#/$defs/image", "description": "The picture to show for this place."},
         "sources": {"type": "array", "items": {"$ref": "#/$defs/source"}, "description": "Data the project is built from."},
+        "downloads": {
+          "type": "array",
+          "items": {"$ref": "#/$defs/download"},
+          "description": "Files of the whole place that others may take: the data its buildings are drawn from, or other formats.",
+          "examples": [
+            [
+              {
+                "url": "data/buildings.geojson",
+                "format": "geojson",
+                "license": "CC-BY-4.0 AND ODbL-1.0",
+                "description": "Outlines, heights and roof levels"
+              }
+            ]
+          ]
+        },
+        "measured": {
+          "$ref": "#/$defs/aspects",
+          "description": "What is measured on every building that does not say it itself.",
+          "examples": [["outline", "height"]]
+        },
+        "illustrated": {
+          "$ref": "#/$defs/aspects",
+          "description": "What is made up on every building that does not say it itself.",
+          "examples": [["windows", "colors"]]
+        },
         "sameAs": {"$ref": "#/$defs/sameAs", "description": "Which real place this is.", "examples": [{"wikidata": "Q68136"}]},
         "partOf": {
           "type": "string",
@@ -222,9 +247,16 @@
       "pattern": "^(present|-?[0-9]{1,4}(/(present|-?[0-9]{1,4}))?)$"
     },
     "spdx": {
-      "description": "SPDX licence identifier, for example CC-BY-4.0, CC-BY-SA-4.0, CC0-1.0, ODbL-1.0, MIT. For your own terms: LicenseRef- and a name.",
+      "description": "SPDX licence identifier, for example CC-BY-4.0, CC-BY-SA-4.0, CC0-1.0, ODbL-1.0, MIT. For your own terms: LicenseRef- and a name. Several at once: CC-BY-4.0 AND ODbL-1.0 (all of them apply), MIT OR CC0-1.0 (take the one you prefer).",
       "type": "string",
-      "pattern": "^[A-Za-z0-9.+-]+$"
+      "pattern": "^\\(*[A-Za-z0-9.+-]+\\)*( (AND|OR|WITH) \\(*[A-Za-z0-9.+-]+\\)*)*$"
+    },
+    "aspects": {
+      "description": "Sides of a building that a file can know or make up.",
+      "type": "array",
+      "items": {"enum": ["position", "outline", "height", "floors", "roof", "walls", "windows", "doors", "colors", "materials", "interior", "objects"]},
+      "minItems": 1,
+      "uniqueItems": true
     },
     "itemRef": {
       "description": "Link to a thing in someone's file: address of their place3d.json, then # and its id.",
@@ -424,13 +456,18 @@
       }
     },
     "download": {
-      "description": "The same thing in another format.",
+      "description": "The same thing in another format, or the data it is drawn from.",
       "type": "object",
       "required": ["url", "format", "license"],
       "additionalProperties": false,
       "properties": {
         "url": {"type": "string", "minLength": 1, "description": "Address of the file.", "examples": ["source/town_hall.blend"]},
-        "format": {"type": "string", "minLength": 1, "description": "File format.", "examples": ["blend", "ifc", "usdz", "obj", "stl"]},
+        "format": {
+          "type": "string",
+          "minLength": 1,
+          "description": "File format.",
+          "examples": ["blend", "ifc", "usdz", "obj", "stl", "geojson", "cityjson", "las"]
+        },
         "license": {"$ref": "#/$defs/spdx", "description": "Its licence.", "examples": ["CC-BY-4.0"]},
         "description": {"type": "string", "description": "What is in it.", "examples": ["Source file with the modifiers kept"]}
       }
@@ -1018,6 +1055,8 @@
           "description": "Where the sizes come from: measured on site, official data, a map, photos, or a guess.",
           "examples": ["official"]
         },
+        "measured": {"$ref": "#/$defs/aspects", "description": "What comes from a survey, a scan or an official record.", "examples": [["outline", "height"]]},
+        "illustrated": {"$ref": "#/$defs/aspects", "description": "What is drawn to look right, without knowing.", "examples": [["windows", "colors"]]},
         "form": {
           "type": "string",
           "pattern": "^[a-z][a-z0-9_]*$",
@@ -1043,7 +1082,7 @@
         "style": {"enum": ["realistic", "lowpoly", "voxel", "cartoon", "other"], "description": "Look of the model.", "examples": ["realistic"]},
         "model": {"$ref": "#/$defs/model", "description": "The shared file. Without this block the building is listed but cannot be reused."},
         "variants": {"type": "array", "items": {"$ref": "#/$defs/variant"}, "description": "Other files of the same building."},
-        "downloads": {"type": "array", "items": {"$ref": "#/$defs/download"}, "description": "The same building in other formats."},
+        "downloads": {"type": "array", "items": {"$ref": "#/$defs/download"}, "description": "The same building in other formats, or the data it is drawn from."},
         "derivedFrom": {
           "$ref": "#/$defs/itemRef",
           "description": "The version by someone else that this one was made from.",

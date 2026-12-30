@@ -25,9 +25,13 @@ It lists the buildings, what can be reused, under which licence, and what the fi
 | `ODbL-1.0` | reuse it with the credits; if you publish an improved version of the data, keep the same licence |
 | `CC-BY-SA-4.0` | reuse it with the credits; share your changes under the same licence |
 | `CC-BY-NC-4.0` | reuse it with the credits, without making money |
+| `… AND …` | follow all of them |
+| `… OR …` | follow the one you prefer |
 | nothing | look only. Ask the author |
 
 This table is a reminder, not legal advice: the text of the licence decides.
+
+`measured` and `illustrated` say what is true and what was drawn to look right. Keep them when you reuse the building. If neither says it, ask before you call it accurate.
 
 ## Put it in your world
 

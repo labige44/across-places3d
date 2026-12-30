@@ -4,7 +4,7 @@ description: Convert to and from place3d.json (Across Places 3D). Use it to turn
 license: MIT
 compatibility: Needs Python 3.9 or later. Internet only to download from OpenStreetMap.
 metadata:
-  version: "0.2"
+  version: "0.3"
 ---
 
 # Convert a place3d.json
@@ -22,7 +22,7 @@ metadata:
 | One level | `.glb` | `… build FILE --level ID --cut 1.4 -o level.glb` |
 | place3d.json | plan, SVG | `… draw FILE -o plan.svg`, with `--level ID` for one level |
 | place3d.json | GeoJSON for a map | `… to-geojson FILE --rooms -o map.geojson` |
-| 0.1 | 0.2 | `… upgrade FILE -o FILE` |
+| 0.1, 0.2 | 0.3 | `… upgrade FILE -o FILE` |
 
 ## After a conversion
 

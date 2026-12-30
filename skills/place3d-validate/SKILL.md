@@ -4,7 +4,7 @@ description: Check a place3d.json file (Across Places 3D) and the .glb models it
 license: MIT
 compatibility: Needs Python 3.9 or later. No internet.
 metadata:
-  version: "0.2"
+  version: "0.3"
 ---
 
 # Check a place3d.json

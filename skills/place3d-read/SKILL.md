@@ -4,7 +4,7 @@ description: Read a place3d.json file (Across Places 3D), the open description o
 license: MIT
 compatibility: Needs Python 3.9 or later. Internet only to fetch files that are online.
 metadata:
-  version: "0.2"
+  version: "0.3"
 ---
 
 # Read a place3d.json
@@ -41,7 +41,7 @@ Check a file you did not write before using it: `python3 scripts/place3d.py vali
 
 A file online: download it first, then read it. Relative addresses in it start from where it was.
 
-To answer a question about a detail, open the JSON and look the field up in [references/FIELDS.md](references/FIELDS.md). Do not guess a meaning. If the file does not say something, answer that it does not say it.
+To answer a question about a detail, open the JSON and look the field up in [references/FIELDS.md](references/FIELDS.md). Do not guess a meaning. If the file does not say something, answer that it does not say it. Before you call something accurate, look at `basis`, `measured` and `illustrated`: a window can be pure drawing. The lists of the place hold for a building that has neither.
 
 ## Reuse a model
 
@@ -50,6 +50,7 @@ To answer a question about a detail, open the JSON and look the field up in [ref
    - `NC`: no commercial use, so not in a paid game. `ND`: no change.
    - `SA`: your changed version keeps the same licence.
    - `ODbL-1.0` (OpenStreetMap): commercial use is allowed, with the credit. If you change the data or the model and give it out, that version stays under ODbL and people may ask for it. The rest of the game does not.
+   - `AND`: all of them apply. `OR`: take the one you prefer.
    
    This is a summary, not legal advice: for a product that is sold, tell the user to read the licence itself.
 2. Copy the `.glb` into the project. Keep `credits` and show them where people see them.

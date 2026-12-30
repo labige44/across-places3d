@@ -12,7 +12,7 @@
     ]
   },
   "properties": {
-    "place3d": "0.2",
+    "place3d": "0.3",
     "name": "Example hamlet",
     "names": {"fr": "Hameau d’exemple"},
     "alternateNames": ["Nowhere"],
@@ -41,6 +41,16 @@
         "used": "everything"
       }
     ],
+    "downloads": [
+      {
+        "url": "https://example.org/downloads/buildings.geojson",
+        "format": "geojson",
+        "license": "CC0-1.0",
+        "description": "Outlines, heights and roofs of the hamlet"
+      }
+    ],
+    "measured": ["position", "outline"],
+    "illustrated": ["windows", "colors"],
     "sameAs": {"wikidata": "Q1000001"},
     "partOf": "https://example.org/island/place3d.json",
     "hasPart": [
@@ -322,6 +332,8 @@
         "floorsAbove": 2,
         "floorsBelow": 0,
         "basis": "estimated",
+        "measured": ["position", "outline", "floors"],
+        "illustrated": ["windows", "doors", "colors", "interior"],
         "form": "block",
         "roof": {
           "shape": "gabled",

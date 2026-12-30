@@ -22,6 +22,10 @@ You keep all your rights, and you decide building by building what is shared.
 
 **Did you use someone else's data?** It decides with you. Outlines or heights taken from OpenStreetMap are under `ODbL-1.0`, with "OpenStreetMap contributors" in the credits. A model bought or downloaded somewhere can only be shared if its own licence says so. Anything drawn from Google Maps, Google Earth or Street View cannot be shared here.
 
+**Several sources?** Write them all: `CC-BY-4.0 AND ODbL-1.0`. Name each one in `credits`, with its own licence.
+
+**No 3D file, only outlines and heights?** Share that data: put its address in [`downloads`](SPEC.md#11-licences-credits-and-reuse), and others can raise the same buildings.
+
 ## Export a building
 
 1. Alone, without the ground or the neighbours.
@@ -90,6 +94,8 @@ python3 tools/place3d.py words armchair
 ```
 
 **What if I do not know a size?** Leave it out, or write your estimate with `"basis": "estimated"`. An estimate is useful; an estimate that looks measured is not.
+
+**Did you make up the windows or the colours?** Nobody minds, if you say so: `"measured": ["outline", "height"], "illustrated": ["windows", "colors"]`. Write it once on the place if it is true of all your buildings.
 
 ## Before you publish
 
