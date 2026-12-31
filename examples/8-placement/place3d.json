@@ -1,0 +1,181 @@
+{
+  "type": "Feature",
+  "geometry": {"type": "Point", "coordinates": [-25.0, 46.5]},
+  "properties": {
+    "place3d": "0.3",
+    "name": "Placement test",
+    "description": "An invented place in the ocean, to check that a reader puts everything where it should. The exact places are in expected.json.",
+    "level": "street",
+    "period": "present",
+    "image": {
+      "url": "expected.png",
+      "license": "CC0-1.0",
+      "credit": "Across Places 3D",
+      "alt": "Figures with a red, a green and a blue cube, seen from the south"
+    },
+    "repository": "https://github.com/labige44/across-places3d",
+    "license": {"data": "CC0-1.0"},
+    "origin": {"lat": 46.5, "lon": -25.0},
+    "buildings": [
+      {
+        "id": "straight",
+        "description": "The file as it is.",
+        "anchor": {"lat": 46.5, "lon": -25.0},
+        "model": {
+          "url": "models/marks.glb",
+          "license": "CC0-1.0",
+          "credits": [{"name": "Across Places 3D", "license": "CC0-1.0"}]
+        }
+      },
+      {
+        "id": "quarter",
+        "description": "Turned by 90 degrees: red points south, blue points west.",
+        "anchor": {"lat": 46.5, "lon": -24.99984367},
+        "heading": 90,
+        "model": {
+          "url": "models/marks.glb",
+          "license": "CC0-1.0",
+          "credits": [{"name": "Across Places 3D", "license": "CC0-1.0"}]
+        }
+      },
+      {
+        "id": "slanted",
+        "description": "Turned by 37 degrees.",
+        "anchor": {"lat": 46.5, "lon": -24.99968735},
+        "heading": 37,
+        "model": {
+          "url": "models/marks.glb",
+          "license": "CC0-1.0",
+          "credits": [{"name": "Across Places 3D", "license": "CC0-1.0"}]
+        }
+      },
+      {
+        "id": "repaired",
+        "description": "Made in centimetres, badly turned and badly placed: adjust puts it right, then the heading turns it.",
+        "anchor": {"lat": 46.49987406, "lon": -25.0},
+        "heading": 120,
+        "model": {
+          "url": "models/marks_in_centimetres.glb",
+          "license": "CC0-1.0",
+          "credits": [{"name": "Across Places 3D", "license": "CC0-1.0"}],
+          "adjust": {"scale": 0.01, "heading": 90, "offset": [0.5, 0.25, -1]}
+        }
+      },
+      {
+        "id": "picked",
+        "description": "One node of a file that holds two. What its parents do to it still counts.",
+        "anchor": {"lat": 46.49987406, "lon": -24.99984367},
+        "heading": -30,
+        "model": {
+          "url": "models/two_figures.glb",
+          "license": "CC0-1.0",
+          "credits": [{"name": "Across Places 3D", "license": "CC0-1.0"}],
+          "node": "right"
+        }
+      },
+      {
+        "id": "from_scene",
+        "description": "Cut out of a big scene: the zero of the file is the origin of the place. Neither the anchor nor the heading moves it.",
+        "anchor": {"lat": 46.49987406, "lon": -25.00026054},
+        "heading": 200,
+        "model": {
+          "url": "models/cut_from_a_scene.glb",
+          "license": "CC0-1.0",
+          "credits": [{"name": "Across Places 3D", "license": "CC0-1.0"}],
+          "origin": "place"
+        }
+      },
+      {
+        "id": "house",
+        "description": "No file of its own: a part and a room bring theirs, with their zero at the anchor of the house, and turn with it.",
+        "anchor": {"lat": 46.49987406, "lon": -24.99968735},
+        "heading": 60,
+        "parts": [
+          {
+            "id": "porch",
+            "part": "porch",
+            "model": {
+              "url": "models/marks.glb",
+              "license": "CC0-1.0",
+              "credits": [{"name": "Across Places 3D", "license": "CC0-1.0"}],
+              "adjust": {"offset": [-4, 0, 0]}
+            }
+          }
+        ],
+        "levels": [
+          {
+            "id": "upstairs",
+            "name": "Upstairs",
+            "index": 1,
+            "y": 3,
+            "rooms": [
+              {
+                "id": "bedroom",
+                "name": "Bedroom",
+                "kind": "bedroom",
+                "model": {
+                  "url": "models/marks.glb",
+                  "license": "CC0-1.0",
+                  "credits": [{"name": "Across Places 3D", "license": "CC0-1.0"}],
+                  "adjust": {"offset": [4, 3, 0]}
+                }
+              }
+            ],
+            "objects": [
+              {
+                "id": "lamp",
+                "object": "lamp",
+                "description": "Indoors: at its place on the floor of its level, raised, turned by the house then by itself.",
+                "at": [1, -4],
+                "heading": 45,
+                "y": 0.5,
+                "model": {
+                  "url": "models/marks.glb",
+                  "license": "CC0-1.0",
+                  "credits": [{"name": "Across Places 3D", "license": "CC0-1.0"}]
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "no_model",
+        "description": "No file: only an outline and a height. A reader may raise it, or leave it.",
+        "anchor": {"lat": 46.5, "lon": -24.99947891},
+        "height": 6,
+        "geometry": {
+          "type": "Polygon",
+          "coordinates": [
+            [
+              [-24.99951799, 46.50001799], [-24.99943983, 46.50001799], [-24.99943983, 46.49998201],
+              [-24.99951799, 46.49998201], [-24.99951799, 46.50001799]
+            ]
+          ]
+        }
+      }
+    ],
+    "objects": [
+      {
+        "id": "posts",
+        "object": "kilometre_marker",
+        "description": "The same thing three times, each with its heading.",
+        "repeat": [[-25.0, 46.49974811, 0], [-24.99984367, 46.49974811, 135], [-24.99968735, 46.49974811, 270]],
+        "model": {
+          "url": "models/marks.glb",
+          "license": "CC0-1.0",
+          "credits": [{"name": "Across Places 3D", "license": "CC0-1.0"}]
+        }
+      },
+      {
+        "id": "small_high",
+        "like": "posts",
+        "description": "A copy of posts: half size, 1.2 m above the ground.",
+        "anchor": {"lat": 46.49974811, "lon": -25.00015633},
+        "heading": 300,
+        "scale": 0.5,
+        "y": 1.2
+      }
+    ]
+  }
+}

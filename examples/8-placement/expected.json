@@ -1,0 +1,28 @@
+{
+  "about": "Middle of each coloured cube, in metres from the origin of the place: [to the east, up, to the south]. One entry for each time the thing appears. The lamp is indoors: load the inside too, or skip it. A correct reader is within the tolerance everywhere.",
+  "tolerance": 0.02,
+  "origin": {"lat": 46.5, "lon": -25.0},
+  "axes": {
+    "glTF, three.js, Godot": "[east, up, south]",
+    "Unity": "[east, up, -south]",
+    "Unreal, in centimetres": "[east * 100, south * 100, up * 100]",
+    "Blender": "[east, -south, up]"
+  },
+  "things": {
+    "straight": [{"east": [3.0, 0.2, 0.0], "up": [0.0, 2, 0.0], "south": [0.0, 0.2, 1.5]}],
+    "quarter": [{"east": [12.0, 0.2, 3.0], "up": [12.0, 2, 0.0], "south": [10.5, 0.2, 0.0]}],
+    "slanted": [{"east": [26.396, 0.2, 1.805], "up": [24.0, 2, 0.0], "south": [23.097, 0.2, 1.198]}],
+    "repaired": [{"east": [-1.982, 0.45, 13.433], "up": [0.616, 2.25, 14.933], "south": [1.366, 0.45, 13.634]}],
+    "picked": [{"east": [14.232, 0.6, 13.866], "up": [13.482, 1.5, 12.567], "south": [12.833, 0.6, 12.942]}],
+    "from_scene": [{"east": [-22.819, 0.2, 12.974], "up": [-20.0, 2, 14.0], "south": [-19.487, 0.2, 12.59]}],
+    "porch": [{"east": [23.5, 0.2, 13.134], "up": [22.0, 2, 10.536], "south": [20.701, 0.2, 11.286]}],
+    "bedroom": [{"east": [27.5, 3.2, 20.062], "up": [26.0, 5, 17.464], "south": [24.701, 3.2, 18.214]}],
+    "lamp": [{"east": [27.187, 3.7, 15.763], "up": [27.964, 5.5, 12.866], "south": [26.515, 3.7, 12.477]}],
+    "posts": [
+      {"east": [3.0, 0.2, 28.0], "up": [0.0, 2, 28.0], "south": [0.0, 0.2, 29.5]},
+      {"east": [9.879, 0.2, 30.122], "up": [12.0, 2, 28.0], "south": [10.94, 0.2, 26.94]},
+      {"east": [24.0, 0.2, 25.0], "up": [24.0, 2, 28.0], "south": [25.5, 0.2, 28.0]}
+    ],
+    "small_high": [{"east": [-11.25, 1.3, 26.701], "up": [-12.0, 2.2, 28.0], "south": [-11.351, 1.3, 28.375]}]
+  }
+}

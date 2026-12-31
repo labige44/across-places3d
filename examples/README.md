@@ -1,6 +1,6 @@
-# Seven examples
+# Eight examples
 
-From the simplest to the richest. All are valid, and all but the last are real places.
+From the simplest to the richest. All are valid, and all but the last two are real places.
 
 | | What it shows | Real? |
 |---|---|---|
@@ -11,6 +11,7 @@ From the simplest to the richest. All are valid, and all but the last are real p
 | [5. An interior](5-interior/place3d.json) | Four levels, rooms, doors, stairs, and two `.glb`. Castle of Chenonceau | yes |
 | [6. A whole place](6-complete/place3d.json) | The castle of example 5 reused in its gardens, with a visit, viewpoints and materials | yes |
 | [7. Every field](7-every-field/place3d.json) | An invented hamlet in the ocean that uses every field once, to test a reader. Its addresses in `example.org` lead nowhere | **no** |
+| [8. Placement](8-placement/place3d.json) | Figures in the ocean, turned and placed in every way, and [where each must stand](8-placement/expected.json), to test a loader | **no** |
 
 | Place Stanislas | Chenonceau and its gardens |
 |---|---|
@@ -27,7 +28,7 @@ From the simplest to the richest. All are valid, and all but the last are real p
 
 | Example | Licence | Credit |
 |---|---|---|
-| 1, 7 | CC0 1.0 | none needed |
+| 1, 7, 8 | CC0 1.0 | none needed |
 | 2, 4, 5, 6 | [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/) | © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) |
 | 3 | the description: ODbL 1.0; the models: [MIT](https://github.com/orbitaloop/barcelona-3d) | © OpenStreetMap contributors; Simple AI Studio (Barcelona 3D) |
 

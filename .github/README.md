@@ -10,6 +10,7 @@
 |---|---|
 | **Share your buildings** | A stranger puts your model in their world, at the right spot, with your name on it. [Guide for authors](../docs/GUIDE-AUTHORS.md) |
 | **Use what others made** | Find a place, see what you may take, load it in a few lines. [Guide for users](../docs/GUIDE-USERS.md) |
+| **Any engine** | three.js, Godot and Blender, tried; Unity and Unreal, written but not tried yet. Or one `.glb` with everything in place. [Loaders](../loaders/README.md) |
 | **Start from the map** | One command turns OpenStreetMap into a described place, a plan and plain volumes in 3D. |
 | **Work with an AI** | Four skills teach it to read, write, check and convert these files. |
 
@@ -56,8 +57,9 @@ Then open an "Add a project" issue. Your project gets its point on the map and i
 | [docs](../docs) | [specification](../docs/SPEC.md), [every field](../docs/FIELDS.md), [every word](../docs/VOCABULARY.md), guides, [building numbers](../docs/BUILDING-NUMBERS.md) |
 | [schema](../schema/place3d.schema.json) | the rules a program can check |
 | [vocabulary](../vocabulary/vocabulary.json) | 1,161 words in English and French |
-| [tools](../tools/place3d.py) | one Python file, nothing to install: check, read, draw, build, convert |
-| [examples](../examples/README.md) | seven files, from ten lines to a whole castle |
+| [tools](../tools/place3d.py) | one Python file, nothing to install: check, read, draw, build, assemble, convert |
+| [loaders](../loaders/README.md) | code to copy for each engine, and what was really tried |
+| [examples](../examples/README.md) | eight files, from ten lines to a whole castle |
 | [skills](../skills/README.md) | for Claude and other assistants |
 | [list](../list/places.geojson) | the projects known so far |
 

@@ -181,8 +181,8 @@ The shared file. glTF binary. 1 unit = 1 metre, +Y up, +X east, +Z south, y = 0 
 | `url` | yes | text | glTF binary file, full address or relative to this file. | `"models/town_hall.glb"` |
 | `license` | yes | SPDX licence | Licence of this file. Without it nobody can reuse the model. | `"CC-BY-4.0"` |
 | `credits` |  | list of [credit](#credit) | Credits that travel with the file. | `[{"name": "Marie Example", "url": "https://example.org"}]` |
-| `origin` |  | `anchor` \| `place` | Where the zero of the file stands. anchor (default): at the anchor of this thing. place: at the origin of the whole place, for a file cut out of one big scene. | `"anchor"` |
-| `node` |  | text | Name of the glTF node to take, when one file holds several things. | `"Church_01"` |
+| `origin` |  | `anchor` \| `place` | Where the zero of the file stands. anchor (default): at the anchor of this thing, or of the building that holds it. place: at the origin of the whole place, for a file cut out of one big scene; anchor and heading do not move it. | `"anchor"` |
+| `node` |  | text | Name of the glTF node to take, when one file holds several things. What its parent nodes do to it still counts. | `"Church_01"` |
 | `adjust` |  | object | How to put right a file that does not follow the sharing rule, when it cannot be exported again. Applied in this order: scale, turn, move. A new file does not need it. |  |
 | `adjust.scale` |  | number (> 0) | Multiply sizes by this to get metres. | `0.01` |
 | `adjust.heading` |  | number | Turn the file by this, in degrees clockwise seen from above. | `45` |
@@ -566,7 +566,7 @@ A thing: bench, tree, statue, car, table. Say what it is with object, or copy an
 | `room` |  | id | Id of the room it is in. | `"living"` |
 | `y` |  | number | Height in metres above the ground outdoors, above the floor indoors. Default 0. | `2.4` |
 | `heading` |  | number | Direction in degrees, clockwise seen from above. 0 = as exported. The front of an object is its +Z side, so it looks south at 0. | `90` |
-| `scale` |  | number (> 0) | Size compared with the file. Default 1. | `1.1` |
+| `scale` |  | number (> 0) | Size compared with the file, applied after adjust. Default 1. | `1.1` |
 | `size` |  | list of number | Width (x), height (y) and depth (z) in metres. | `[1.8, 0.85, 0.6]` |
 | `count` |  | whole number (≥ 1) | How many there are, when their places are not known. | `40` |
 | `material` |  | word or `#id` | Main material. | `"wood"` |

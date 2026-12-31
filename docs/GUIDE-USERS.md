@@ -35,61 +35,40 @@ This table is a reminder, not legal advice: the text of the licence decides.
 
 ## Put it in your world
 
-Four operations, always in this order:
+**In any engine, without code.** One command puts every model at its place in a single `.glb`, without compression. Open it in Blender, Godot, Unity, Unreal or anything that reads glTF:
+
+```sh
+python3 tools/place3d.py assemble place3d.json -o place.glb
+```
+
+**With code**, to load the buildings one by one, copy a [loader](../loaders/README.md) into your project. That page says which ones were really tried.
+
+In three.js:
+
+```js
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { loadPlace } from './place3d.js';
+
+const { world, credits, missing } = await loadPlace('https://example.org/place3d.json', new GLTFLoader());
+scene.add(world);
+```
+
+In Godot:
+
+```gdscript
+var loader := Place3DLoader.new()
+add_child(loader.load_place("res://places/castle/place3d.json"))
+print(loader.credits, loader.missing)
+```
+
+**You write your own?** Four operations, always in this order:
 
 1. `adjust` of the model, if there is one: scale, turn, move.
 2. `heading` of the building: turn.
 3. `anchor`: move to its place, in metres from the centre of your world.
 4. `anchor.altitude`, or the height of your own ground.
 
-This is all of it for three.js. It loads every building of a file:
-
-```js
-import { Group } from 'three';
-
-// Metres from a centre: x to the east, z to the south.
-export function toMetres({ lat, lon }, centre) {
-  const f = (centre.lat * Math.PI) / 180;
-  const perLat = 111132.954 - 559.822 * Math.cos(2 * f) + 1.175 * Math.cos(4 * f);
-  const perLon = 111412.84 * Math.cos(f) - 93.5 * Math.cos(3 * f) + 0.118 * Math.cos(5 * f);
-  return [(lon - centre.lon) * perLon, (centre.lat - lat) * perLat];
-}
-
-const turn = (degrees = 0) => (-degrees * Math.PI) / 180;
-
-// loader: a GLTFLoader, with the decoders that model.requires asks for.
-export async function loadPlace(address, loader, centre) {
-  const place = (await (await fetch(address)).json()).properties;
-  const world = new Group();
-  const credits = new Set();
-  for (const building of place.buildings ?? []) {
-    const { model } = building;
-    if (!model?.license) continue; // listed, not shared
-    const { scene } = await loader.loadAsync(new URL(model.url, address).href);
-    const file = model.node ? scene.getObjectByName(model.node) : scene;
-    const { scale = 1, heading, offset = [0, 0, 0] } = model.adjust ?? {};
-
-    const fixed = new Group(); // 1. adjust
-    file.scale.multiplyScalar(scale);
-    fixed.add(file);
-    fixed.rotation.y = turn(heading);
-    fixed.position.set(...offset);
-
-    const placed = new Group(); // 2. heading, 3. anchor
-    placed.add(fixed);
-    placed.name = building.id;
-    const fromPlace = model.origin === 'place';
-    placed.rotation.y = turn(fromPlace ? 0 : building.heading);
-    const [x, z] = toMetres(fromPlace ? place.origin : building.anchor, centre);
-    placed.position.set(x, 0, z);
-    world.add(placed);
-    for (const credit of model.credits ?? []) credits.add(typeof credit === 'string' ? credit : credit.name);
-  }
-  return { world, credits: [...credits] };
-}
-```
-
-**Other engines.** Unity and Unreal do not have the same axes: let their glTF importer turn the file, then turn by `heading` around the vertical axis. Godot has the axes of glTF: the code above translates line by line.
+`place3d.py placements` does the geography for you: it lists every model with its position in metres. Then check your work with [example 8](../examples/8-placement/place3d.json).
 
 ## Use a place that has no 3D file
 

@@ -33,6 +33,10 @@ See [sources](../sources/README.md).
 
 Open a "Change the format" issue with **a real case that the current version cannot describe**: the place, what you want to say, who will read it. A field enters the format when it serves two different projects.
 
+## Try an engine
+
+Unity and Unreal are written but not tried. Load [example 8](../examples/8-placement/place3d.json) with the [loader](../loaders/README.md), compare with [expected.json](../examples/8-placement/expected.json), and open an issue with the version of your engine and what you saw. A picture is enough.
+
 ## Check your changes
 
 ```sh

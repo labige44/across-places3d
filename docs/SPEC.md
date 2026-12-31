@@ -82,7 +82,7 @@ There are two ways to give a position, and each field uses only one.
 
 **Two kinds of angles**, in degrees, clockwise seen from above:
 
-- `heading` **turns** something. 0 leaves the file as it was exported. In three.js: `rotation.y = -heading * Math.PI / 180`.
+- `heading` **turns** something. 0 leaves the file as it was exported. How to write it in three.js, Godot, Unity, Unreal and Blender is in [loaders](../loaders/README.md#the-axes).
 - `facing` and `ridge` are **compass directions**: 0 north, 90 east, 180 south, 270 west. `facing` is where you look when you walk out of a door, start up the stairs or stand at a viewpoint.
 
 When a building has a `heading`, its model and everything indoors turn together, and directions indoors are counted from the top of its plan. `geometry` does not turn: it is already on the map.
@@ -98,9 +98,20 @@ A shared file **must** follow these rules, so that it falls into place in any wo
 - origin at the `anchor`, usually the centre of the building;
 - a `license`, or nobody can reuse it, and the `credits` that travel with it.
 
-**Files cut out of one big scene** may keep the zero of the scene: write `"origin": "place"` on the model, and give the place its `origin`.
+**Where zero is, for what has no `anchor`.** Every reader must follow the same table:
 
-**Files that do not follow the rules** can be shared without exporting them again. `adjust` says how to put them right, in this order: `scale`, turn by `heading`, move by `offset`. `node` picks one thing in a file that holds several.
+| The file of | has its zero | and turns with |
+|---|---|---|
+| a building, an outdoor object | at its own `anchor`, or at each point of `repeat` | its `heading` |
+| a part, a level, a room, stairs | at the `anchor` of the building, y = 0 on the ground there. The `y` of the level or of the part is already in the file | the building |
+| an object indoors | at its `at`, on the floor of its level, raised by its `y` | the building, then its own `heading` |
+| an area, a way, the terrain, the whole place | at the `origin` of the place | nothing |
+
+`scale` on an object applies last, after `adjust`.
+
+**Files cut out of one big scene** may keep the zero of the scene: write `"origin": "place"` on the model, and give the place its `origin`. Then neither the `anchor` nor the `heading` moves the file.
+
+**Files that do not follow the rules** can be shared without exporting them again. `adjust` says how to put them right, in this order: `scale`, turn by `heading`, move by `offset`. `node` picks one thing in a file that holds several; what its parent nodes do to it still counts.
 
 **`requires`** lists the glTF extensions without which the file does not open (Draco, Meshopt, KTX2). `size`, `triangles`, `bytes` and `sha256` let a program choose and check before it downloads. `place3d.py validate` compares them with the file.
 
@@ -228,7 +239,7 @@ How to write the numbers, and how to decide: [building numbers](BUILDING-NUMBERS
 2. keep the fields it does not know when it changes someone else's file;
 3. never invent a position, a size, a number or a licence.
 
-**Two readers of the same file must agree on where things are.** Example 7 uses every field once, to test yours.
+**Two readers of the same file must agree on where things are.** [Example 8](../examples/8-placement/place3d.json) gives the exact place of thirty-nine marks, to test yours: be within 2 cm of all of them. [Example 7](../examples/7-every-field/place3d.json) uses every field once.
 
 ## 14. What the format does not cover
 
@@ -259,6 +270,14 @@ Three things asked by [Open Charlottesville](https://github.com/mjspeck/open-cit
 | Licences | one per file | several, with `AND` and `OR` |
 | Known or made up | where the sizes come from (`basis`) | also `measured` and `illustrated`, on the place or on a building |
 | Data to take | for one building | also for the whole place (`downloads`) |
+
+And so that every engine agrees:
+
+| | 0.2 | 0.3 |
+|---|---|---|
+| Zero of the file of a part, a level, a room, a street | not said | a table, in [section 5](#5-3d-files) |
+| Test of a reader | none | [example 8](../examples/8-placement/place3d.json), with the exact positions |
+| Engines | code for three.js, buildings only | [loaders](../loaders/README.md), and one `.glb` with everything in place |
 
 ### What 0.2 adds to 0.1
 

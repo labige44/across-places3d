@@ -67,6 +67,8 @@ python3 tools/place3d.py build place3d.json -o place.glb
 
 You get a description, a plan and plain volumes in 3D. The box is south, west, north, east; keep it under one kilometre.
 
+You have your own outlines and heights? [`from-geojson`](GUIDE-AUTHORS.md#i-have-a-whole-city-without-a-model-for-each-building) reads them. To put the result in three.js, Godot, Blender, Unity or Unreal, see [loaders](../loaders/README.md).
+
 ![Place Stanislas, drawn from its file](../examples/4-square/plan.svg)
 
 ## Next

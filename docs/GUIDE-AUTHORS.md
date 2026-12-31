@@ -51,8 +51,18 @@ Do not export everything again: say how to put them right. [Example 3](../exampl
 - Everything is in centimetres: `"adjust": { "scale": 0.01 }`
 - The building is turned: `"adjust": { "heading": 45 }` turns it by 45° clockwise seen from above
 - It floats 3 m too high: `"adjust": { "offset": [0, -3, 0] }`
-- All your buildings are in one file: `"node": "TownHall"` takes one of them
+- All your buildings are in one file: `"node": "TownHall"` takes one of them, where its parent nodes put it
 - Your files keep the zero of the whole scene: `"origin": "place"`, and give `origin` to the place
+
+## I have a whole city, without a model for each building
+
+Outlines and heights are enough. If you have them as GeoJSON, in longitude and latitude, one command describes the city:
+
+```sh
+python3 tools/place3d.py from-geojson buildings.geojson --name "My city" --height height_m --floors floors --title name --license "CC-BY-4.0 AND ODbL-1.0" --credit "City of Example, OpenStreetMap contributors" -o place3d.json
+```
+
+`--height`, `--floors` and `--title` are the names of the properties in your file. Then say what is measured and what is drawn, with `measured` and `illustrated`. Anyone can turn the result into volumes with `build`, or open it on a map with `to-geojson`.
 
 ## Say which building it is
 

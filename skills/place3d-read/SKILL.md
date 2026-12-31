@@ -54,11 +54,11 @@ To answer a question about a detail, open the JSON and look the field up in [ref
    
    This is a summary, not legal advice: for a product that is sold, tell the user to read the licence itself.
 2. Copy the `.glb` into the project. Keep `credits` and show them where people see them.
-3. Place it, in this order: `adjust` (scale, turn, move), then `heading` of the building, then `anchor`.
+3. Place it, in this order: `adjust` (scale, turn, move), then `heading` of the building, then `anchor`. Rather than compute it, ask the script: `python3 scripts/place3d.py placements FILE` lists every model with its position in metres, and `… assemble FILE -o all.glb` puts them all in one plain `.glb` for any engine (`--models FOLDER` for models kept online and already downloaded).
 4. Does the project have its own `place3d.json`? Add the model to its `uses`, `changed` true or false. If not, the credits are enough: do not create one.
 
-Turning: `heading` is in degrees clockwise seen from above; in three.js, `rotation.y = -heading * Math.PI / 180`. Axes: +X east, +Y up, +Z south, metres. `outline`, `at` and `line` are `[x, z]` in metres from the anchor of the building.
+Turning: `heading` is in degrees clockwise seen from above; in three.js and Godot, `rotation.y = -heading` in radians; in Unity `Quaternion.Euler(0, heading, 0)`, with +Z to the north; in Unreal, yaw = heading, with +Y to the south and 100 units per metre. Axes of the format: +X east, +Y up, +Z south, metres. The file of a part, a level or a room has its zero at the anchor of the building. `outline`, `at` and `line` are `[x, z]` in metres from the anchor of the building.
 
 `requires` lists the glTF extensions that the loader must support, such as `EXT_meshopt_compression`.
 
-Loading code for three.js, tested: https://github.com/labige44/across-places3d/blob/master/docs/GUIDE-USERS.md
+Loading code for three.js and Godot, tested, and for Unity and Unreal, **not tried in the engine yet: tell the user**: https://github.com/labige44/across-places3d/tree/master/loaders

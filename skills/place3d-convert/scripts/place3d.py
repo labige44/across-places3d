@@ -11,7 +11,10 @@ https://github.com/labige44/across-places3d
   place3d.py draw FILE -o plan.svg       the place seen from above
   place3d.py draw FILE --level ID ...    the plan of one level
   place3d.py build FILE -o place.glb     plain volumes in 3D, from the numbers
+  place3d.py assemble FILE -o all.glb    the shared models in one .glb, all in place, for any 3D engine
+  place3d.py placements FILE -o list.json  where every model stands, in metres, for an engine
   place3d.py from-osm DATA -o FILE       a first draft from OpenStreetMap
+  place3d.py from-geojson MAP -o FILE    a first draft from outlines and heights
   place3d.py to-geojson FILE -o MAP      a layer for any map
   place3d.py upgrade FILE -o FILE        0.1 or 0.2 to 0.3
 
@@ -506,8 +509,11 @@ class Glb:
     """What can be checked in a .glb without drawing it."""
 
     def __init__(self, path):
-        with open(path, "rb") as handle:
-            self.data = handle.read()
+        if isinstance(path, bytes):
+            self.data = path
+        else:
+            with open(path, "rb") as handle:
+                self.data = handle.read()
         if len(self.data) < 20 or self.data[:4] != b"glTF":
             raise ValueError("is not a glTF binary file")
         version, length = struct.unpack("<II", self.data[4:12])
@@ -519,6 +525,7 @@ class Glb:
         if kind != b"JSON":
             raise ValueError("has no description block")
         self.json = json.loads(self.data[20:20 + size])
+        self.body = self.data[28 + size:]
         self.requires = self.json.get("extensionsRequired", [])
         self.names = [n.get("name") for n in self.json.get("nodes", [])]
 
@@ -647,6 +654,8 @@ class Place:
             return 3, "described place"
         if any(True for _ in self.models()):
             return 2, "shared models"
+        if any("geometry" in b and ("height" in b or "floorsAbove" in b) for b in self.items("buildings")):
+            return 3, "described place"
         return 1, "card"
 
 
@@ -1776,14 +1785,25 @@ def cmd_build(args):
         raise SystemExit(f"No building \"{args.building}\"")
     centre = (chosen[0]["anchor"]["lon"], chosen[0]["anchor"]["lat"]) if args.building else place.origin()
     frame = Frame(*centre)
+    skipped = raise_buildings(mesh, place, chosen, frame, args.building, args.inside, args.cut)
+    if not args.building:
+        raise_ground(mesh, place, frame)
+    if skipped:
+        print(f"No outline or no height, not built: {', '.join(skipped[:8])}{'…' if len(skipped) > 8 else ''}", file=sys.stderr)
+    save(args.output, mesh.glb(place.props["name"], credit_line(place)))
+    return 0
+
+
+def raise_buildings(mesh, place, chosen, frame, alone=False, inside=False, cut=None):
+    """Plain volumes. Returns the ids of those that cannot be raised."""
     skipped = []
     for building in chosen:
         spot = frame.local((building["anchor"]["lon"], building["anchor"]["lat"]))
-        angle = 0 if args.building else building.get("heading", 0)
+        angle = 0 if alone else building.get("heading", 0)
         inner = Mesh()
-        if building.get("levels") and args.inside:
+        if building.get("levels") and inside:
             for level in building["levels"]:
-                build_level(inner, place, building, level, level["y"], args.cut)
+                build_level(inner, place, building, level, level["y"], cut)
         else:
             own = Frame(building["anchor"]["lon"], building["anchor"]["lat"])
             low = building.get("y", 0)
@@ -1800,52 +1820,667 @@ def cmd_build(args):
                 skipped.append(building["id"])
         for name, faces, color in inner.nodes:
             mesh.add(name, shifted(faces, spot[0], 0, spot[1], angle), color)
-    if not args.building:
-        words = Words()
-        for n, group in enumerate(rings_of(place.data["geometry"])):  # a plain ground under everything, where the place has an outline
-            mesh.add("ground" + (f"_{n + 1}" if n else ""), prism([[frame.local(p) for p in ring] for ring in group], -0.8, -0.42), "#d5cfc2")
-        for n, item in enumerate(sorted(place.items("areas"), key=lambda a: -sum(abs(signed_area(g[0])) for g in rings_of(a["geometry"])))):
-            color = item.get("color") or AREA_WORDS.get(item["kind"]) or AREA_COLORS.get(words.lists["area"].get(item["kind"], {}).get("group"), "#e4e0d8")
-            for group in rings_of(item["geometry"]):
-                top = -0.3 + 0.01 * min(n, 20) if words.lists["area"].get(item["kind"], {}).get("group") == "water_areas" else item.get("y", 0) + 0.01 * min(n, 20)
-                mesh.add(item["id"], prism([[frame.local(p) for p in ring] for ring in group], top - 0.4, top), color)
-        for item in place.items("ways"):
-            group = words.lists["way"].get(item["kind"], {}).get("group")
-            if item.get("tunnel") or group in ("rails",):
-                continue
-            width = item.get("width", 3) / 2
-            faces = []
-            for line in lines_of(item["geometry"]):
-                points = [frame.local(p) for p in line]
-                for a, b in zip(points, points[1:]):
-                    size = math.dist(a, b)
-                    if size > 0.01:
-                        nx, nz = -(b[1] - a[1]) / size * width, (b[0] - a[0]) / size * width
-                        faces += prism([[(a[0] + nx, a[1] + nz), (b[0] + nx, b[1] + nz), (b[0] - nx, b[1] - nz), (a[0] - nx, a[1] - nz)]], 0, 0.24)
-            mesh.add(item["id"], faces, "#7fb3d1" if group == "water_ways" else "#d9d2c2" if group == "paths" else "#8a8a8d")
-        for raw in place.items("objects"):
-            item = place.filled(raw)
-            spots = [frame.local(p) for p in item.get("repeat", [])]
-            if "anchor" in item:
-                spots.append(frame.local((item["anchor"]["lon"], item["anchor"]["lat"])))
-            faces, trunk = [], []
-            size = item.get("size", [0.6, 1, 0.6])
-            for x, z in spots:
-                if item.get("object") == "tree":
-                    tall = item.get("size", [5, 8, 5])
-                    circle = lambda r: [(x + r * math.cos(i * math.pi / 4), z + r * math.sin(i * math.pi / 4)) for i in range(8)]
-                    trunk += prism([circle(0.18)], 0, tall[1] * 0.4)
-                    faces += prism([circle(tall[0] / 2)], tall[1] * 0.35, tall[1] * 0.75, cap=False, floor=True) + roof_faces(circle(tall[0] / 2), tall[1] * 0.75, tall[1], "dome")
+    return skipped
+
+
+def raise_ground(mesh, place, frame, modelled=()):
+    """Ground, streets and things outdoors, as plain volumes."""
+    words = Words()
+    for n, group in enumerate(rings_of(place.data["geometry"])):  # a plain ground under everything, where the place has an outline
+        mesh.add("ground" + (f"_{n + 1}" if n else ""), prism([[frame.local(p) for p in ring] for ring in group], -0.8, -0.42), "#d5cfc2")
+    for n, item in enumerate(sorted(place.items("areas"), key=lambda a: -sum(abs(signed_area(g[0])) for g in rings_of(a["geometry"])))):
+        color = item.get("color") or AREA_WORDS.get(item["kind"]) or AREA_COLORS.get(words.lists["area"].get(item["kind"], {}).get("group"), "#e4e0d8")
+        for group in rings_of(item["geometry"]):
+            top = -0.3 + 0.01 * min(n, 20) if words.lists["area"].get(item["kind"], {}).get("group") == "water_areas" else item.get("y", 0) + 0.01 * min(n, 20)
+            mesh.add(item["id"], prism([[frame.local(p) for p in ring] for ring in group], top - 0.4, top), color)
+    for item in place.items("ways"):
+        group = words.lists["way"].get(item["kind"], {}).get("group")
+        if item.get("tunnel") or group in ("rails",):
+            continue
+        width = item.get("width", 3) / 2
+        faces = []
+        for line in lines_of(item["geometry"]):
+            points = [frame.local(p) for p in line]
+            for a, b in zip(points, points[1:]):
+                size = math.dist(a, b)
+                if size > 0.01:
+                    nx, nz = -(b[1] - a[1]) / size * width, (b[0] - a[0]) / size * width
+                    faces += prism([[(a[0] + nx, a[1] + nz), (b[0] + nx, b[1] + nz), (b[0] - nx, b[1] - nz), (a[0] - nx, a[1] - nz)]], 0, 0.24)
+        mesh.add(item["id"], faces, "#7fb3d1" if group == "water_ways" else "#d9d2c2" if group == "paths" else "#8a8a8d")
+    for raw in place.items("objects"):
+        item = place.filled(raw)
+        if item["id"] in modelled:
+            continue
+        spots = [frame.local(p) for p in item.get("repeat", [])]
+        if "anchor" in item:
+            spots.append(frame.local((item["anchor"]["lon"], item["anchor"]["lat"])))
+        faces, trunk = [], []
+        size = item.get("size", [0.6, 1, 0.6])
+        for x, z in spots:
+            if item.get("object") == "tree":
+                tall = item.get("size", [5, 8, 5])
+                circle = lambda r: [(x + r * math.cos(i * math.pi / 4), z + r * math.sin(i * math.pi / 4)) for i in range(8)]
+                trunk += prism([circle(0.18)], 0, tall[1] * 0.4)
+                faces += prism([circle(tall[0] / 2)], tall[1] * 0.35, tall[1] * 0.75, cap=False, floor=True) + roof_faces(circle(tall[0] / 2), tall[1] * 0.75, tall[1], "dome")
+            else:
+                low = item.get("y", 0)
+                ring = [turn((sx * size[0] / 2, sz * size[2] / 2), item.get("heading", 0)) for sx, sz in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
+                faces += prism([[(x + c[0], z + c[1]) for c in ring]], low, low + size[1], floor=True)
+        mesh.add(item["id"], faces, "#6f9a55" if item.get("object") == "tree" else item.get("color", "#b0603c"))
+        mesh.add(item["id"] + "_trunks", trunk, "#7a5b3f")
+
+
+# ---------------------------------------------------------------- one .glb for every engine
+
+NUMBERS = {5120: ("b", 1, 127), 5121: ("B", 1, 255), 5122: ("h", 2, 32767), 5123: ("H", 2, 65535), 5125: ("I", 4, 1), 5126: ("f", 4, 1)}
+WIDTHS = {"SCALAR": 1, "VEC2": 2, "VEC3": 3, "VEC4": 4, "MAT2": 4, "MAT3": 9, "MAT4": 16}
+CLOSED = {"KHR_draco_mesh_compression": "Draco", "KHR_texture_basisu": "KTX2 images", "KHR_meshopt_compression": "a recent Meshopt"}
+REMEDY = {"KHR_draco_mesh_compression": "open it in Blender and export it again", "KHR_meshopt_compression": "open it in Blender and export it again",
+          "KHR_texture_basisu": "decompress it first, for example with npx @gltf-transform/cli ktxdecompress in.glb out.glb"}
+
+
+def unpack_vertices(data, count, size):
+    """EXT_meshopt_compression, mode ATTRIBUTES."""
+    if not data or data[0] != 0xA0 or not 0 < size <= 256 or size % 4:
+        raise ValueError("has compressed points this program does not know")
+    out = bytearray(count * size)
+    last = list(data[len(data) - size:])
+    at, step = 1, min((8192 // size) & ~15, 256)
+    for start in range(0, count, step):
+        rows = min(step, count - start)
+        groups = (rows + 15) // 16
+        for k in range(size):
+            header = at
+            at += (groups + 3) // 4
+            value, place = last[k], start * size + k
+            for g in range(groups):
+                bits = data[header + g // 4] >> (g % 4 * 2) & 3
+                if bits == 0:
+                    group = bytes(16)
+                elif bits == 3:
+                    group = data[at:at + 16]
+                    at += 16
                 else:
-                    low = item.get("y", 0)
-                    ring = [turn((sx * size[0] / 2, sz * size[2] / 2), item.get("heading", 0)) for sx, sz in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
-                    faces += prism([[(x + c[0], z + c[1]) for c in ring]], low, low + size[1], floor=True)
-            mesh.add(item["id"], faces, "#6f9a55" if item.get("object") == "tree" else item.get("color", "#b0603c"))
-            mesh.add(item["id"] + "_trunks", trunk, "#7a5b3f")
-    if skipped:
-        print(f"No outline or no height, not built: {', '.join(skipped[:8])}{'…' if len(skipped) > 8 else ''}", file=sys.stderr)
-    save(args.output, mesh.glb(place.props["name"], credit_line(place)))
+                    wide = bits * 2
+                    top, extra = (1 << wide) - 1, at + 2 * wide
+                    group = bytearray()
+                    for byte in data[at:at + 2 * wide]:
+                        for shift in range(8 - wide, -1, -wide):
+                            code = byte >> shift & top
+                            if code == top:
+                                code = data[extra]
+                                extra += 1
+                            group.append(code)
+                    at = extra
+                for code in group[:rows - g * 16]:
+                    value = value + ((code >> 1) ^ -(code & 1)) & 255
+                    out[place] = value
+                    place += size
+            last[k] = value
+    return out
+
+
+def unpack_triangles(data, count):
+    """EXT_meshopt_compression, mode TRIANGLES. Returns the indices."""
+    if not data or data[0] & 0xF0 != 0xE0 or data[0] & 15 > 1 or count % 3 or len(data) < 17 + count // 3:
+        raise ValueError("has compressed triangles this program does not know")
+    edges, points, out = [(0, 0)] * 16, [0] * 16, []
+    e = v = fresh = last = 0
+    limit = 13 if data[0] & 15 else 15
+    at, table = 1 + count // 3, len(data) - 16
+
+    def free():
+        nonlocal at, last
+        value = shift = 0
+        while True:
+            byte = data[at]
+            at += 1
+            value |= (byte & 127) << shift
+            shift += 7
+            if byte < 128 or shift > 28:
+                break
+        last = last + ((value >> 1) ^ -(value & 1)) & 0xFFFFFFFF
+        return last
+
+    def keep(point):
+        nonlocal v
+        points[v & 15] = point
+        v += 1
+
+    def edge(a, b):
+        nonlocal e
+        edges[e & 15] = (a, b)
+        e += 1
+    for code in data[1:1 + count // 3]:
+        if code < 0xF0:
+            a, b = edges[(e - 1 - (code >> 4)) & 15]
+            low = code & 15
+            if low == 0:
+                c = fresh
+                fresh += 1
+                keep(c)
+            elif low < limit:
+                c = points[(v - 1 - low) & 15]
+            else:
+                c = free() if low == 15 else last + (1 if low == 14 else -1) & 0xFFFFFFFF
+                last = c
+                keep(c)
+            edge(c, b)
+            edge(a, c)
+        else:
+            first = 0
+            if code < 0xFE:
+                pair = data[table + (code & 15)]
+            else:
+                pair = data[at]
+                at += 1
+                first = 0 if code == 0xFE else 15
+                if pair == 0:
+                    fresh = 0
+            high, low = pair >> 4, pair & 15
+            known = list(points)
+            a = fresh if first == 0 else 0
+            fresh += first == 0
+            b = fresh if high == 0 else known[(v - high) & 15]
+            fresh += high == 0
+            c = fresh if low == 0 else known[(v - low) & 15]
+            fresh += low == 0
+            if code >= 0xFE:
+                a = free() if first == 15 else a
+                b = free() if high == 15 else b
+                c = free() if low == 15 else c
+            keep(a)
+            if high in (0, 15) and (high == 0 or code >= 0xFE):
+                keep(b)
+            if low in (0, 15) and (low == 0 or code >= 0xFE):
+                keep(c)
+            edge(b, a)
+            edge(c, b)
+            edge(a, c)
+        out += (a, b, c)
+    return out
+
+
+def unpack_list(data, count):
+    """EXT_meshopt_compression, mode INDICES."""
+    if not data or data[0] & 0xF0 != 0xD0:
+        raise ValueError("has a compressed list this program does not know")
+    out, last, at = [], [0, 0], 1
+    for _ in range(count):
+        value = shift = 0
+        while True:
+            byte = data[at]
+            at += 1
+            value |= (byte & 127) << shift
+            shift += 7
+            if byte < 128 or shift > 28:
+                break
+        side, value = value & 1, value >> 1
+        last[side] = last[side] + ((value >> 1) ^ -(value & 1)) & 0xFFFFFFFF
+        out.append(last[side])
+    return out
+
+
+def unfilter(raw, count, size, name):
+    """The filters of EXT_meshopt_compression."""
+    near = lambda x: int(x + (0.5 if x >= 0 else -0.5))
+    if name == "EXPONENTIAL":
+        words = struct.unpack(f"<{count * size // 4}I", raw)
+        return struct.pack(f"<{len(words)}f", *(((w & 0xFFFFFF) - (w >> 23 & 1) * 0x1000000) * 2.0 ** ((w >> 24) - (w >> 31) * 256) for w in words))
+    kind, top = ("b", 127) if size == 4 else ("h", 32767)
+    values = list(struct.unpack(f"<{count * 4}{kind}", raw))
+    for i in range(0, count * 4, 4):
+        x, y, z, w = values[i:i + 4]
+        if name == "OCTAHEDRAL":
+            z -= abs(x) + abs(y)
+            fold = min(z, 0)
+            x, y = x + (fold if x >= 0 else -fold), y + (fold if y >= 0 else -fold)
+            ratio = top / (math.sqrt(x * x + y * y + z * z) or 1)
+            values[i:i + 3] = [near(x * ratio), near(y * ratio), near(z * ratio)]
+        elif name == "QUATERNION":
+            ratio = 1 / math.sqrt(2) / (w | 3)
+            x, y, z = x * ratio, y * ratio, z * ratio
+            for n, one in enumerate((math.sqrt(max(0, 1 - x * x - y * y - z * z)), x, y, z)):
+                values[i + ((w & 3) + n) % 4] = near(one * 32767)
+        else:
+            raise ValueError(f"needs the unknown filter {name}")
+    return struct.pack(f"<{len(values)}{kind}", *values)
+
+
+class Assembly:
+    """Several .glb put in one, without compression, each at its place."""
+
+    def __init__(self):
+        self.lists = {k: [] for k in ("accessors", "bufferViews", "images", "samplers", "textures", "materials", "meshes", "nodes", "skins", "animations")}
+        self.lights, self.chunks, self.size, self.used, self.required, self.roots = [], [], 0, set(), set(), []
+
+    def add(self, kind, item):
+        self.lists[kind].append(item)
+        return len(self.lists[kind]) - 1
+
+    def store(self, data, **more):
+        pad = b"\0" * (-self.size % 4)
+        self.chunks += [pad, bytes(data)]
+        view = self.add("bufferViews", {"buffer": 0, "byteOffset": self.size + len(pad), "byteLength": len(data), **more})
+        self.size += len(pad) + len(data)
+        return view
+
+    def glb(self, title, credit):
+        head = {"asset": {"version": "2.0", "generator": AGENT, **({"copyright": credit} if credit else {}), "extras": {"title": title}}, "scene": 0, "scenes": [{"name": title, "nodes": self.roots}],
+                **{k: v for k, v in self.lists.items() if v}, "buffers": [{"byteLength": self.size}]}
+        if self.lights:
+            head["extensions"] = {"KHR_lights_punctual": {"lights": self.lights}}
+        if self.used:
+            head["extensionsUsed"] = sorted(self.used)
+        if self.required:
+            head["extensionsRequired"] = sorted(self.required)
+        head = json.dumps(head, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+        head += b" " * (-len(head) % 4)
+        body = b"".join(self.chunks)
+        body += b"\0" * (-len(body) % 4)
+        return (struct.pack("<4sII", b"glTF", 2, 28 + len(head) + len(body)) + struct.pack("<I4s", len(head), b"JSON") + head
+                + struct.pack("<I4s", len(body), b"BIN\0") + body)
+
+
+class Source:
+    """One .glb read to be copied, part by part, in an Assembly. What is used twice is copied once."""
+
+    def __init__(self, glb, into):
+        self.json, self.body, self.into, self.done = glb.json, glb.body, into, {}
+        for name in glb.requires:
+            if name in CLOSED:
+                raise ValueError(f"is compressed with {CLOSED[name]}, which this program cannot undo: {REMEDY[name]}")
+        packed = {"EXT_meshopt_compression", "KHR_mesh_quantization"}
+        self.drop = packed | {"KHR_materials_variants"}
+        into.used |= set(self.json.get("extensionsUsed", [])) - self.drop
+        into.required |= set(glb.requires) - packed
+
+    def once(self, kind, index, make):
+        if (kind, index) not in self.done:
+            self.done[kind, index] = make(self.json[kind][index])
+        return self.done[kind, index]
+
+    def slim(self, item):
+        """The same thing without the extensions that are undone here."""
+        item = dict(item)
+        if "extensions" in item:
+            left = {k: v for k, v in item["extensions"].items() if k not in self.drop}
+            item.pop("extensions")
+            if left:
+                item["extensions"] = left
+        return item
+
+    def raw(self, index):
+        """The bytes of a view, decompressed, and its stride."""
+        def make(view):
+            packed = view.get("extensions", {}).get("EXT_meshopt_compression")
+            if not packed:
+                self.inside(view)
+                start = view.get("byteOffset", 0)
+                return self.body[start:start + view["byteLength"]], view.get("byteStride")
+            self.inside(packed)
+            start = packed.get("byteOffset", 0)
+            data, count, size = self.body[start:start + packed["byteLength"]], packed["count"], packed["byteStride"]
+            if packed["mode"] == "ATTRIBUTES":
+                data = unpack_vertices(data, count, size)
+                if packed.get("filter", "NONE") != "NONE":
+                    data = unfilter(data, count, size, packed["filter"])
+                return bytes(data), view.get("byteStride")
+            values = unpack_triangles(data, count) if packed["mode"] == "TRIANGLES" else unpack_list(data, count)
+            return struct.pack(f"<{count}{'H' if size == 2 else 'I'}", *values), None
+        if ("raw", index) not in self.done:
+            self.done["raw", index] = make(self.json["bufferViews"][index])
+        return self.done["raw", index]
+
+    def inside(self, view):
+        if view.get("buffer", 0) != 0 or "uri" in self.json["buffers"][0]:
+            raise ValueError("keeps a part of itself in another file")
+        if view.get("byteOffset", 0) + view["byteLength"] > len(self.body):
+            raise ValueError("is cut")
+
+    def view(self, index):
+        def make(view):
+            data, stride = self.raw(index)
+            return self.into.store(data, **({"byteStride": stride} if stride else {}), **({"target": view["target"]} if "target" in view else {}))
+        return self.once("bufferViews", index, make)
+
+    def numbers(self, item):
+        """The values of an accessor, one after the other."""
+        kind, size, _ = NUMBERS[item["componentType"]]
+        wide, count = WIDTHS[item["type"]], item["count"]
+        values = [0] * (wide * count)
+        if "bufferView" in item:
+            data, stride = self.raw(item["bufferView"])
+            start, stride = item.get("byteOffset", 0), stride or wide * size
+            if stride == wide * size:
+                values = list(struct.unpack_from(f"<{wide * count}{kind}", data, start))
+            else:
+                values = [v for i in range(count) for v in struct.unpack_from(f"<{wide}{kind}", data, start + i * stride)]
+        if "sparse" in item:
+            few = item["sparse"]
+            at = self.numbers({"componentType": few["indices"]["componentType"], "type": "SCALAR", "count": few["count"], "bufferView": few["indices"]["bufferView"], "byteOffset": few["indices"].get("byteOffset", 0)})
+            new = self.numbers({"componentType": item["componentType"], "type": item["type"], "count": few["count"], "bufferView": few["values"]["bufferView"], "byteOffset": few["values"].get("byteOffset", 0)})
+            for n, i in enumerate(at):
+                values[i * wide:i * wide + wide] = new[n * wide:n * wide + wide]
+        return values
+
+    def accessor(self, index, role=""):
+        def make(item):
+            item = self.slim(item)
+            whole = item["componentType"] != 5126 and (role in ("POSITION", "NORMAL", "TANGENT") or role.startswith("TEXCOORD") and (item["componentType"] in (5120, 5122) or not item.get("normalized")))
+            if whole:
+                top = NUMBERS[item["componentType"]][2] if item.get("normalized") else 1
+                values = [max(v / top, -1) if top != 1 else float(v) for v in self.numbers(item)]
+                wide = WIDTHS[item["type"]]
+                packed = struct.pack(f"<{len(values)}f", *values)
+                new = {"bufferView": self.into.store(packed, target=34962), "componentType": 5126, "count": item["count"], "type": item["type"]}
+                if role == "POSITION" and values:
+                    stored = struct.unpack(f"<{len(values)}f", packed)
+                    new.update(min=[min(stored[k::wide]) for k in range(wide)], max=[max(stored[k::wide]) for k in range(wide)])
+                return self.into.add("accessors", new)
+            if "bufferView" in item:
+                item["bufferView"] = self.view(item["bufferView"])
+            if "sparse" in item:
+                item["sparse"] = {**item["sparse"], **{k: {**item["sparse"][k], "bufferView": self.view(item["sparse"][k]["bufferView"])} for k in ("indices", "values")}}
+            return self.into.add("accessors", item)
+        key = ("accessors", index, role.split("_")[0])
+        if key not in self.done:
+            self.done[key] = make(self.json["accessors"][index])
+        return self.done[key]
+
+    def image(self, index):
+        def make(item):
+            item = self.slim(item)
+            if "bufferView" in item:
+                item["bufferView"] = self.view(item["bufferView"])
+            elif not item.get("uri", "").startswith("data:"):
+                raise ValueError("keeps its images in other files")
+            return self.into.add("images", item)
+        return self.once("images", index, make)
+
+    def texture(self, index):
+        def make(item):
+            item = json.loads(json.dumps(item))
+            for holder in [item] + list(item.get("extensions", {}).values()):
+                if "source" in holder:
+                    holder["source"] = self.image(holder["source"])
+            if "sampler" in item:
+                item["sampler"] = self.once("samplers", item["sampler"], lambda one: self.into.add("samplers", one))
+            return self.into.add("textures", item)
+        return self.once("textures", index, make)
+
+    def material(self, index):
+        def walk(value, name=""):
+            if isinstance(value, dict):
+                return {k: self.texture(v) if k == "index" and name.lower().endswith("texture") else walk(v, k) for k, v in value.items()}
+            return [walk(v, name) for v in value] if isinstance(value, list) else value
+        return self.once("materials", index, lambda item: self.into.add("materials", walk(self.slim(item))))
+
+    def mesh(self, index):
+        def part(item):
+            item = self.slim(item)
+            item["attributes"] = {k: self.accessor(v, k) for k, v in item["attributes"].items()}
+            if "targets" in item:
+                item["targets"] = [{k: self.accessor(v, k) for k, v in one.items()} for one in item["targets"]]
+            if "indices" in item:
+                item["indices"] = self.accessor(item["indices"])
+            if "material" in item:
+                item["material"] = self.material(item["material"])
+            return item
+        return self.once("meshes", index, lambda item: self.into.add("meshes", {**self.slim(item), "primitives": [part(p) for p in item["primitives"]]}))
+
+    def light(self, index):
+        key = ("lights", index)
+        if key not in self.done:
+            self.into.lights.append(self.json["extensions"]["KHR_lights_punctual"]["lights"][index])
+            self.done[key] = len(self.into.lights) - 1
+        return self.done[key]
+
+    def nodes(self, only=None):
+        """Copies the scene, or one node with what its parents do to it. Returns the new roots."""
+        nodes, table = self.json.get("nodes", []), {}
+
+        def copy(index, depth=0):
+            if depth > 100 or index in table:
+                raise ValueError("has nodes that turn in circles")
+            item = self.slim(nodes[index])
+            table[index] = self.into.add("nodes", item)
+            item.pop("camera", None)
+            if "mesh" in item:
+                item["mesh"] = self.mesh(item["mesh"])
+            lamp = item.get("extensions", {}).get("KHR_lights_punctual")
+            if lamp:
+                item["extensions"] = {**item["extensions"], "KHR_lights_punctual": {"light": self.light(lamp["light"])}}
+            if "children" in item:
+                item["children"] = [copy(c, depth + 1) for c in item["children"]]
+            return table[index]
+        scenes = self.json.get("scenes") or [{"nodes": [i for i in range(len(nodes)) if not any(i in n.get("children", []) for n in nodes)]}]
+        tops = scenes[self.json.get("scene", 0)].get("nodes", [])
+        if only is None:
+            roots = [copy(i) for i in tops]
+        else:
+            above = next((way for top in tops for way in self.way(top, only, [])), None)
+            if above is None:
+                raise ValueError(f"has no node named \"{only}\"")
+            roots = [copy(above[-1])]
+            for index in reversed(above[:-1]):
+                frame = {k: nodes[index][k] for k in ("name", "matrix", "translation", "rotation", "scale") if k in nodes[index]}
+                roots = [self.into.add("nodes", {**frame, "children": roots})]
+        for old, new in table.items():
+            item = self.into.lists["nodes"][new]
+            if "skin" in item:
+                skin = dict(self.json["skins"][item.pop("skin")])
+                if all(j in table for j in skin["joints"]):
+                    skin["joints"] = [table[j] for j in skin["joints"]]
+                    if skin.get("skeleton") in table:
+                        skin["skeleton"] = table[skin["skeleton"]]
+                    else:
+                        skin.pop("skeleton", None)
+                    if "inverseBindMatrices" in skin:
+                        skin["inverseBindMatrices"] = self.accessor(skin["inverseBindMatrices"])
+                    item["skin"] = self.into.add("skins", skin)
+        for motion in self.json.get("animations", []):
+            channels = [c for c in motion["channels"] if c["target"].get("node") in table]
+            if channels:
+                samplers = [{**one, "input": self.accessor(one["input"]), "output": self.accessor(one["output"])} for one in motion["samplers"]]
+                self.into.add("animations", {**motion, "samplers": samplers, "channels": [{**c, "target": {**c["target"], "node": table[c["target"]["node"]]}} for c in channels]})
+        return roots
+
+    def way(self, index, only, above):
+        """The path of nodes down to the one named `only`."""
+        if len(above) > 100:
+            return
+        node = self.json["nodes"][index]
+        if node.get("name") == only:
+            yield above + [index]
+        for child in node.get("children", []):
+            yield from self.way(child, only, above + [index])
+
+
+def quarter(heading):
+    """Rotation of glTF for a heading: clockwise seen from above."""
+    half = -math.radians(heading) / 2
+    return [0, round(math.sin(half), 9), 0, round(math.cos(half), 9)]
+
+
+def placements(place, inside=False, altitudes=False):
+    """Where every model stands, for any engine. Yields (thing, model, position [east, up, south], heading, scale).
+
+    Metres from the origin of the place. What has no point of its own keeps the zero of what holds it:
+    a part, a level, a room or a stair stands at the anchor of its building; an area, a way or the terrain at the origin of the place.
+    """
+    frame = Frame(*place.origin())
+    base = place.props.get("origin", {}).get("altitude")
+    if base is None:
+        base = min((t["anchor"]["altitude"] for k in ("buildings", "objects") for t in place.items(k) if "altitude" in t.get("anchor", {})), default=0)
+
+    def one(thing, model, x, z, up=0, heading=0, scale=1):
+        if model.get("origin") == "place":
+            x = z = up = heading = 0
+        return thing, model, [x, up, z], heading or 0, scale
+
+    def up(anchor):
+        return anchor.get("altitude", base) - base if altitudes else 0
+    found = False
+    for thing in [{"id": "terrain", **place.props.get("terrain", {})}] + place.items("areas") + place.items("ways"):
+        if "model" in thing:
+            yield one(thing, thing["model"], 0, 0)
+    for building in place.items("buildings"):
+        x, z = frame.local((building["anchor"]["lon"], building["anchor"]["lat"]))
+        ground, heading = up(building["anchor"]), building.get("heading", 0)
+        shown = [building] if "model" in building else [t for t in building.get("parts", []) + building.get("circulation", []) if "model" in t]
+        if "model" not in building:
+            for level in building.get("levels", []):
+                shown += [level] if "model" in level else [r for r in level.get("rooms", []) if "model" in r]
+        for thing in shown:
+            found = True
+            yield one(thing, thing["model"], x, z, ground, heading)
+        for level in building.get("levels", []) if inside else []:
+            for raw in level.get("objects", []):
+                item = place.filled(raw)
+                if "model" not in item:
+                    continue
+                for spot in ([item["at"]] if "at" in item else []) + item.get("repeat", []):
+                    dx, dz = turn(spot, heading)
+                    own = spot[2] if len(spot) > 2 else item.get("heading", 0)
+                    yield one(item, item["model"], x + dx, z + dz, ground + level["y"] + item.get("y", 0), heading + own, item.get("scale", 1))
+    for raw in place.items("objects"):
+        item = place.filled(raw)
+        if "model" not in item:
+            continue
+        found = True
+        if "anchor" in item:
+            x, z = frame.local((item["anchor"]["lon"], item["anchor"]["lat"]))
+            yield one(item, item["model"], x, z, up(item["anchor"]) + item.get("y", 0), item.get("heading", 0), item.get("scale", 1))
+        elif item["model"].get("origin") == "place":
+            yield one(item, item["model"], 0, 0)
+        for spot in item.get("repeat", []):
+            x, z = frame.local(spot)
+            yield one(item, item["model"], x, z, item.get("y", 0), spot[2] if len(spot) > 2 else item.get("heading", 0), item.get("scale", 1))
+    if not found and "model" in place.props:  # the whole place in one file: one or the other, never both
+        yield one({"id": "place"}, place.props["model"], 0, 0)
+
+
+def cmd_placements(args):
+    place = Place(args.file)
+    lon, lat = place.origin()
+    out, closed = [], []
+    for thing, model, position, heading, scale in placements(place, args.inside, args.altitudes):
+        if not model.get("license"):
+            closed.append(thing["id"])
+            continue
+        adjust = model.get("adjust", {})
+        out.append({"id": thing["id"], "url": model["url"], "node": model.get("node", ""), "position": [round(v, 4) for v in position], "heading": heading, "scale": scale,
+                    "adjustScale": adjust.get("scale", 1), "adjustHeading": adjust.get("heading", 0), "adjustOffset": adjust.get("offset", [0, 0, 0]),
+                    "requires": model.get("requires", []), "license": model["license"], "credits": [credit_text(c) for c in model.get("credits", [])]})
+    head = {"name": place.props["name"], "lat": lat, "lon": lon, "axes": "position and adjustOffset: metres to the east, up, to the south. Angles: degrees, clockwise seen from above."}
+    save(args.output, json.dumps(head, ensure_ascii=False)[:-1] + ', "things": [\n' + ",\n".join(json.dumps(o, ensure_ascii=False) for o in out) + "\n]}\n")
+    if closed:
+        print(f"No licence, left out: {', '.join(closed)}", file=sys.stderr)
     return 0
+
+
+def cmd_assemble(args):
+    place = Place(args.file)
+    frame, whole, sources = Frame(*place.origin()), Assembly(), {}
+    missing, credits, licences_met, modelled, taken = [], {}, {}, set(), set()
+
+    def find(model):
+        url = model["url"]
+        if re.match(r"^[a-z]+://", url):
+            file = os.path.join(args.models, os.path.basename(urllib.parse.unquote(urllib.parse.urlparse(url).path))) if args.models else None
+            if not file or not os.path.isfile(file):
+                raise ValueError("is online: put it in a folder and give that folder with --models")
+            return file
+        file = os.path.normpath(os.path.join(place.folder, urllib.parse.unquote(url)))
+        if not (file + os.sep).startswith(place.folder + os.sep):
+            raise ValueError("goes out of the folder of the file")
+        if not os.path.isfile(file):
+            raise ValueError("is not there")
+        return file
+
+    def put(item, model, position, heading, size):
+        if not model.get("license"):
+            raise ValueError("has no licence, so it may not be reused")
+        file = find(model)
+        if file not in sources:
+            sources[file] = Source(Glb(file), whole)
+        before, stored, chunks = {k: len(v) for k, v in whole.lists.items()}, whole.size, len(whole.chunks)
+        try:
+            adjust = model.get("adjust", {})
+            inner = {"name": item["id"] + "_model", "children": sources[file].nodes(model.get("node"))}
+            offset, scale = [v * size for v in adjust.get("offset", [0, 0, 0])], adjust.get("scale", 1) * size
+            if any(offset):
+                inner["translation"] = offset
+            if adjust.get("heading"):
+                inner["rotation"] = quarter(adjust["heading"])
+            if scale != 1:
+                inner["scale"] = [scale] * 3
+            outer = {"name": item["id"], "translation": [round(v, 4) for v in position], "children": [whole.add("nodes", inner)],
+                     "extras": {"license": model["license"], "credits": [credit_text(c) for c in model.get("credits", [])]}}
+            if heading:
+                outer["rotation"] = quarter(heading)
+            whole.roots.append(whole.add("nodes", outer))
+        except (ValueError, KeyError, IndexError, TypeError, struct.error):
+            for kind, count in before.items():  # nothing half copied is left behind
+                del whole.lists[kind][count:]
+            whole.size = stored
+            del whole.chunks[chunks:]
+            del sources[file]
+            raise
+        taken.add(item["id"])
+        if item["id"] not in licences_met.setdefault(model["license"], []):
+            licences_met[model["license"]].append(item["id"])
+        for credit in model.get("credits") or ["author not named"]:
+            credits[credit_text(credit)] = True
+    owner = {t["id"]: b["id"] for b in place.items("buildings") for t in [b] + b.get("parts", []) + b.get("circulation", []) + b.get("levels", []) + [r for v in b.get("levels", []) for r in v.get("rooms", [])]}
+    failed = set()
+    for item, model, position, heading, size in placements(place, args.inside, args.altitudes):
+        if item["id"] in failed:
+            continue
+        try:
+            put(item, model, position, heading, size)
+            modelled.add(owner.get(item["id"], item["id"]))
+        except (ValueError, KeyError, IndexError, TypeError, struct.error, OSError) as error:
+            failed.add(item["id"])
+            missing.append(f"{item['id']}: {model.get('url')} {error if isinstance(error, ValueError) else 'cannot be read'}")
+    volumes, flat = Mesh(), []
+    if not args.only_models and "place" not in taken:
+        flat = raise_buildings(volumes, place, [b for b in place.items("buildings") if b["id"] not in modelled], frame)
+    if args.ground:
+        raise_ground(volumes, place, frame, modelled)
+    if volumes.nodes:
+        plain = Source(Glb(volumes.glb(place.props["name"])), whole)
+        heights = {}
+        if args.altitudes:
+            known = [b["anchor"]["altitude"] for k in ("buildings", "objects") for b in place.items(k) if "altitude" in b.get("anchor", {})]
+            base = place.props.get("origin", {}).get("altitude", min(known, default=0))
+            heights = {b["id"]: b["anchor"].get("altitude", base) - base for b in place.items("buildings")}
+        for root in plain.nodes():
+            node = whole.lists["nodes"][root]
+            high = next((h for name, h in heights.items() if h and (node["name"] == name or node["name"].startswith(name + "_"))), 0)
+            if high:
+                node["translation"] = [0, high, 0]
+            whole.roots.append(root)
+        licences_met.setdefault(place.props.get("license", {}).get("data") or "no licence", []).append("the plain volumes")
+        for source in place.props.get("sources", []):
+            credits[credit_text(source)] = True
+    if not whole.roots:
+        raise SystemExit("Nothing to put together" + ("".join("\n  " + m for m in missing) if missing else ": no model and no outline with a height"))
+    save(args.output, whole.glb(place.props["name"], "; ".join(credits)))
+    print(f"{len(taken)} things with their model, {len(volumes.nodes)} plain volumes. Zero is at {frame.lat:.6f}, {frame.lon:.6f}. +X east, +Y up, +Z south, metres.")
+    print("Credits to show: " + "; ".join(credits))
+    for licence, ids in licences_met.items():
+        print(f"  {licence}: {terms(None if licence == 'no licence' else licence)}  for {', '.join(ids[:6])}{'…' if len(ids) > 6 else ''}")
+        if "-ND" in licence:
+            print("    not to be changed: you may look at this file, not share it")
+    if whole.required:
+        print("The engine still needs: " + ", ".join(sorted(whole.required)))
+    if flat:
+        print(f"No model, and no outline or no height: {', '.join(flat[:8])}{'…' if len(flat) > 8 else ''}", file=sys.stderr)
+    for text in missing:
+        print("Left out  " + text, file=sys.stderr)
+    return 1 if missing else 0
 
 
 # ---------------------------------------------------------------- convert
@@ -2370,6 +3005,67 @@ def cmd_from_osm(args):
     return 0
 
 
+def cmd_from_geojson(args):
+    data = load_json(args.data)
+    features = data.get("features") if isinstance(data, dict) else None
+    if not isinstance(features, list):
+        raise SystemExit(f"{args.data}: a GeoJSON FeatureCollection is needed")
+    asked = [v for v in (args.height, args.floors, args.title) if v]
+    seen = {k for f in features if isinstance(f, dict) for k in (f.get("properties") or {})}
+    for name in asked:
+        if name not in seen:
+            raise SystemExit(f"No property \"{name}\" in this file. It has: {', '.join(sorted(seen)[:20])}")
+
+    def number(value):
+        try:
+            value = float(value)
+        except (TypeError, ValueError):
+            return None
+        return value if math.isfinite(value) and value > 0 else None
+    buildings, used, left, flat = [], set(), 0, 0
+    west, south, east, north = 180.0, 90.0, -180.0, -90.0
+    for feature in features:
+        shape = feature.get("geometry") if isinstance(feature, dict) else None
+        if not isinstance(shape, dict) or shape.get("type") not in ("Polygon", "MultiPolygon") or not shape.get("coordinates"):
+            left += 1
+            continue
+        trim = lambda ring: [[round(p[0], 7), round(p[1], 7)] for p in ring]
+        try:
+            groups = [[trim(ring) for ring in group] for group in ([shape["coordinates"]] if shape["type"] == "Polygon" else shape["coordinates"])]
+            points = [p for group in groups for ring in group for p in ring]
+            if any(abs(p[0]) > 180 or abs(p[1]) > 90 for p in points):
+                raise SystemExit(f"{args.data}: its positions are not longitudes and latitudes. Convert it to WGS84 (EPSG:4326) first.")
+            lon, lat = centroid(max((g[0] for g in groups), key=lambda ring: abs(signed_area(ring)))[:-1])
+        except (TypeError, IndexError, ValueError, ZeroDivisionError):
+            left += 1
+            continue
+        more = feature.get("properties") or {}
+        title = more.get(args.title) if args.title else None
+        item = {"id": slug(title or f"b{len(buildings) + 1}", used, "building")}
+        if title:
+            item["name"] = str(title)
+        item["anchor"] = {"lat": round(lat, 7), "lon": round(lon, 7)}
+        item["geometry"] = {"type": shape["type"], "coordinates": groups[0] if shape["type"] == "Polygon" else groups}
+        height, floors = number(more.get(args.height)), number(more.get(args.floors))
+        if height:
+            item["height"] = round(height, 2)
+        if floors and floors >= 1:
+            item["floorsAbove"] = int(floors)
+        flat += not height and "floorsAbove" not in item
+        buildings.append(item)
+        west, east = min([west] + [p[0] for p in points]), max([east] + [p[0] for p in points])
+        south, north = min([south] + [p[1] for p in points]), max([north] + [p[1] for p in points])
+    if not buildings:
+        raise SystemExit("No outline of a building in this file")
+    ring = [[round(x, 6), round(y, 6)] for x, y in ((west, south), (east, south), (east, north), (west, north), (west, south))]
+    props = {"place3d": VERSION, "name": args.name, "level": args.place_level, "period": "present", "repository": args.repository,
+             "license": {"data": args.license}, "sources": [{"name": args.credit, "license": args.license, "used": "outlines and heights"}], "buildings": buildings}
+    save(args.output, pretty({"type": "Feature", "geometry": {"type": "Polygon", "coordinates": [ring]}, "properties": props}) + "\n")
+    print(f"{len(buildings)} buildings; {left} elements without an outline left out; {flat} buildings with neither height nor floors", file=sys.stderr)
+    print("Say what is known with \"measured\" and what is drawn with \"illustrated\": this program cannot guess it", file=sys.stderr)
+    return 0
+
+
 def cmd_to_geojson(args):
     place = Place(args.file)
     out = []
@@ -2464,6 +3160,19 @@ def main(argv=None):
     c.add_argument("--inside", action="store_true", help="show levels and rooms instead of plain volumes")
     c.add_argument("--cut", type=float, help="cut the walls at this height, in metres, to look inside")
     c.add_argument("-o", "--output", required=True)
+    c = command("assemble", cmd_assemble, "Put every shared model in one .glb, at its place, without compression: any 3D engine opens it.")
+    c.add_argument("file")
+    c.add_argument("--models", help="folder where you put the models that the file keeps online")
+    c.add_argument("--inside", action="store_true", help="add the furniture and the things indoors that have a model")
+    c.add_argument("--ground", action="store_true", help="add the ground, the streets and the things outdoors, as plain volumes")
+    c.add_argument("--only-models", action="store_true", help="leave out the buildings that have no model, instead of raising plain volumes")
+    c.add_argument("--altitudes", action="store_true", help="place each thing at its altitude above the origin of the place, instead of on flat ground")
+    c.add_argument("-o", "--output", required=True)
+    c = command("placements", cmd_placements, "List where every shared model stands, in metres: the only thing an engine needs to load them.")
+    c.add_argument("file")
+    c.add_argument("--inside", action="store_true", help="with the furniture and the things indoors")
+    c.add_argument("--altitudes", action="store_true", help="with the altitudes, instead of flat ground")
+    c.add_argument("-o", "--output", default="-")
     c = command("from-osm", cmd_from_osm, "Make a first draft from OpenStreetMap data (Overpass JSON or .osm), indoor rooms included.")
     c.add_argument("data", help="file to read; with --download, file where the data is kept")
     c.add_argument("--bbox", help="keep only this area: south,west,north,east")
@@ -2472,6 +3181,17 @@ def main(argv=None):
     c.add_argument("--name")
     c.add_argument("--place-level", default="district", choices=["city", "district", "street"])
     c.add_argument("--level-height", type=float, default=3.5, help="metres from one floor to the next, when unknown")
+    c.add_argument("--repository", default="https://example.org/change-me")
+    c.add_argument("-o", "--output", required=True)
+    c = command("from-geojson", cmd_from_geojson, "Make a first draft from a GeoJSON file of building outlines, with their heights.")
+    c.add_argument("data")
+    c.add_argument("--name", required=True, help="name of the place")
+    c.add_argument("--height", help="name of the property that holds the height, in metres")
+    c.add_argument("--floors", help="name of the property that holds the number of floors")
+    c.add_argument("--title", help="name of the property that holds the name of a building")
+    c.add_argument("--license", required=True, help="licence of the data, for example \"CC-BY-4.0 AND ODbL-1.0\"")
+    c.add_argument("--credit", required=True, help="who made the data")
+    c.add_argument("--place-level", default="city", choices=["region", "city", "district", "street"])
     c.add_argument("--repository", default="https://example.org/change-me")
     c.add_argument("-o", "--output", required=True)
     c = command("to-geojson", cmd_to_geojson, "Write everything as a GeoJSON layer for a map.")

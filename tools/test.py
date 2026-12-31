@@ -5,15 +5,19 @@
 2. every field of the schema is used by at least one example;
 3. every example written in the schema is right;
 4. broken files are refused, for the right reason;
-5. drawing, building and converting work, and what is built can be read back;
-6. the small checker of place3d.py agrees with the official jsonschema, when it is installed.
+5. every thing of example 8 is where expected.json says, also once assembled in one file;
+6. drawing, building and converting work, and what is built can be read back;
+7. the small checker of place3d.py agrees with the official jsonschema, when it is installed.
 """
+import base64
 import contextlib
 import copy
 import io
 import json
 import os
 import random
+import shutil
+import struct
 import sys
 import tempfile
 
@@ -118,6 +122,91 @@ wrong = [p for p, node in written(SCHEMA) for e in node["examples"] if tool.Sche
 check("examples inside the schema", not wrong, ", ".join(wrong))
 
 # 4
+# ---------------------------------------------------------------- positions: the same in every engine
+
+PLACED = os.path.join(EXAMPLES, "8-placement")
+with open(os.path.join(PLACED, "expected.json"), encoding="utf-8") as handle:
+    WANTED = json.load(handle)
+
+
+def gaps(world):
+    """Worst distance between the marks of an assembled .glb and expected.json."""
+    glb, worst, seen = tool.Glb(world), 0, {}
+    for root in glb.json["scenes"][0]["nodes"]:
+        name = glb.json["nodes"][root]["name"]
+        if name not in WANTED["things"]:
+            continue
+        glb.json["scenes"][0]["nodes"] = [root]
+        spot = WANTED["things"][name][seen.setdefault(name, 0)]
+        seen[name] += 1
+        for mark, at in spot.items():
+            low, high = glb.box(mark)
+            worst = max([worst] + [abs((low[k] + high[k]) / 2 - at[k]) for k in range(3)])
+    return worst, seen == {k: len(v) for k, v in WANTED["things"].items()}
+
+
+with tempfile.TemporaryDirectory() as folder:
+    world = os.path.join(folder, "world.glb")
+    code, said = run("assemble", os.path.join(PLACED, "place3d.json"), "--inside", "-o", world)
+    worst, whole = gaps(world)
+    check("assemble puts every mark where expected.json says", code == 0 and whole and worst < WANTED["tolerance"], f"{worst} {said}")
+    listed = os.path.join(folder, "placements.json")
+    run("placements", os.path.join(PLACED, "place3d.json"), "--inside", "-o", listed)
+    with open(listed, encoding="utf-8") as handle:
+        things = json.load(handle)["things"]
+    check("placements lists every thing, each time it appears", len(things) == sum(map(len, WANTED["things"].values())))
+    sys.path.insert(0, os.path.join(ROOT, "loaders", "unreal"))
+    import place3d_unreal
+    worst, seen = 0, {}
+    for thing in things:
+        spot = WANTED["things"][thing["id"]][seen.setdefault(thing["id"], 0)]
+        seen[thing["id"]] += 1
+        if thing["node"]:
+            continue
+        (x, y, z), yaw, scale = place3d_unreal.to_unreal(thing)
+        source = tool.Glb(os.path.join(PLACED, thing["url"]))
+        for mark, at in spot.items():
+            low, high = source.box(mark)
+            east, up, south = ((low[k] + high[k]) / 2 * scale for k in range(3))
+            east, south = tool.turn((east, south), yaw)
+            worst = max(worst, abs(x / 100 + east - at[0]), abs(z / 100 + up - at[1]), abs(y / 100 + south - at[2]))
+    check("the positions for Unreal are the same", worst < WANTED["tolerance"], str(worst))
+    bare = copy.deepcopy(tool.load_json(os.path.join(PLACED, "place3d.json")))
+    del bare["properties"]["buildings"][0]["model"]["license"]
+    bare["properties"]["buildings"][1]["model"]["url"] = "https://example.org/far.glb"
+    shutil.copytree(os.path.join(PLACED, "models"), os.path.join(folder, "models"))
+    with open(os.path.join(folder, "place3d.json"), "w", encoding="utf-8") as handle:
+        json.dump(bare, handle)
+    code, said = run("assemble", os.path.join(folder, "place3d.json"), "-o", world)
+    check("assemble leaves out what has no licence or is online, and says it", code == 1 and "straight" in said and "no licence" in said and "--models" in said, said)
+
+with open(os.path.join(ROOT, "tools", "samples", "meshopt.json"), encoding="utf-8") as handle:
+    for sample in json.load(handle):
+        data, count, size = base64.b64decode(sample["data"]), sample["count"], sample["size"]
+        if sample["mode"] == "ATTRIBUTES":
+            got = bytes(tool.unpack_vertices(data, count, size))
+            got = got if sample["filter"] == "NONE" else tool.unfilter(got, count, size, sample["filter"])
+        else:
+            values = tool.unpack_triangles(data, count) if sample["mode"] == "TRIANGLES" else tool.unpack_list(data, count)
+            got = struct.pack(f"<{count}{'H' if size == 2 else 'I'}", *values)
+        check(f"Meshopt {sample['mode'].lower()} {sample['filter'].lower()} {size}", got == base64.b64decode(sample["expected"]))
+
+with tempfile.TemporaryDirectory() as folder:
+    source, made = os.path.join(folder, "city.geojson"), os.path.join(folder, "place3d.json")
+    square = lambda x, y: [[x, y], [x + 0.0002, y], [x + 0.0002, y + 0.0002], [x, y + 0.0002], [x, y]]
+    features = [{"type": "Feature", "properties": {"h": 12.5, "n": "3", "title": "Hall"}, "geometry": {"type": "Polygon", "coordinates": [square(2, 48)]}},
+                {"type": "Feature", "properties": {"h": None, "n": 2}, "geometry": {"type": "MultiPolygon", "coordinates": [[square(2.001, 48)], [square(2.002, 48)]]}},
+                {"type": "Feature", "properties": {"h": 4}, "geometry": {"type": "Point", "coordinates": [2, 48]}}]
+    with open(source, "w", encoding="utf-8") as handle:
+        json.dump({"type": "FeatureCollection", "features": features}, handle)
+    code, said = run("from-geojson", source, "--name", "City", "--height", "h", "--floors", "n", "--title", "title", "--license", "CC-BY-4.0 AND ODbL-1.0", "--credit", "City of Example", "-o", made)
+    buildings = tool.load_json(made)["properties"]["buildings"] if code == 0 else []
+    check("from-geojson makes buildings from outlines and heights", len(buildings) == 2 and buildings[0]["height"] == 12.5 and buildings[1]["floorsAbove"] == 2 and "height" not in buildings[1], said)
+    code, said = run("validate", made)
+    check("and its file is valid, a described place", code == 0 and "step 3" in said, said)
+    code, said = run("from-geojson", source, "--name", "City", "--height", "nope", "--license", "CC0-1.0", "--credit", "x", "-o", made)
+    check("from-geojson names the properties when one is wrong", code == 1 and "title" in said, said)
+
 BASE = examples["7-every-field"]
 hall = lambda d: d["properties"]["buildings"][0]
 CASES = [

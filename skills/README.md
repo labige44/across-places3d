@@ -7,7 +7,7 @@ Four [Agent Skills](https://agentskills.io): folders with instructions and a sma
 | [place3d-read](place3d-read/SKILL.md) | says what a place contains and what may be reused, looks for an existing model before making one |
 | [place3d-write](place3d-write/SKILL.md) | describes a place, a building, a room and its furniture |
 | [place3d-validate](place3d-validate/SKILL.md) | checks a file and its models, explains and repairs |
-| [place3d-convert](place3d-convert/SKILL.md) | from OpenStreetMap, to 3D, to a plan, to a map |
+| [place3d-convert](place3d-convert/SKILL.md) | from OpenStreetMap or a GeoJSON, to 3D, to one file for any engine, to a plan, to a map |
 
 Each folder is complete: it carries the program, the schema and the words. It needs Python 3.9 or later, and nothing else.
 
