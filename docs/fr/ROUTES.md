@@ -58,8 +58,20 @@ Une route peut ne pas avoir de classe : `kind` suffit alors pour en déduire une
 - `width` va **de bordure à bordure**, sans les trottoirs. Les trottoirs ont leur propre largeur dans `sidewalk`.
 - `lanes` compte les deux sens ensemble. `lanesForward` et `lanesBackward` disent comment elles se partagent, « forward » étant l'ordre des points.
 - `laneWidth` quand on la connaît.
+- `laneMarkings: false` quand aucune ligne n'est peinte entre les voies, comme sur l'anneau de l'Étoile. Les voies existent toujours pour les voitures, mais rien n'est dessiné au sol.
 
-Ce qui manque est calculé dans cet ordre : la largeur du fichier, puis le nombre de voies multiplié par la largeur habituelle, puis la route habituelle de cette classe. L'outil le dit toujours quand il l'a fait.
+**Un fait passe avant une supposition.** La largeur d'une route se calcule dans cet ordre :
+
+1. la `width` du fichier ;
+2. le **contour de la chaussée**, une zone de type `road` (`area:highway` dans OpenStreetMap). Il donne aussi le vrai milieu : la ligne d'une route dit où elle passe, pas toujours où est son milieu ;
+3. le nombre de voies multiplié par la largeur habituelle ;
+4. la route habituelle de cette classe.
+
+Dans les deux derniers cas, la largeur est supposée : un arbre, un lampadaire, un banc, une statue ou une fontaine qui se trouve dedans repousse donc le bord, d'un quart de la largeur au plus. Si ça ne suffit pas, `validate` dit ce qui se trouve là où roulent les voitures.
+
+`roads.json` dit d'où vient chaque valeur : `widthFrom` vaut `file` (fichier), `outline` (contour), `beside` (bord repoussé), `lanes` (voies) ou `default` (habituelle).
+
+> **Un exemple, l'Étoile.** La carte disait douze voies, sans largeur : 12 × 3,25 = 39 m, dessinés autour d'une ligne qui n'est pas au milieu. La route recouvrait 47 arbres. Le contour de la chaussée dit 27,4 m, et [la Ville de Paris](https://cdn.paris.fr/paris/2023/12/12/apcq-11-23-triangle-d-or-brFp.pdf) dit que l'anneau est passé de douze voies à huit début 2024 : 27,4 ÷ 8 = 3,4 m chacune. Les deux concordent, et aucun arbre n'est sur la route.
 
 ## 4. À gauche ou à droite
 

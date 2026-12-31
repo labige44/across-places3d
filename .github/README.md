@@ -2,13 +2,13 @@
 
 🇫🇷 [Lire en français](../docs/fr/README.md)
 
-**An open format to rebuild the real world outdoors, in 3D: its streets, its roads, its squares and its buildings.** One text file says what stands where, how big it is, how traffic moves, which 3D files show it, who made them and how others may reuse them.
+**An open format to rebuild the real world outdoors, in 3D: its streets, its roads, its squares and its buildings.** One text file says what stands where, how big it is, how traffic moves, which 3D files show it, who made them, how others may reuse them, and whether a better version exists.
 
 ![Place de l'Étoile in Paris, rebuilt from its file](img/world-paris.jpg)
 
-*Place de l'Étoile, Paris. Everything comes from [one file](../examples/9-paris-etoile/place3d.json), itself made from the map in one command. Data © OpenStreetMap contributors, ODbL 1.0.*
+*Place de l'Étoile, Paris. Everything comes from [one file](../examples/9-paris-etoile/place3d.json), itself made from the map in one command. The Arc, the trees and the cars are models, in [versions that get better](../docs/IMPROVE.md). Data © OpenStreetMap contributors, ODbL 1.0.*
 
-[Get started](../docs/GETTING-STARTED.md) · [Outdoors](../docs/OUTDOORS.md) · [Roads](../docs/ROADS.md) · [Sizes](../docs/MEASURES.md) · [Examples](../examples/README.md) · [Add your project](#add-your-project)
+[Get started](../docs/GETTING-STARTED.md) · [Outdoors](../docs/OUTDOORS.md) · [Roads](../docs/ROADS.md) · [Sizes](../docs/MEASURES.md) · [Better versions](../docs/IMPROVE.md) · [Examples](../examples/README.md) · [Add your project](#add-your-project)
 
 ## From the real place to your world
 
@@ -45,6 +45,27 @@ One command writes the lanes, the stops and the turns for a game. [All the rules
 
 Metres in the file, feet and metres on the English plans, metres on the French ones. Each plan says if someone measured, or if it was drawn from the map. [How it works](../docs/MEASURES.md)
 
+## The same id, better and better
+
+| Version 1 | Version 2: the shape | Version 3: the stone |
+|---|---|---|
+| ![A block with a square opening](img/version-arc-v1.jpg) | ![The Arc with its vaults and statues](img/version-arc-v2.jpg) | ![The Arc with its blocks of stone](img/version-arc-v3.jpg) |
+
+The Arc keeps its id, only its 3D file changes. The size, the ways through and the weight are checked each time, and the old version stays, to go back.
+
+**Did someone make a better one?** One command asks the author of each model you took. Another takes the new ones:
+
+```sh
+python3 tools/place3d.py outdated place3d.json
+python3 tools/place3d.py update place3d.json --all
+```
+
+| A town that is behind | The same, up to date |
+|---|---|
+| ![A town with a grey arch and trees like balls](img/version-town-before.jpg) | ![The same town with stone, real trees and real cars](img/version-town-after.jpg) |
+
+[How to improve, replace a tree or a car, go back, stay up to date](../docs/IMPROVE.md)
+
 ## What you can do with it
 
 | | |
@@ -52,6 +73,7 @@ Metres in the file, feet and metres on the English plans, metres on the French o
 | **Start from the map** | One command turns OpenStreetMap into a described place, a plan with sizes and plain volumes in 3D. |
 | **Share your buildings** | A stranger puts your model in their world, at the right spot, with your name on it. [Guide for authors](../docs/GUIDE-AUTHORS.md) |
 | **Use what others made** | Find a place, see what you may take, load it in a few lines. [Guide for users](../docs/GUIDE-USERS.md) |
+| **Make it better, little by little** | A new version of a building, a tree or a car, under the same id. [Better versions](../docs/IMPROVE.md) |
 | **Make cars drive** | Lanes, lights, stops and priorities, ready for a game. [Roads in a game](../docs/ROADS.md#11-in-a-game) |
 | **Any engine** | three.js, Godot and Blender, tried; Unity and Unreal, written but not tried yet. Or one `.glb` with everything in place. [Loaders](../loaders/README.md) |
 
@@ -75,7 +97,7 @@ Put a `place3d.json` at the root of your repository:
   "type": "Feature",
   "geometry": { "type": "Point", "coordinates": [6.931, 46.99] },
   "properties": {
-    "place3d": "0.4",
+    "place3d": "0.5",
     "name": "My town in 3D",
     "level": "city",
     "url": "https://example.org"
@@ -94,19 +116,19 @@ Then open an "Add a project" issue. Your project gets its point on the map and i
 | | |
 |---|---|
 | [docs](../docs/README.md) | guides and rules, in [English](../docs/README.md) and in [French](../docs/fr/README.md) |
-| [examples](../examples/README.md) | ten files, from ten lines to a whole district |
+| [examples](../examples/README.md) | twelve files, from ten lines to a whole district, and trees and cars to take |
 
 **For AI assistants**
 
 | | |
 |---|---|
-| [skills](../skills/README.md) | six skills: outdoors, roads, sizes, reading, checking, converting |
+| [skills](../skills/README.md) | seven skills: outdoors, roads, sizes, reading, checking, converting, improving |
 
 **For programs**
 
 | | |
 |---|---|
-| [tools](../tools/place3d.py) | one Python file, nothing to install: check, read, draw, measure, build, assemble, convert |
+| [tools](../tools/place3d.py) | one Python file, nothing to install: check, read, draw, measure, build, assemble, convert, update |
 | [rules](../rules/roads.json) | the roads and the countries, as data |
 | [schema](../schema/place3d.schema.json) | the rules a program can check |
 | [vocabulary](../vocabulary/vocabulary.json) | 1,162 words in English and French |
@@ -127,4 +149,4 @@ It comes last, when people can go in. The format goes down to the rooms and the 
 
 Created by [Kévin Bigeard](https://github.com/labige44), founder of **[Across The Line](https://www.acrosstheline.fr/)**, a sports platform for clubs, races and athletes.
 
-Version 0.4, a draft: [tell us what is missing](../docs/CONTRIBUTING.md#change-the-format).
+Version 0.5, a draft: [tell us what is missing](../docs/CONTRIBUTING.md#change-the-format).

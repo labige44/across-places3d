@@ -13,6 +13,7 @@ These pages are **for people**. AI assistants have their own, with the same rule
 | [The rules of the roads](ROADS.md) | lanes, stops, roundabouts, priorities, speeds, and how to put them in a game |
 | [Countries](COUNTRIES.md) | on which side one drives, how fast, in which unit |
 | [Sizes and distances](MEASURES.md) | metres and feet, plans, lists of sizes |
+| [Improve the 3D](IMPROVE.md) | version after version, replace a tree, know if one is up to date |
 
 ## Share
 

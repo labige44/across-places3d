@@ -1,12 +1,12 @@
-# place3d.json, version 0.4
+# place3d.json, version 0.5
 
 One text file that describes a real place in 3D: where it is, its roads, its ground, its buildings, what stands there, which 3D files show it, who made them and how others may reuse them. It can go down to the rooms and the furniture.
 
 - [Every field](FIELDS.md), with its meaning, its values and an example
 - [Every word](VOCABULARY.md): 1,162 words for things, buildings, rooms, materials
 - [Schema](../schema/place3d.schema.json), for your editor and your checks
-- [Ten examples](../examples/README.md), from ten lines to a whole district
-- [The rules of the roads](ROADS.md) and [sizes and distances](MEASURES.md), explained with pictures
+- [Twelve examples](../examples/README.md), from ten lines to a whole district
+- [The rules of the roads](ROADS.md), [sizes and distances](MEASURES.md) and [how models get better](IMPROVE.md), explained with pictures
 
 This page gives the rules that tie the fields together. The words **must** and **should** have their plain meaning: a file that breaks a *must* is wrong.
 
@@ -49,6 +49,8 @@ The file is a [GeoJSON](https://geojson.org/) `Feature` in UTF-8, so any map too
 
 - `geometry` is where the place is: a point, a line or an outline.
 - `properties` is everything else.
+
+A **collection** is a file of things to take, that stand nowhere: trees, cars, benches. Its `level` is `collection`, its `geometry` is `null`, and its objects have no position. [Example 11](../examples/11-trees-and-cars/place3d.json) is one.
 
 `place3d`, `name`, `level`, and one of `url` or `repository` are required. **Everything else is optional: leave out what you do not know.** Never write a guess as a fact; when sizes are estimated, say so with `basis`.
 
@@ -119,6 +121,21 @@ A shared file **must** follow these rules, so that it falls into place in any wo
 **`variants`** are other files of the same thing, by `role`: `light` (few triangles), `detailed`, `shell` (outside only), `interior`, `collision`, `volume`, `night`, `winter`. A program picks one, or takes `model`. **`downloads`** are the same thing in other formats, such as `.blend` or IFC.
 
 **The whole place** can also come as one `model`, or as `tiles` (3D Tiles) when it is too big. Then the buildings listed are already in it: a program shows one or the other, never both.
+
+### Versions of a model
+
+**The id stays, the file changes.** [Explained with pictures](IMPROVE.md).
+
+- `model` is **the version in use**. A program that knows nothing about versions reads it, and is right.
+- `versions` lists all of them, from the first. Each has its own `model`, with a whole number in `version` and its `sha256`. `model` **must** be an exact copy of one of them.
+- **A shared file must not change.** A correction is a new version, with a new file and a new number. Numbers only go up.
+- Each version changes one layer: `changed` is `first`, `shape`, `materials`, `light`, `animation`, `size` or `other`. `size` means that the base itself was corrected; `other`, that another model took the place.
+- `refused` says why a version is not wanted here. It stays in the list. The version in use **must not** be refused.
+- `contract` says what no version may change: `size` with its `margin`, `maxTriangles`, `maxBytes`, `nodes`, `animations`, and the boxes that must stay `open`. Boxes and sizes are in metres, in the axes of the model, once `adjust` is applied.
+
+**Where it was taken from.** `model.from` gives the address of the thing at its author's, and its version there. It means *without a change*. When you change the model, remove `from` and write `derivedFrom` on the thing. `copyOf`, on the place, says that the whole file is a copy of another.
+
+**To know if a model is up to date**, a program reads the file of the author and compares, in this order: the `sha256`, then the `version`. The same `sha256` is up to date whatever the number. A different `sha256` under the same number is a change that the author did not announce: say so. A program **must not** put a newer version in use without the agreement of the person who runs the world.
 
 ## 6. Outdoors
 
@@ -229,6 +246,8 @@ How to write the numbers, and how to decide: [building numbers](BUILDING-NUMBERS
 "uses": [{ "building": "https://example.org/town/place3d.json#town_hall", "changed": false }]
 ```
 
+**When you take a model without changing it**, `model.from` says where from, and is enough: no need to list it in `uses` too.
+
 **When you improve something and share it**, write `derivedFrom` on yours, with the address of theirs.
 
 **When you show something**, show its credits where people can see them. `place3d.py credits` writes them.
@@ -248,19 +267,21 @@ How to write the numbers, and how to decide: [building numbers](BUILDING-NUMBERS
 3. follow relative addresses only inside the folder of the file;
 4. not download a model without a licence to put it elsewhere, and show the credits of what it displays;
 5. apply `adjust`, then `heading`, then place the model at its `anchor`;
-6. say so when it cannot open a file because of `requires`, rather than show nothing.
+6. say so when it cannot open a file because of `requires`, rather than show nothing;
+7. show `model`, and never pick another one in `versions` by itself.
 
 **To write a file**, it must:
 
 1. produce a file that `place3d.py validate` accepts;
 2. keep the fields it does not know when it changes someone else's file;
-3. never invent a position, a size, a number or a licence.
+3. never write over a model already shared: a new version is a new file;
+4. never invent a position, a size, a number or a licence.
 
 **Two readers of the same file must agree on where things are.** [Example 8](../examples/8-placement/place3d.json) gives the exact place of thirty-nine marks, to test yours: be within 2 cm of all of them. [Example 7](../examples/7-every-field/place3d.json) uses every field once.
 
 ## 14. What the format does not cover
 
-- **What lives and moves**: characters, crowds, vehicles, stories, dialogues, game rules, physics. An animation inside a `.glb` can be named, nothing more. The rules that traffic follows are described; the cars are not.
+- **What lives and moves**: characters, crowds, vehicles, stories, dialogues, game rules, physics. An animation inside a `.glb` can be named, nothing more. The rules that traffic follows are described, and `traffic.vehicles` says which models may drive there. Where each car goes is up to your program.
 - **Live data**: opening hours, events, weather right now, sensors.
 - **Postal addresses and people**: use OpenStreetMap for the first; the second have no place here.
 - **Navigation and driving**: phases of the lights, tolls, roadworks. Never use these files to guide a real vehicle.
@@ -275,9 +296,27 @@ How to write the numbers, and how to decide: [building numbers](BUILDING-NUMBERS
 
 **Why not 1.0.** It will be 1.0 when two programs written by different people read the same files and put things in the same place. From then on, nothing is removed and no meaning changes before 2.0.
 
-**Every 0.1, 0.2 or 0.3 file is a valid 0.4 file.** `place3d.py upgrade` rewrites one. The [0.1](../schema/0.1/place3d.schema.json), [0.2](../schema/0.2/place3d.schema.json) and [0.3](../schema/0.3/place3d.schema.json) schemas stay available.
+**Every file from 0.1 to 0.4 is a valid 0.5 file.** `place3d.py upgrade` rewrites one. The [0.1](../schema/0.1/place3d.schema.json), [0.2](../schema/0.2/place3d.schema.json), [0.3](../schema/0.3/place3d.schema.json) and [0.4](../schema/0.4/place3d.schema.json) schemas stay available.
 
 Until 1.0, a new number can add fields; a removal or a change of meaning is announced here first. New words do not change the number.
+
+### What 0.5 adds to 0.4
+
+A model gets better without anyone losing it.
+
+| | 0.4 | 0.5 |
+|---|---|---|
+| A better model | replaces the old one, which is lost | a new number under the same id. The old one stays, one command goes back |
+| What may not change | not said | `contract`: size, weight, ways through, moving pieces |
+| A model taken elsewhere | `uses`, for a whole building | also `model.from`, for each model, with its version |
+| Am I up to date? | compare by hand | `outdated` asks the author, `update` takes |
+| A file copied whole | not said | `copyOf` |
+| Things to take | in a place | also in a `collection`, that is nowhere |
+| Cars | plain boxes | your models, in `traffic.vehicles` |
+| Width of a road | the file, or lanes × usual width | also the outline of the roadway, an area of kind `road`, that gives the true middle too |
+| Painted lines | always drawn | `laneMarkings: false` when there are none |
+
+Nothing was removed. A 0.4 program reads a 0.5 place as before, since `model` has kept its meaning. Only a collection is new to it: its `geometry` is `null`, as GeoJSON allows.
 
 ### What 0.4 adds to 0.3
 

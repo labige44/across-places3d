@@ -1,12 +1,12 @@
-# Ten examples
+# Twelve examples
 
-The outdoors first, then the smallest files, then the inside. All are valid, and all but two are real places.
+The outdoors first, then the smallest files, then the inside. All are valid, and eight are real places.
 
 ## The outdoors
 
 ### [Place de l'Étoile, Paris](9-paris-etoile/place3d.json)
 
-Twelve avenues, a ring with twelve lanes that gives way to whoever arrives, traffic on the right.
+Twelve avenues, a ring with eight lanes and no painted line that gives way to whoever arrives, traffic on the right.
 
 | The place | Its plan | Its 3D |
 |---|---|---|
@@ -34,6 +34,18 @@ A square for people on foot: ground, streets, buildings, trees, lamps.
 
 [Sizes](4-square/measures.md) · in French: [plan](4-square/plan.fr.svg), [sizes in metres](4-square/measures.fr.md)
 
+## Models that get better
+
+| The Arc, version 1 | Version 2 | Version 3 |
+|---|---|---|
+| ![A block with a square opening](../.github/img/version-arc-v1.jpg) | ![The Arc with its vaults and statues](../.github/img/version-arc-v2.jpg) | ![The Arc with its blocks of stone](../.github/img/version-arc-v3.jpg) |
+
+- **[Place de l'Étoile](9-paris-etoile/place3d.json)** holds every version of its Arc, its trees and its cars. Look: `python3 tools/place3d.py versions examples/9-paris-etoile/place3d.json`.
+- **[Trees and cars to take](11-trees-and-cars/place3d.json)** is a collection. The Étoile, Trafalgar Square and Archtown take theirs from it.
+- **[Archtown](12-another-world/place3d.json)** is an invented town, **behind on purpose**: six things have a newer version at their author's. Copy it, then try `outdated` and `update`.
+
+The recipes are here too: [the Arc](9-paris-etoile/recipes/arc.py), [the trees](11-trees-and-cars/recipes/trees.py), [the cars](11-trees-and-cars/recipes/cars.py). They draw with [tools/shapes.py](../tools/shapes.py): boxes, vaults, trunks, wheels, and pictures made by numbers. Change one, run it, and `add` the next number. Or use Blender, or any other tool: the format does not care. [How it works](../docs/IMPROVE.md).
+
 ## All of them
 
 | | What it shows | Real? |
@@ -48,6 +60,8 @@ A square for people on foot: ground, streets, buildings, trees, lamps.
 | [8. Placement](8-placement/place3d.json) | Figures in the ocean, turned and placed in every way, and [where each must stand](8-placement/expected.json), to test a loader | **no** |
 | [9. A big roundabout](9-paris-etoile/place3d.json) | Roads, lanes, lights and limits, on the right. Place de l'Étoile, Paris | yes |
 | [10. A district](10-london-trafalgar/place3d.json) | The same on the left, in miles per hour. Trafalgar Square, London | yes |
+| [11. A collection](11-trees-and-cars/place3d.json) | Three trees and five cars to take, that stand nowhere, each with its versions | **no** |
+| [12. Another world](12-another-world/place3d.json) | A game world that took its arch, trees and cars elsewhere, and is not up to date | **no** |
 
 ## The inside: Chenonceau
 
@@ -65,13 +79,15 @@ The other levels: [cellars](5-interior/level-b1.svg), [first floor](5-interior/l
 - **Roads**: names, directions and most limits come from the map. The width of the lanes is the usual one, and the plans mark with `≈` what was worked out.
 - **Buildings**: many have a number of floors and no height, which is then worked out. Others have neither: they are drawn paler, at the usual height of their neighbours.
 - In Chenonceau, the heights of the floors are **estimated**, and there is no furniture.
-- The 3D is made of plain volumes, by `place3d.py build`. It shows the format, not the beauty of the places.
+- **The Arc de Triomphe**: its outside comes from the map, its two vaults from published sizes ([Wikipedia](https://fr.wikipedia.org/wiki/Arc_de_triomphe_de_l%27%C3%89toile)). Its statues, its reliefs and its stones are drawn to suggest them, not copied.
+- **The trees and the cars** are the same everywhere: the place says where a tree stands, not what this one looks like. The cars have no brand.
+- The other buildings are plain volumes, by `place3d.py build`. They show the format, not the beauty of the places.
 
 ## Licences
 
 | Example | Licence | Credit |
 |---|---|---|
-| 1, 7, 8 | CC0 1.0 | none needed |
+| 1, 7, 8, 11, 12 | CC0 1.0, except the arch of 12: ODbL 1.0 | none needed; for the arch, © OpenStreetMap contributors |
 | 2, 4, 5, 6, 9, 10 | [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/) | © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) |
 | 3 | the description: ODbL 1.0; the models: [MIT](https://github.com/orbitaloop/barcelona-3d) | © OpenStreetMap contributors; Simple AI Studio (Barcelona 3D) |
 

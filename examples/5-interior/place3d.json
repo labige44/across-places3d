@@ -2,7 +2,7 @@
   "type": "Feature",
   "geometry": {"type": "Point", "coordinates": [1.0704005, 47.3247188]},
   "properties": {
-    "place3d": "0.4",
+    "place3d": "0.5",
     "name": "Château de Chenonceau, inside",
     "names": {"fr": "Château de Chenonceau, intérieur"},
     "description": "Four levels of a castle built on a river. Rooms, doors and stairs are those drawn on OpenStreetMap by volunteers: an outline of each room, not a survey. Heights of the floors are estimated.",

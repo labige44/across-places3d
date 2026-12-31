@@ -12,8 +12,8 @@ Les tailles viennent des contours de la carte, sauf si le fichier dit qu'elles o
 | Rue Pierre Fourier | Rue de quartier | 48 m | ≈ 3 m à 8 m | 1-2 ? | 50 km/h * | mixte |
 | Rue Préfet Claude Érignac | Rue de quartier | 44 m | ≈ 6 m | 2 ? | 50 km/h * | double sens |
 | Rue Suzanne Regnault-Gousset | Rue de quartier | 38 m | ≈ 6 m | 2 ? | 50 km/h * | double sens |
-| Rue Lyautey | Rue de quartier | 31 m | 7,5 m | 1 | 50 km/h * | sens unique |
-| Rue Claude Érignac | Rue de quartier | 13,8 m | 4 m | 1 | 50 km/h * | double sens |
+| Rue Lyautey | Rue de quartier | 31 m | 7,5 m | 1 ? | 50 km/h * | sens unique |
+| Rue Claude Érignac | Rue de quartier | 13,8 m | 4 m | 1 ? | 50 km/h * | double sens |
 | Rue Maurice Barrès | Rue de quartier | 2,4 m | ≈ 6 m | 2 ? | 50 km/h * | double sens |
 
 Et 1 de plus : ajouter `--all`.
@@ -58,9 +58,9 @@ Et 50 de plus : ajouter `--all`.
 | Place Vaudémont | Zone piétonne | 54 × 34 m | 996 m² |
 | Rue Héré | Zone piétonne | 50 × 18,8 m | 944 m² |
 | Rue Stanislas | Zone piétonne | 64 × 15,1 m | 912 m² |
-| Rue Gambetta | Zone piétonne | 70 × 13,1 m | 759 m² |
+| Rue Gambetta | Zone piétonne | 70 × 13,1 m | 713 m² |
 | Rue Sainte-Catherine | Zone piétonne | 52 × 14,7 m | 707 m² |
-| Rue des Dominicains | Zone piétonne | 44 × 21 m | 666 m² |
+| Rue des Dominicains | Zone piétonne | 44 × 21 m | 644 m² |
 | Rue Gustave Simon | Zone piétonne | 12,9 × 12,1 m | 116 m² |
 |  | Parking | 11,9 × 5,3 m | 56 m² |
 

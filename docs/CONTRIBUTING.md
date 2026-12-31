@@ -49,6 +49,7 @@ Unity and Unreal are written but not tried. Load [example 8](../examples/8-place
 python3 tools/sync.py          # writes again the pages and the skills made from the schema, the words, the rules and the tool
 python3 tools/test.py          # examples, wrong files, conversions
 python3 tools/test_roads.py    # roads, countries, feet and metres, plans
+python3 tools/test_versions.py # better versions, going back, what is new at the author's
 node tools/test_traffic.mjs    # cars that drive, needs Node.js
 ```
 

@@ -4,7 +4,7 @@ description: Write or complete a place3d.json file (Across Places 3D) that descr
 license: MIT
 compatibility: Needs Python 3.9 or later. Internet only to start from OpenStreetMap.
 metadata:
-  version: "0.4"
+  version: "0.5"
 ---
 
 # Write a place3d.json
@@ -51,7 +51,7 @@ One JSON file, a GeoJSON `Feature`, named `place3d.json` at the root of the proj
   "type": "Feature",
   "geometry": { "type": "Point", "coordinates": [2.1744, 41.4036] },
   "properties": {
-    "place3d": "0.4",
+    "place3d": "0.5",
     "name": "My town in 3D",
     "level": "city",
     "url": "https://example.org"
@@ -109,4 +109,4 @@ The third number of `repeat` is the heading. Leave 0.9 m to walk between things,
 
 ## Share a model
 
-`.glb`, 1 unit = 1 metre, +Y up, +X east, +Z south, y = 0 on the ground, zero at the `anchor`. `license` is required. A file that cannot be exported again takes `adjust`. No model yet: `python3 scripts/place3d.py build place3d.json --building ID -o models/ID.glb` makes plain volumes.
+`.glb`, 1 unit = 1 metre, +Y up, +X east, +Z south, y = 0 on the ground, zero at the `anchor`. `license` is required. A file that cannot be exported again takes `adjust`. No model yet: `python3 scripts/place3d.py build place3d.json --building ID -o models/ID.glb` makes plain volumes. That is version 1: `add FILE ID --model FILE.glb --changed shape` brings the next ones, under the same id.

@@ -12,8 +12,8 @@ Sizes come from the outlines of the map unless the file says they were measured.
 | Rue Pierre Fourier | Local street | 157 ft (48 m) | ≈ 9.8 ft (3 m) to 26 ft (8 m) | 1-2 ? | 50 km/h * | mixed |
 | Rue Préfet Claude Érignac | Local street | 143 ft (44 m) | ≈ 20 ft (6 m) | 2 ? | 50 km/h * | both ways |
 | Rue Suzanne Regnault-Gousset | Local street | 123 ft (38 m) | ≈ 20 ft (6 m) | 2 ? | 50 km/h * | both ways |
-| Rue Lyautey | Local street | 101 ft (31 m) | 25 ft (7.5 m) | 1 | 50 km/h * | one way |
-| Rue Claude Érignac | Local street | 45 ft (13.8 m) | 13 ft (4 m) | 1 | 50 km/h * | both ways |
+| Rue Lyautey | Local street | 101 ft (31 m) | 25 ft (7.5 m) | 1 ? | 50 km/h * | one way |
+| Rue Claude Érignac | Local street | 45 ft (13.8 m) | 13 ft (4 m) | 1 ? | 50 km/h * | both ways |
 | Rue Maurice Barrès | Local street | 7.8 ft (2.4 m) | ≈ 20 ft (6 m) | 2 ? | 50 km/h * | both ways |
 
 And 1 more: add `--all`.
@@ -58,9 +58,9 @@ And 50 more: add `--all`.
 | Place Vaudémont | Pedestrian area | 176 × 111 ft (54 × 34 m) | 10,720 sq ft (996 m²) |
 | Rue Héré | Pedestrian area | 165 × 62 ft (50 × 18.8 m) | 10,162 sq ft (944 m²) |
 | Rue Stanislas | Pedestrian area | 211 × 49 ft (64 × 15.1 m) | 9,814 sq ft (912 m²) |
-| Rue Gambetta | Pedestrian area | 231 × 43 ft (70 × 13.1 m) | 8,173 sq ft (759 m²) |
+| Rue Gambetta | Pedestrian area | 231 × 43 ft (70 × 13.1 m) | 7,678 sq ft (713 m²) |
 | Rue Sainte-Catherine | Pedestrian area | 170 × 48 ft (52 × 14.7 m) | 7,607 sq ft (707 m²) |
-| Rue des Dominicains | Pedestrian area | 143 × 69 ft (44 × 21 m) | 7,173 sq ft (666 m²) |
+| Rue des Dominicains | Pedestrian area | 143 × 69 ft (44 × 21 m) | 6,929 sq ft (644 m²) |
 | Rue Gustave Simon | Pedestrian area | 42 × 40 ft (12.9 × 12.1 m) | 1,246 sq ft (116 m²) |
 |  | Car park | 39 × 17 ft (11.9 × 5.3 m) | 607 sq ft (56 m²) |
 

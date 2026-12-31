@@ -41,6 +41,7 @@ Unity et Unreal sont écrits mais pas essayés. Chargez [l'exemple 8](../../exam
 python3 tools/sync.py          # réécrit les pages et les skills tirés du schéma, des mots, des règles et de l'outil
 python3 tools/test.py          # exemples, fichiers faux, conversions
 python3 tools/test_roads.py    # routes, pays, pieds et mètres, plans
+python3 tools/test_versions.py # nouvelles versions, retour en arrière, nouveautés chez l'auteur
 node tools/test_traffic.mjs    # des voitures qui roulent, il faut Node.js
 ```
 

@@ -61,7 +61,9 @@ static func to_metres(lat: float, lon: float, from: Dictionary) -> Vector2:
 ## stands at the anchor of its building; an area, a way or the terrain at the origin of the place.
 func placements(file: Dictionary) -> Array[Dictionary]:
 	var place: Dictionary = file.properties
-	var origin: Dictionary = place.get("origin", _middle(file.get("geometry", {})))
+	if not place.has("origin") and file.get("geometry") == null:
+		return [] # a collection: things to take, that stand nowhere
+	var origin: Dictionary = place.origin if place.has("origin") else _middle(file.geometry)
 	var from := origin if centre.is_empty() else centre
 	var zero := to_metres(origin.lat, origin.lon, from)
 	var out: Array[Dictionary] = []

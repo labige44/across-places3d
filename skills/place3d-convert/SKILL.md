@@ -1,10 +1,10 @@
 ---
 name: place3d-convert
-description: Convert to and from place3d.json (Across Places 3D). Use it to turn OpenStreetMap data into a described 3D place, describe a city from a GeoJSON of outlines and heights, put all the shared models of a place in one .glb for Blender, Godot, Unity, Unreal or three.js, make a .glb of plain volumes or an open floor plan in 3D from outlines and heights, turn its roads into lanes for a game, draw a plan as SVG in metres or feet, export buildings and rooms as GeoJSON for a map, or bring an older file to 0.4.
+description: Convert to and from place3d.json (Across Places 3D). Use it to turn OpenStreetMap data into a described 3D place, describe a city from a GeoJSON of outlines and heights, put all the shared models of a place in one .glb for Blender, Godot, Unity, Unreal or three.js, make a .glb of plain volumes or an open floor plan in 3D from outlines and heights, turn its roads into lanes for a game, draw a plan as SVG in metres or feet, export buildings and rooms as GeoJSON for a map, or bring an older file to 0.5.
 license: MIT
 compatibility: Needs Python 3.9 or later. Internet only to download from OpenStreetMap.
 metadata:
-  version: "0.4"
+  version: "0.5"
 ---
 
 # Convert a place3d.json
@@ -27,7 +27,7 @@ metadata:
 | One level | `.glb` | `… build FILE --level ID --cut 1.4 -o level.glb` |
 | place3d.json | plan with sizes, SVG | `… draw FILE -o plan.svg`, with `--level ID` for one level, `--lang fr` for metres in French |
 | place3d.json | GeoJSON for a map | `… to-geojson FILE --rooms -o map.geojson` |
-| 0.1, 0.2, 0.3 | 0.4 | `… upgrade FILE -o FILE` |
+| 0.1, 0.2, 0.3, 0.4 | 0.5 | `… upgrade FILE -o FILE` |
 
 ## After a conversion
 

@@ -1,0 +1,758 @@
+{
+  "type": "Feature",
+  "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+      [
+        [-30.0214053, 40.0010807], [-30.0185947, 40.0010807], [-30.0185947, 39.9989193],
+        [-30.0214053, 39.9989193], [-30.0214053, 40.0010807]
+      ]
+    ]
+  },
+  "properties": {
+    "place3d": "0.5",
+    "name": "Archtown, a game world",
+    "names": {"fr": "Archtown, un monde de jeu"},
+    "description": "An invented town that took its arch from Place de l'Étoile, and its trees and cars from the collection. It is behind, on purpose: ask with `outdated`, then take with `update`.",
+    "level": "district",
+    "kind": "town",
+    "repository": "https://github.com/labige44/across-places3d",
+    "license": {"code": "CC0-1.0", "models": "CC0-1.0", "data": "CC0-1.0"},
+    "updated": "2026-12-31",
+    "origin": {"lat": 40.0, "lon": -30.02},
+    "traffic": {
+      "side": "right",
+      "builtUp": true,
+      "vehicles": ["car_white", "car_dark", "car_red", "car_white", "car_blue", "taxi"]
+    },
+    "areas": [
+      {
+        "id": "arch_square",
+        "name": "Arch square",
+        "kind": "square",
+        "geometry": {
+          "type": "Polygon",
+          "coordinates": [
+            [
+              [-30.02, 39.9996668], [-30.0200566, 39.9996696], [-30.0201121, 39.9996781],
+              [-30.0201658, 39.9996921], [-30.0202166, 39.9997114], [-30.0202638, 39.9997356],
+              [-30.0203064, 39.9997644], [-30.0203437, 39.9997971], [-30.0203752, 39.9998334],
+              [-30.0204003, 39.9998725], [-30.0204185, 39.9999138], [-30.0204296, 39.9999565],
+              [-30.0204333, 40.0], [-30.0204296, 40.0000435], [-30.0204185, 40.0000862],
+              [-30.0204003, 40.0001275], [-30.0203752, 40.0001666], [-30.0203437, 40.0002029],
+              [-30.0203064, 40.0002356], [-30.0202638, 40.0002644], [-30.0202166, 40.0002886],
+              [-30.0201658, 40.0003079], [-30.0201121, 40.0003219], [-30.0200566, 40.0003304],
+              [-30.02, 40.0003332], [-30.0199434, 40.0003304], [-30.0198879, 40.0003219],
+              [-30.0198342, 40.0003079], [-30.0197834, 40.0002886], [-30.0197362, 40.0002644],
+              [-30.0196936, 40.0002356], [-30.0196563, 40.0002029], [-30.0196248, 40.0001666],
+              [-30.0195997, 40.0001275], [-30.0195815, 40.0000862], [-30.0195704, 40.0000435],
+              [-30.0195667, 40.0], [-30.0195704, 39.9999565], [-30.0195815, 39.9999138],
+              [-30.0195997, 39.9998725], [-30.0196248, 39.9998334], [-30.0196563, 39.9997971],
+              [-30.0196936, 39.9997644], [-30.0197362, 39.9997356], [-30.0197834, 39.9997114],
+              [-30.0198342, 39.9996921], [-30.0198879, 39.9996781], [-30.0199434, 39.9996696],
+              [-30.02, 39.9996668]
+            ]
+          ]
+        }
+      },
+      {
+        "id": "town_ground",
+        "kind": "grass",
+        "geometry": {
+          "type": "Polygon",
+          "coordinates": [
+            [
+              [-30.0214053, 40.0010807], [-30.0185947, 40.0010807], [-30.0185947, 39.9989193],
+              [-30.0214053, 39.9989193], [-30.0214053, 40.0010807]
+            ]
+          ]
+        }
+      }
+    ],
+    "ways": [
+      {
+        "id": "ring_road",
+        "name": "Ring road",
+        "kind": "roundabout",
+        "class": "main",
+        "ring": "roundabout",
+        "geometry": {
+          "type": "LineString",
+          "coordinates": [
+            [-30.02, 40.0003963], [-30.0201334, 40.0003828], [-30.0202576, 40.0003432],
+            [-30.0203643, 40.0002802], [-30.0204462, 40.0001981], [-30.0204977, 40.0001026],
+            [-30.0205153, 40.0], [-30.0204977, 39.9998974], [-30.0204462, 39.9998019],
+            [-30.0203643, 39.9997198], [-30.0202576, 39.9996568], [-30.0201334, 39.9996172],
+            [-30.02, 39.9996037], [-30.0198666, 39.9996172], [-30.0197424, 39.9996568],
+            [-30.0196357, 39.9997198], [-30.0195538, 39.9998019], [-30.0195023, 39.9998974],
+            [-30.0194847, 40.0], [-30.0195023, 40.0001026], [-30.0195538, 40.0001981],
+            [-30.0196357, 40.0002802], [-30.0197424, 40.0003432], [-30.0198666, 40.0003828],
+            [-30.02, 40.0003963]
+          ]
+        },
+        "width": 11,
+        "lanes": 3,
+        "oneway": true,
+        "maxspeed": 30
+      },
+      {
+        "id": "north_avenue",
+        "name": "North avenue",
+        "kind": "avenue",
+        "class": "secondary",
+        "geometry": {"type": "LineString", "coordinates": [[-30.02, 40.0003963], [-30.02, 40.0010807]]},
+        "width": 13,
+        "lanes": 4,
+        "lanesForward": 2,
+        "lanesBackward": 2,
+        "maxspeed": 50,
+        "controls": [
+          {"kind": "give_way", "anchor": {"lat": 40.0004863, "lon": -30.02}, "direction": "backward"},
+          {"kind": "crossing", "anchor": {"lat": 40.0005404, "lon": -30.02}, "marked": true}
+        ]
+      },
+      {
+        "id": "east_avenue",
+        "name": "East avenue",
+        "kind": "avenue",
+        "class": "secondary",
+        "geometry": {"type": "LineString", "coordinates": [[-30.0194847, 40.0], [-30.0185947, 40.0]]},
+        "width": 13,
+        "lanes": 4,
+        "lanesForward": 2,
+        "lanesBackward": 2,
+        "maxspeed": 50,
+        "controls": [
+          {"kind": "give_way", "anchor": {"lat": 40.0, "lon": -30.0193676}, "direction": "backward"},
+          {"kind": "crossing", "anchor": {"lat": 40.0, "lon": -30.0192974}, "marked": true}
+        ]
+      },
+      {
+        "id": "south_avenue",
+        "name": "South avenue",
+        "kind": "avenue",
+        "class": "secondary",
+        "geometry": {"type": "LineString", "coordinates": [[-30.02, 39.9996037], [-30.02, 39.9989193]]},
+        "width": 13,
+        "lanes": 4,
+        "lanesForward": 2,
+        "lanesBackward": 2,
+        "maxspeed": 50,
+        "controls": [
+          {"kind": "give_way", "anchor": {"lat": 39.9995137, "lon": -30.02}, "direction": "backward"},
+          {"kind": "crossing", "anchor": {"lat": 39.9994596, "lon": -30.02}, "marked": true}
+        ]
+      },
+      {
+        "id": "west_avenue",
+        "name": "West avenue",
+        "kind": "avenue",
+        "class": "secondary",
+        "geometry": {"type": "LineString", "coordinates": [[-30.0205153, 40.0], [-30.0214053, 40.0]]},
+        "width": 13,
+        "lanes": 4,
+        "lanesForward": 2,
+        "lanesBackward": 2,
+        "maxspeed": 50,
+        "controls": [
+          {"kind": "give_way", "anchor": {"lat": 40.0, "lon": -30.0206324}, "direction": "backward"},
+          {"kind": "crossing", "anchor": {"lat": 40.0, "lon": -30.0207026}, "marked": true}
+        ]
+      }
+    ],
+    "buildings": [
+      {
+        "id": "the_arch",
+        "name": "The arch",
+        "kind": "triumphal_arch",
+        "anchor": {"lat": 40.0, "lon": -30.02},
+        "heading": 0,
+        "geometry": {
+          "type": "Polygon",
+          "coordinates": [
+            [
+              [-30.0202951, 40.000127], [-30.0197049, 40.000127], [-30.0197049, 39.999873],
+              [-30.0202951, 39.999873], [-30.0202951, 40.000127]
+            ]
+          ]
+        },
+        "height": 50,
+        "basis": "estimated",
+        "detail": "facades",
+        "style": "lowpoly",
+        "contract": {"size": [50.4, 50, 28.2], "margin": 0.5, "open": [[-5.5, 0.1, -14, 5.5, 20, 14]]},
+        "versions": [
+          {
+            "date": "2026-12-31",
+            "by": "Claude Opus 5.6",
+            "note": "The two real vaults, the cornice, the shields and the statues. Same size, same colour",
+            "changed": "first",
+            "model": {
+              "url": "models/the_arch-v1.glb",
+              "version": 1,
+              "from": {
+                "thing": "https://raw.githubusercontent.com/labige44/across-places3d/master/examples/9-paris-etoile/place3d.json#arc_de_triomphe",
+                "version": 2
+              },
+              "license": "ODbL-1.0",
+              "credits": [{"name": "Across Places 3D"}, {"name": "OpenStreetMap contributors"}],
+              "size": [50.4, 50.0, 28.2],
+              "triangles": 19038,
+              "bytes": 1188512,
+              "sha256": "e7d617bec3f88e90e0f8cafa0af1a21025b82fd0b0f73bd98062edfe045b0898"
+            }
+          }
+        ],
+        "model": {
+          "url": "models/the_arch-v1.glb",
+          "version": 1,
+          "from": {
+            "thing": "https://raw.githubusercontent.com/labige44/across-places3d/master/examples/9-paris-etoile/place3d.json#arc_de_triomphe",
+            "version": 2
+          },
+          "license": "ODbL-1.0",
+          "credits": [{"name": "Across Places 3D"}, {"name": "OpenStreetMap contributors"}],
+          "size": [50.4, 50.0, 28.2],
+          "triangles": 19038,
+          "bytes": 1188512,
+          "sha256": "e7d617bec3f88e90e0f8cafa0af1a21025b82fd0b0f73bd98062edfe045b0898"
+        }
+      },
+      {
+        "id": "house_1",
+        "kind": "apartments",
+        "anchor": {"lat": 40.0007925, "lon": -30.0205153},
+        "geometry": {
+          "type": "Polygon",
+          "coordinates": [
+            [
+              [-30.0206909, 40.0009727], [-30.0203396, 40.0009727], [-30.0203396, 40.0006124],
+              [-30.0206909, 40.0006124], [-30.0206909, 40.0009727]
+            ]
+          ]
+        },
+        "height": 17,
+        "basis": "estimated",
+        "facade": {"color": "#e6d5bd"},
+        "roof": {"shape": "hipped", "color": "#8a5a48"}
+      },
+      {
+        "id": "house_2",
+        "kind": "apartments",
+        "anchor": {"lat": 40.0003963, "lon": -30.0210305},
+        "geometry": {
+          "type": "Polygon",
+          "coordinates": [
+            [
+              [-30.0212647, 40.0005314], [-30.0207963, 40.0005314], [-30.0207963, 40.0002612],
+              [-30.0212647, 40.0002612], [-30.0212647, 40.0005314]
+            ]
+          ]
+        },
+        "height": 14,
+        "basis": "estimated",
+        "facade": {"color": "#dfe3e4"},
+        "roof": {"shape": "hipped", "color": "#5f6f7d"}
+      },
+      {
+        "id": "house_3",
+        "kind": "apartments",
+        "anchor": {"lat": 40.0007925, "lon": -30.0210305},
+        "geometry": {
+          "type": "Polygon",
+          "coordinates": [
+            [
+              [-30.0212296, 40.0009457], [-30.0208314, 40.0009457], [-30.0208314, 40.0006394],
+              [-30.0212296, 40.0006394], [-30.0212296, 40.0009457]
+            ]
+          ]
+        },
+        "height": 11,
+        "basis": "estimated",
+        "facade": {"color": "#e9c9a8"},
+        "roof": {"shape": "hipped", "color": "#7c4a3c"}
+      },
+      {
+        "id": "house_4",
+        "kind": "apartments",
+        "anchor": {"lat": 39.9992075, "lon": -30.0205153},
+        "geometry": {
+          "type": "Polygon",
+          "coordinates": [
+            [
+              [-30.0206909, 39.9993876], [-30.0203396, 39.9993876], [-30.0203396, 39.9990273],
+              [-30.0206909, 39.9990273], [-30.0206909, 39.9993876]
+            ]
+          ]
+        },
+        "height": 17,
+        "basis": "estimated",
+        "facade": {"color": "#e6d5bd"},
+        "roof": {"shape": "hipped", "color": "#8a5a48"}
+      },
+      {
+        "id": "house_5",
+        "kind": "apartments",
+        "anchor": {"lat": 39.9996037, "lon": -30.0210305},
+        "geometry": {
+          "type": "Polygon",
+          "coordinates": [
+            [
+              [-30.0212647, 39.9997388], [-30.0207963, 39.9997388], [-30.0207963, 39.9994686],
+              [-30.0212647, 39.9994686], [-30.0212647, 39.9997388]
+            ]
+          ]
+        },
+        "height": 14,
+        "basis": "estimated",
+        "facade": {"color": "#dfe3e4"},
+        "roof": {"shape": "hipped", "color": "#5f6f7d"}
+      },
+      {
+        "id": "house_6",
+        "kind": "apartments",
+        "anchor": {"lat": 39.9992075, "lon": -30.0210305},
+        "geometry": {
+          "type": "Polygon",
+          "coordinates": [
+            [
+              [-30.0212296, 39.9993606], [-30.0208314, 39.9993606], [-30.0208314, 39.9990543],
+              [-30.0212296, 39.9990543], [-30.0212296, 39.9993606]
+            ]
+          ]
+        },
+        "height": 11,
+        "basis": "estimated",
+        "facade": {"color": "#e9c9a8"},
+        "roof": {"shape": "hipped", "color": "#7c4a3c"}
+      },
+      {
+        "id": "house_7",
+        "kind": "apartments",
+        "anchor": {"lat": 40.0007925, "lon": -30.0194847},
+        "geometry": {
+          "type": "Polygon",
+          "coordinates": [
+            [
+              [-30.0196604, 40.0009727], [-30.0193091, 40.0009727], [-30.0193091, 40.0006124],
+              [-30.0196604, 40.0006124], [-30.0196604, 40.0009727]
+            ]
+          ]
+        },
+        "height": 17,
+        "basis": "estimated",
+        "facade": {"color": "#e6d5bd"},
+        "roof": {"shape": "hipped", "color": "#8a5a48"}
+      },
+      {
+        "id": "house_8",
+        "kind": "apartments",
+        "anchor": {"lat": 40.0003963, "lon": -30.0189695},
+        "geometry": {
+          "type": "Polygon",
+          "coordinates": [
+            [
+              [-30.0192037, 40.0005314], [-30.0187353, 40.0005314], [-30.0187353, 40.0002612],
+              [-30.0192037, 40.0002612], [-30.0192037, 40.0005314]
+            ]
+          ]
+        },
+        "height": 14,
+        "basis": "estimated",
+        "facade": {"color": "#dfe3e4"},
+        "roof": {"shape": "hipped", "color": "#5f6f7d"}
+      },
+      {
+        "id": "house_9",
+        "kind": "apartments",
+        "anchor": {"lat": 40.0007925, "lon": -30.0189695},
+        "geometry": {
+          "type": "Polygon",
+          "coordinates": [
+            [
+              [-30.0191686, 40.0009457], [-30.0187704, 40.0009457], [-30.0187704, 40.0006394],
+              [-30.0191686, 40.0006394], [-30.0191686, 40.0009457]
+            ]
+          ]
+        },
+        "height": 11,
+        "basis": "estimated",
+        "facade": {"color": "#e9c9a8"},
+        "roof": {"shape": "hipped", "color": "#7c4a3c"}
+      },
+      {
+        "id": "house_10",
+        "kind": "apartments",
+        "anchor": {"lat": 39.9992075, "lon": -30.0194847},
+        "geometry": {
+          "type": "Polygon",
+          "coordinates": [
+            [
+              [-30.0196604, 39.9993876], [-30.0193091, 39.9993876], [-30.0193091, 39.9990273],
+              [-30.0196604, 39.9990273], [-30.0196604, 39.9993876]
+            ]
+          ]
+        },
+        "height": 17,
+        "basis": "estimated",
+        "facade": {"color": "#e6d5bd"},
+        "roof": {"shape": "hipped", "color": "#8a5a48"}
+      },
+      {
+        "id": "house_11",
+        "kind": "apartments",
+        "anchor": {"lat": 39.9996037, "lon": -30.0189695},
+        "geometry": {
+          "type": "Polygon",
+          "coordinates": [
+            [
+              [-30.0192037, 39.9997388], [-30.0187353, 39.9997388], [-30.0187353, 39.9994686],
+              [-30.0192037, 39.9994686], [-30.0192037, 39.9997388]
+            ]
+          ]
+        },
+        "height": 14,
+        "basis": "estimated",
+        "facade": {"color": "#dfe3e4"},
+        "roof": {"shape": "hipped", "color": "#5f6f7d"}
+      },
+      {
+        "id": "house_12",
+        "kind": "apartments",
+        "anchor": {"lat": 39.9992075, "lon": -30.0189695},
+        "geometry": {
+          "type": "Polygon",
+          "coordinates": [
+            [
+              [-30.0191686, 39.9993606], [-30.0187704, 39.9993606], [-30.0187704, 39.9990543],
+              [-30.0191686, 39.9990543], [-30.0191686, 39.9993606]
+            ]
+          ]
+        },
+        "height": 11,
+        "basis": "estimated",
+        "facade": {"color": "#e9c9a8"},
+        "roof": {"shape": "hipped", "color": "#7c4a3c"}
+      }
+    ],
+    "objects": [
+      {
+        "id": "avenue_trees",
+        "object": "tree",
+        "repeat": [
+          [-30.0198712, 40.0005944, 320], [-30.0201288, 40.0005944, 40], [-30.0198712, 40.0006845, 97],
+          [-30.0201288, 40.0006845, 177], [-30.0198712, 40.0007745, 234], [-30.0201288, 40.0007745, 314],
+          [-30.0198712, 40.0008646, 11], [-30.0201288, 40.0008646, 91], [-30.0198712, 40.0009547, 148],
+          [-30.0201288, 40.0009547, 228], [-30.0198712, 40.0010447, 285], [-30.0201288, 40.0010447, 5],
+          [-30.0201288, 39.9994056, 320], [-30.0198712, 39.9994056, 40], [-30.0201288, 39.9993155, 97],
+          [-30.0198712, 39.9993155, 177], [-30.0201288, 39.9992255, 234], [-30.0198712, 39.9992255, 314],
+          [-30.0201288, 39.9991354, 11], [-30.0198712, 39.9991354, 91], [-30.0201288, 39.9990453, 148],
+          [-30.0198712, 39.9990453, 228], [-30.0201288, 39.9989553, 285], [-30.0198712, 39.9989553, 5]
+        ],
+        "contract": {"maxTriangles": 2500, "maxBytes": 150000},
+        "versions": [
+          {
+            "date": "2026-12-31",
+            "by": "Claude Opus 5.6",
+            "note": "A ball on a stick",
+            "changed": "first",
+            "model": {
+              "url": "models/avenue_trees-v1.glb",
+              "version": 1,
+              "from": {
+                "thing": "https://raw.githubusercontent.com/labige44/across-places3d/master/examples/11-trees-and-cars/place3d.json#plane_tree",
+                "version": 1
+              },
+              "license": "CC0-1.0",
+              "credits": [{"name": "Across Places 3D"}],
+              "size": [7.0, 10.0, 7.0],
+              "triangles": 112,
+              "bytes": 7096,
+              "sha256": "e6d0b06667f2411b22433b12c0ae06d5d4a4b6bd4e99908ae9d0a14cac82782a"
+            }
+          }
+        ],
+        "model": {
+          "url": "models/avenue_trees-v1.glb",
+          "version": 1,
+          "from": {
+            "thing": "https://raw.githubusercontent.com/labige44/across-places3d/master/examples/11-trees-and-cars/place3d.json#plane_tree",
+            "version": 1
+          },
+          "license": "CC0-1.0",
+          "credits": [{"name": "Across Places 3D"}],
+          "size": [7.0, 10.0, 7.0],
+          "triangles": 112,
+          "bytes": 7096,
+          "sha256": "e6d0b06667f2411b22433b12c0ae06d5d4a4b6bd4e99908ae9d0a14cac82782a"
+        }
+      },
+      {
+        "id": "lime_trees",
+        "object": "tree",
+        "species": "lime",
+        "repeat": [
+          [-30.0192271, 40.0000991, 320], [-30.0192271, 39.9999009, 40], [-30.01911, 40.0000991, 97],
+          [-30.01911, 39.9999009, 177], [-30.0189929, 40.0000991, 234], [-30.0189929, 39.9999009, 314],
+          [-30.0188758, 40.0000991, 11], [-30.0188758, 39.9999009, 91], [-30.0187587, 40.0000991, 148],
+          [-30.0187587, 39.9999009, 228], [-30.0186416, 40.0000991, 285], [-30.0186416, 39.9999009, 5],
+          [-30.0207729, 39.9999009, 320], [-30.0207729, 40.0000991, 40], [-30.02089, 39.9999009, 97],
+          [-30.02089, 40.0000991, 177], [-30.0210071, 39.9999009, 234], [-30.0210071, 40.0000991, 314],
+          [-30.0211242, 39.9999009, 11], [-30.0211242, 40.0000991, 91], [-30.0212413, 39.9999009, 148],
+          [-30.0212413, 40.0000991, 228], [-30.0213584, 39.9999009, 285], [-30.0213584, 40.0000991, 5]
+        ],
+        "versions": [
+          {
+            "date": "2026-12-31",
+            "by": "Claude Opus 5.6",
+            "note": "A trunk, branches, and leaves in clumps",
+            "changed": "first",
+            "model": {
+              "url": "models/lime_trees-v1.glb",
+              "version": 1,
+              "from": {
+                "thing": "https://raw.githubusercontent.com/labige44/across-places3d/master/examples/11-trees-and-cars/place3d.json#lime_tree",
+                "version": 1
+              },
+              "license": "CC0-1.0",
+              "credits": [{"name": "Across Places 3D"}],
+              "size": [5.2, 11.0, 5.2],
+              "triangles": 1794,
+              "bytes": 126984,
+              "sha256": "f75c61a5d5480da670f93e6a81a876c03256fc85c00ee2417bc8c7b97f140cf3"
+            }
+          }
+        ],
+        "model": {
+          "url": "models/lime_trees-v1.glb",
+          "version": 1,
+          "from": {
+            "thing": "https://raw.githubusercontent.com/labige44/across-places3d/master/examples/11-trees-and-cars/place3d.json#lime_tree",
+            "version": 1
+          },
+          "license": "CC0-1.0",
+          "credits": [{"name": "Across Places 3D"}],
+          "size": [5.2, 11.0, 5.2],
+          "triangles": 1794,
+          "bytes": 126984,
+          "sha256": "f75c61a5d5480da670f93e6a81a876c03256fc85c00ee2417bc8c7b97f140cf3"
+        }
+      },
+      {
+        "id": "car_white",
+        "object": "car",
+        "contract": {
+          "nodes": ["wheel_front_left", "wheel_front_right", "wheel_back_left", "wheel_back_right", "headlights"]
+        },
+        "versions": [
+          {
+            "date": "2026-12-31",
+            "by": "Claude Opus 5.6",
+            "note": "Two boxes and four wheels",
+            "changed": "first",
+            "model": {
+              "url": "models/car_white-v1.glb",
+              "version": 1,
+              "from": {
+                "thing": "https://raw.githubusercontent.com/labige44/across-places3d/master/examples/11-trees-and-cars/place3d.json#car_white",
+                "version": 1
+              },
+              "license": "CC0-1.0",
+              "credits": [{"name": "Across Places 3D"}],
+              "size": [1.8, 1.5, 4.3],
+              "triangles": 120,
+              "bytes": 12512,
+              "sha256": "f187ede11b1f5922c25b20b2b11832718a5b9586c7538d7ca5b4aae7a3a0c407"
+            }
+          }
+        ],
+        "model": {
+          "url": "models/car_white-v1.glb",
+          "version": 1,
+          "from": {
+            "thing": "https://raw.githubusercontent.com/labige44/across-places3d/master/examples/11-trees-and-cars/place3d.json#car_white",
+            "version": 1
+          },
+          "license": "CC0-1.0",
+          "credits": [{"name": "Across Places 3D"}],
+          "size": [1.8, 1.5, 4.3],
+          "triangles": 120,
+          "bytes": 12512,
+          "sha256": "f187ede11b1f5922c25b20b2b11832718a5b9586c7538d7ca5b4aae7a3a0c407"
+        }
+      },
+      {
+        "id": "car_dark",
+        "object": "car",
+        "contract": {
+          "nodes": ["wheel_front_left", "wheel_front_right", "wheel_back_left", "wheel_back_right", "headlights"]
+        },
+        "versions": [
+          {
+            "date": "2026-12-31",
+            "by": "Claude Opus 5.6",
+            "note": "Two boxes and four wheels",
+            "changed": "first",
+            "model": {
+              "url": "models/car_dark-v1.glb",
+              "version": 1,
+              "from": {
+                "thing": "https://raw.githubusercontent.com/labige44/across-places3d/master/examples/11-trees-and-cars/place3d.json#car_dark",
+                "version": 1
+              },
+              "license": "CC0-1.0",
+              "credits": [{"name": "Across Places 3D"}],
+              "size": [1.8, 1.5, 4.3],
+              "triangles": 120,
+              "bytes": 12508,
+              "sha256": "573b6f05a08225ffbfa413de90e3418d73b2d48119b09d8580750b2aeaefd940"
+            }
+          }
+        ],
+        "model": {
+          "url": "models/car_dark-v1.glb",
+          "version": 1,
+          "from": {
+            "thing": "https://raw.githubusercontent.com/labige44/across-places3d/master/examples/11-trees-and-cars/place3d.json#car_dark",
+            "version": 1
+          },
+          "license": "CC0-1.0",
+          "credits": [{"name": "Across Places 3D"}],
+          "size": [1.8, 1.5, 4.3],
+          "triangles": 120,
+          "bytes": 12508,
+          "sha256": "573b6f05a08225ffbfa413de90e3418d73b2d48119b09d8580750b2aeaefd940"
+        }
+      },
+      {
+        "id": "car_red",
+        "object": "car",
+        "contract": {
+          "nodes": ["wheel_front_left", "wheel_front_right", "wheel_back_left", "wheel_back_right", "headlights"]
+        },
+        "versions": [
+          {
+            "date": "2026-12-31",
+            "by": "Claude Opus 5.6",
+            "note": "Two boxes and four wheels",
+            "changed": "first",
+            "model": {
+              "url": "models/car_red-v1.glb",
+              "version": 1,
+              "from": {
+                "thing": "https://raw.githubusercontent.com/labige44/across-places3d/master/examples/11-trees-and-cars/place3d.json#car_red",
+                "version": 1
+              },
+              "license": "CC0-1.0",
+              "credits": [{"name": "Across Places 3D"}],
+              "size": [1.8, 1.5, 4.3],
+              "triangles": 120,
+              "bytes": 12508,
+              "sha256": "640867bf00a8395420949ebc90714f1826a2848eedb21186795f59d2615603d0"
+            }
+          }
+        ],
+        "model": {
+          "url": "models/car_red-v1.glb",
+          "version": 1,
+          "from": {
+            "thing": "https://raw.githubusercontent.com/labige44/across-places3d/master/examples/11-trees-and-cars/place3d.json#car_red",
+            "version": 1
+          },
+          "license": "CC0-1.0",
+          "credits": [{"name": "Across Places 3D"}],
+          "size": [1.8, 1.5, 4.3],
+          "triangles": 120,
+          "bytes": 12508,
+          "sha256": "640867bf00a8395420949ebc90714f1826a2848eedb21186795f59d2615603d0"
+        }
+      },
+      {
+        "id": "car_blue",
+        "object": "car",
+        "contract": {
+          "nodes": ["wheel_front_left", "wheel_front_right", "wheel_back_left", "wheel_back_right", "headlights"]
+        },
+        "versions": [
+          {
+            "date": "2026-12-31",
+            "by": "Claude Opus 5.6",
+            "note": "Two boxes and four wheels",
+            "changed": "first",
+            "model": {
+              "url": "models/car_blue-v1.glb",
+              "version": 1,
+              "from": {
+                "thing": "https://raw.githubusercontent.com/labige44/across-places3d/master/examples/11-trees-and-cars/place3d.json#car_blue",
+                "version": 1
+              },
+              "license": "CC0-1.0",
+              "credits": [{"name": "Across Places 3D"}],
+              "size": [1.8, 1.5, 4.3],
+              "triangles": 120,
+              "bytes": 12508,
+              "sha256": "43ce7006220485b2eb364b685b7a646f79728773011c792688a0f7f50f83d5ad"
+            }
+          }
+        ],
+        "model": {
+          "url": "models/car_blue-v1.glb",
+          "version": 1,
+          "from": {
+            "thing": "https://raw.githubusercontent.com/labige44/across-places3d/master/examples/11-trees-and-cars/place3d.json#car_blue",
+            "version": 1
+          },
+          "license": "CC0-1.0",
+          "credits": [{"name": "Across Places 3D"}],
+          "size": [1.8, 1.5, 4.3],
+          "triangles": 120,
+          "bytes": 12508,
+          "sha256": "43ce7006220485b2eb364b685b7a646f79728773011c792688a0f7f50f83d5ad"
+        }
+      },
+      {
+        "id": "taxi",
+        "object": "car",
+        "contract": {
+          "nodes": ["wheel_front_left", "wheel_front_right", "wheel_back_left", "wheel_back_right", "headlights"]
+        },
+        "versions": [
+          {
+            "date": "2026-12-31",
+            "by": "Claude Opus 5.6",
+            "note": "A real outline, windows, lights, round wheels that a game can turn. Same size",
+            "changed": "first",
+            "model": {
+              "url": "models/taxi-v1.glb",
+              "version": 1,
+              "from": {
+                "thing": "https://raw.githubusercontent.com/labige44/across-places3d/master/examples/11-trees-and-cars/place3d.json#taxi",
+                "version": 2
+              },
+              "license": "CC0-1.0",
+              "credits": [{"name": "Across Places 3D"}],
+              "size": [1.82, 1.63, 4.28],
+              "triangles": 2454,
+              "bytes": 123568,
+              "sha256": "c7cb19110c8fea40c1af0f4db2395380134f71c45dee7d9a5b5bb31f185ce318"
+            }
+          }
+        ],
+        "model": {
+          "url": "models/taxi-v1.glb",
+          "version": 1,
+          "from": {
+            "thing": "https://raw.githubusercontent.com/labige44/across-places3d/master/examples/11-trees-and-cars/place3d.json#taxi",
+            "version": 2
+          },
+          "license": "CC0-1.0",
+          "credits": [{"name": "Across Places 3D"}],
+          "size": [1.82, 1.63, 4.28],
+          "triangles": 2454,
+          "bytes": 123568,
+          "sha256": "c7cb19110c8fea40c1af0f4db2395380134f71c45dee7d9a5b5bb31f185ce318"
+        }
+      }
+    ]
+  }
+}

@@ -1,5 +1,5 @@
 {
-  "place3d": "0.4",
+  "place3d": "0.5",
   "name": "Example hamlet",
   "origin": {"lat": 40.0, "lon": -30.0},
   "axes": "metres from the origin: [east, south]. Speeds in km/h.",
@@ -89,6 +89,7 @@
       "speedFrom": "default",
       "oneway": true,
       "ring": "roundabout",
+      "laneMarkings": false,
       "line": [[4.0, 37.0], [0.5, 37.94], [-2.06, 40.51], [-3.0, 44.0], [-2.06, 47.5], [0.5, 50.07], [4.0, 51.0], [7.5, 50.07], [10.06, 47.5], [11.0, 44.0]]
     },
     {
@@ -107,6 +108,7 @@
       "speedFrom": "default",
       "oneway": true,
       "ring": "roundabout",
+      "laneMarkings": false,
       "line": [[11.0, 44.0], [10.06, 40.51], [7.5, 37.94], [4.0, 37.0]]
     },
     {

@@ -11,6 +11,7 @@ jobs:
       - run: pip install --break-system-packages jsonschema
       - run: python3 tools/test.py
       - run: python3 tools/test_roads.py
+      - run: python3 tools/test_versions.py
       - run: node tools/test_traffic.mjs
       - run: pipx run check-jsonschema --schemafile schema/place3d.schema.json examples/*/place3d.json
       - run: pipx run check-jsonschema --schemafile schema/list.schema.json list/places.geojson

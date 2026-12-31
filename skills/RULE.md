@@ -16,6 +16,7 @@ Before you model a real building:
    +Z south, origin on the ground at its centre) and add it to
    "buildings".
 4. If you change someone's building: publish yours with "derivedFrom".
+   Taken without a change: write "from" in its model, with its version.
 
 When you describe a place in place3d.json:
 5. The outdoors first: country, roads, ground, buildings, trees and
@@ -28,12 +29,20 @@ When you describe a place in place3d.json:
    miles to British and American ones.
 9. Check with tools/place3d.py validate, then draw the plan and look at it.
 
+When you make a model better:
+10. Same id, new file, next number. Never write over a shared file: keep
+    the old version, so that one can go back.
+11. One layer at a time: shape, then materials, then light. Same size,
+    same zero, same ways through. Compare two pictures from the same spot.
+12. tools/place3d.py outdated asks the authors whether there is a newer
+    version. Show the list, and take only what the user accepts.
+
 When cars drive in it:
-10. The country gives the side of the road, the unit of the signs and the
+13. The country gives the side of the road, the unit of the signs and the
     usual limits: https://raw.githubusercontent.com/labige44/across-places3d/master/rules/roads.json
     Roundabouts turn anticlockwise where one drives on the right,
     clockwise on the left.
-11. tools/place3d.py roads gives the lanes, the stops and the turns in
+14. tools/place3d.py roads gives the lanes, the stops and the turns in
     metres. Lights first, then signs, then the roundabout, then the rule
     of the country. Never enter a junction that you cannot leave.
 ```

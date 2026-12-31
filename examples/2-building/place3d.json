@@ -2,7 +2,7 @@
   "type": "Feature",
   "geometry": {"type": "Point", "coordinates": [6.8043438, 46.3927386]},
   "properties": {
-    "place3d": "0.4",
+    "place3d": "0.5",
     "name": "Château de Saint-Gingolph",
     "description": "One building on the Swiss side of a village cut in two by a border: both countries number it. The model is the plain volume, made from this file with place3d.py build.",
     "country": "CH",

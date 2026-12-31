@@ -36,6 +36,7 @@ function middle(geometry) {
 // stands at the anchor of its building; an area, a way or the terrain at the origin of the place.
 export function placements(file, { centre, inside = false, altitudes = false } = {}) {
   const place = file.properties;
+  if (!place.origin && !file.geometry) return []; // a collection: things to take, that stand nowhere
   const origin = place.origin ?? middle(file.geometry);
   const from = centre ?? origin;
   const [ox, oz] = toMetres(origin, from);

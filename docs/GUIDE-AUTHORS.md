@@ -121,7 +121,7 @@ python3 tools/place3d.py words armchair
 
 ## Keep it alive
 
-Do not rename an `id`: others point to it. When you replace a model, update `sha256` and `updated`. When someone improves your building, they write `derivedFrom`: you can take their version back.
+Do not rename an `id`: others point to it. **A better model is a new version, not another file under the same name**: `add` checks it, numbers it and keeps the old one, and those who took yours can see that there is a new one. [How to](IMPROVE.md). When someone improves your building, they write `derivedFrom`: you can take their version back.
 
 ## Check it by itself
 

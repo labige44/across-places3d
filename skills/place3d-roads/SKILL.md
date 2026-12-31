@@ -4,7 +4,7 @@ description: Roads and traffic of a real place, for 3D, maps and video games (Ac
 license: MIT
 compatibility: Needs Python 3.9 or later. Internet only to download from OpenStreetMap.
 metadata:
-  version: "0.4"
+  version: "0.5"
 ---
 
 # Roads and traffic
@@ -46,6 +46,9 @@ python3 scripts/place3d.py build place3d.json --cars -o world.glb   # cars on th
 | Rule | |
 |---|---|
 | The line | middle of the part where cars drive; `width` from kerb to kerb, sidewalks not included |
+| Width | a fact wins over a guess: `width`, else the outline of the roadway (area of kind `road`), else lanes × usual width. Never invent a `width`: leave it out and the tool says it is a guess |
+| Painted lines | `"laneMarkings": false` when no line is painted between the lanes |
+| Trees on a road | `validate` names them. Correct the width or the outline, never the trees |
 | Junctions | roads that meet **share a point**, same digits. A bridge shares none and has `"layer": 1` |
 | `class` | `motorway`, `express`, `main`, `secondary`, `collector`, `local`, `shared`, `service`, `track`. By role, not by width |
 | One way | `"oneway": true`, points in the direction of travel |

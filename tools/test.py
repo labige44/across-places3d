@@ -310,9 +310,9 @@ with tempfile.TemporaryDirectory() as folder:
     still = run("validate", path)[0] == 0
     code, text = run("upgrade", path, "-o", path)
     after = json.load(open(path, encoding="utf-8"))["properties"]
-    check("0.1 is still read, and becomes 0.4", was and still and code == 0 and after["place3d"] == "0.4" and isinstance(after["buildings"][0]["sameAs"]["national"], list) and run("validate", path)[0] == 0, text)
+    check("0.1 is still read, and becomes 0.5", was and still and code == 0 and after["place3d"] == "0.5" and isinstance(after["buildings"][0]["sameAs"]["national"], list) and run("validate", path)[0] == 0, text)
     base = {"id": "a", "anchor": {"lat": 45, "lon": 6}, "height": 9, "basis": "official", "measured": ["outline", "height"], "illustrated": ["windows", "colors"]}
-    city = {"type": "Feature", "geometry": {"type": "Point", "coordinates": [6, 45]}, "properties": {"place3d": "0.4", "name": "City", "level": "city", "url": "https://example.org", "license": {"data": "CC-BY-4.0 AND ODbL-1.0"},
+    city = {"type": "Feature", "geometry": {"type": "Point", "coordinates": [6, 45]}, "properties": {"place3d": "0.5", "name": "City", "level": "city", "url": "https://example.org", "license": {"data": "CC-BY-4.0 AND ODbL-1.0"},
             "downloads": [{"url": "https://example.org/b.geojson", "format": "geojson", "license": "CC-BY-4.0 AND ODbL-1.0"}], "measured": ["outline"], "buildings": [base]}}
 
     def says(change=None):
@@ -332,7 +332,7 @@ with tempfile.TemporaryDirectory() as folder:
     refused = [w for w in ("CC BY 4.0", "CC-BY-4.0 and ODbL-1.0", "MIT AND", "(MIT OR CC0-1.0", "MIT, CC0-1.0") if says(lambda p: p["license"].update(data=w))[0] == 0]
     taken = [w for w in ("MIT", "(MIT OR CC0-1.0) AND ODbL-1.0", "GPL-3.0-only WITH Classpath-exception-2.0", "LicenseRef-mine") if says(lambda p: p["license"].update(data=w))[0]]
     check("how licences are written", not refused and not taken, f"{refused} {taken}")
-    for number in ("0.2", "0.3"):
+    for number in ("0.2", "0.3", "0.4"):
         earlier = json.load(open(os.path.join(ROOT, "schema", number, "place3d.schema.json"), encoding="utf-8"))
         card = copy.deepcopy(examples["1-card"])
         card["properties"].pop("image", None)

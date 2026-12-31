@@ -106,4 +106,4 @@ python3 tools/place3d.py words fauteuil
 
 ## Le garder en vie
 
-Ne changez pas un `id` : d'autres s'en servent. Quand vous remplacez un modèle, mettez à jour `sha256` et `updated`. Pour un contrôle automatique à chaque changement, copiez [l'action GitHub](../GUIDE-AUTHORS.md#check-it-by-itself).
+Ne changez pas un `id` : d'autres s'en servent. **Un modèle plus beau est une nouvelle version, pas un autre fichier sous le même nom** : `add` le contrôle, le numérote et garde l'ancien, et ceux qui ont pris le vôtre voient qu'il y a du nouveau. [Comment faire](AMELIORER.md). Pour un contrôle automatique à chaque changement, copiez [l'action GitHub](../GUIDE-AUTHORS.md#check-it-by-itself).

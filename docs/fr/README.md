@@ -2,13 +2,13 @@
 
 🇬🇧 [Read in English](../../.github/README.md)
 
-**Un format ouvert pour refaire le monde extérieur en 3D : ses rues, ses routes, ses places et ses bâtiments.** Un seul fichier texte dit ce qui se trouve où, quelle taille ça fait, comment on y circule, quels fichiers 3D le montrent, qui les a faits et comment les réutiliser.
+**Un format ouvert pour refaire le monde extérieur en 3D : ses rues, ses routes, ses places et ses bâtiments.** Un seul fichier texte dit ce qui se trouve où, quelle taille ça fait, comment on y circule, quels fichiers 3D le montrent, qui les a faits, comment les réutiliser, et s'il existe une version plus belle.
 
 ![La place de l'Étoile à Paris, refaite à partir de son fichier](../../.github/img/world-paris.jpg)
 
-*Place de l'Étoile, Paris. Tout vient d'[un seul fichier](../../examples/9-paris-etoile/place3d.json), tiré lui-même de la carte en une commande. Données © contributeurs OpenStreetMap, ODbL 1.0.*
+*Place de l'Étoile, Paris. Tout vient d'[un seul fichier](../../examples/9-paris-etoile/place3d.json), tiré lui-même de la carte en une commande. L'Arc, les arbres et les voitures sont des modèles, dans des [versions qui s'améliorent](AMELIORER.md). Données © contributeurs OpenStreetMap, ODbL 1.0.*
 
-[Démarrer](DEMARRER.md) · [Le monde extérieur](MONDE-EXTERIEUR.md) · [Les routes](ROUTES.md) · [Les mesures](MESURES.md) · [Exemples](../../examples/README.md)
+[Démarrer](DEMARRER.md) · [Le monde extérieur](MONDE-EXTERIEUR.md) · [Les routes](ROUTES.md) · [Les mesures](MESURES.md) · [Améliorer](AMELIORER.md) · [Exemples](../../examples/README.md)
 
 ## Du vrai lieu à votre monde
 
@@ -45,6 +45,27 @@ Une commande écrit les voies, les stops et les virages pour un jeu. [Toutes les
 
 Des mètres dans le fichier, des mètres sur les plans français, des pieds et des mètres sur les plans anglais. Chaque plan dit si quelqu'un a mesuré, ou s'il est tracé d'après la carte. [Comment ça marche](MESURES.md)
 
+## Le même identifiant, de plus en plus beau
+
+| Version 1 | Version 2 : la forme | Version 3 : la pierre |
+|---|---|---|
+| ![Un bloc avec une ouverture carrée](../../.github/img/version-arc-v1.jpg) | ![L'Arc avec ses voûtes et ses statues](../../.github/img/version-arc-v2.jpg) | ![L'Arc avec ses blocs de pierre](../../.github/img/version-arc-v3.jpg) |
+
+L'Arc garde son identifiant, seul son fichier 3D change. La taille, les passages et le poids sont contrôlés à chaque fois, et l'ancienne version reste, pour revenir en arrière.
+
+**Quelqu'un en a fait une plus belle ?** Une commande va demander à l'auteur de chaque modèle que vous avez pris. Une autre prend les nouveautés :
+
+```sh
+python3 tools/place3d.py outdated place3d.json
+python3 tools/place3d.py update place3d.json --all
+```
+
+| Une ville en retard | La même, à jour |
+|---|---|
+| ![Une ville avec un arc gris et des arbres en boule](../../.github/img/version-town-before.jpg) | ![La même ville avec la pierre, de vrais arbres et de vraies voitures](../../.github/img/version-town-after.jpg) |
+
+[Améliorer, remplacer un arbre ou une voiture, revenir en arrière, rester à jour](AMELIORER.md)
+
 ## Les documents
 
 | Pour les gens | |
@@ -54,6 +75,7 @@ Des mètres dans le fichier, des mètres sur les plans français, des pieds et d
 | [Les règles des routes](ROUTES.md) | voies, stops, ronds-points, priorités, vitesses, et comment les mettre dans un jeu |
 | [Les pays](PAYS.md) | de quel côté on roule, à quelle vitesse, dans quelle unité |
 | [Tailles et distances](MESURES.md) | mètres et pieds, plans, état des lieux |
+| [Améliorer la 3D](AMELIORER.md) | une version après l'autre, remplacer un arbre, savoir si on est à jour |
 | [Guide des auteurs](GUIDE-AUTEURS.md) | partager ses bâtiments |
 | [Guide des utilisateurs](GUIDE-UTILISATEURS.md) | reprendre ceux des autres |
 | [Contribuer](CONTRIBUER.md) | ajouter un projet, un mot, un pays |
@@ -70,4 +92,4 @@ Il vient en dernier, quand on peut entrer. Le format descend jusqu'aux pièces e
 
 Créé par [Kévin Bigeard](https://github.com/labige44), fondateur d'**[Across The Line](https://www.acrosstheline.fr/)**, une plateforme de sport pour les clubs, les courses et les athlètes.
 
-Version 0.4, un brouillon : [dites-nous ce qui manque](CONTRIBUER.md#changer-le-format).
+Version 0.5, un brouillon : [dites-nous ce qui manque](CONTRIBUER.md#changer-le-format).

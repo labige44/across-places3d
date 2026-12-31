@@ -47,7 +47,7 @@ Copy this into a file named `place3d.json`, at the root of your repository, and 
   "type": "Feature",
   "geometry": { "type": "Point", "coordinates": [2.1744, 41.4036] },
   "properties": {
-    "place3d": "0.4",
+    "place3d": "0.5",
     "name": "My town in 3D",
     "level": "city",
     "url": "https://example.org",

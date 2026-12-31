@@ -5,7 +5,7 @@
 2. metres become feet and miles exactly, in English and in French;
 3. the plans show sizes, in the right units, and the inside is straight;
 4. roads.json: side, rings, lanes, stops, speeds and turns, on two cities and on a small crossroads turned both ways;
-5. wrong roads are seen;
+5. wrong roads are seen, and a fact wins over a guess: outline of the roadway, trees beside it;
 6. from OpenStreetMap: classes, one-way, mph, stops and roundabouts;
 7. what is committed in examples/ is what the tool makes today.
 """
@@ -164,7 +164,7 @@ with tempfile.TemporaryDirectory() as folder:
         """Two streets that cross at zero, 100 m each way; the one from the south has a stop sign."""
         line = lambda *points: {"type": "LineString", "coordinates": [degrees(*p) for p in points]}
         return {"type": "Feature", "geometry": {"type": "Point", "coordinates": degrees(0, 0)}, "properties": {
-            "place3d": "0.4", "name": "Crossroads", "level": "district", "url": "https://example.org", "country": country, "origin": {"lat": 48, "lon": 2}, "traffic": {"builtUp": True},
+            "place3d": "0.5", "name": "Crossroads", "level": "district", "url": "https://example.org", "country": country, "origin": {"lat": 48, "lon": 2}, "traffic": {"builtUp": True},
             "ways": [{"id": "west_east", "kind": "street", "class": "main", "lanes": 2, "width": 6.5, "geometry": line((-100, 0), (0, 0), (100, 0))},
                      {"id": "south_north", "kind": "street", "class": "local", "lanes": 2, "width": 6, "geometry": line((0, 100), (0, 0), (0, -100)),
                       "controls": [{"kind": "stop", "anchor": dict(zip(("lon", "lat"), degrees(0, 6))), "direction": "forward"}]}], **more}}
@@ -228,16 +228,57 @@ with tempfile.TemporaryDirectory() as folder:
         said = run("validate", cross(country, change))[1]
         check("seen: " + name, words in said, said)
 
+    # a fact wins over a guess
+    area = lambda *points: {"id": "roadway", "kind": "road", "geometry": {"type": "Polygon", "coordinates": [[degrees(*p) for p in points + points[:1]]]}}
+    trees = lambda *points: {"id": "trees", "object": "tree", "repeat": [degrees(*p) for p in points]}
+    road = lambda net, name="west_east": next(r for r in net["roads"] if r["id"].startswith(name))
+
+    def guessed(*more):  # the same street, whose width nobody wrote: 2 x 3.25 m
+        def change(place):
+            place["ways"][0].pop("width")
+            for key, item in more:
+                place.setdefault(key, []).append(item)
+        return change
+    net = network(cross("FR", guessed()))
+    check("no width: lanes times the usual width, and it says so", road(net)["width"] == 6.5 and road(net)["widthFrom"] == "lanes", str(road(net)))
+    net = network(cross("FR", guessed(("areas", area((-100, -5), (100, -5), (100, 3), (-100, 3))))))
+    check("the outline of the roadway gives the width", abs(road(net)["width"] - 8) < 0.1 and road(net)["widthFrom"] == "outline", str(road(net)))
+    check("and the true middle, for the road and for its lanes", all(abs(z + 1) < 0.1 for _, z in road(net)["line"]) and sorted(round(l["line"][0][1]) for l in net["lanes"] if l["road"] == road(net)["id"]) == [-3, 1], str(road(net)["line"]))
+    net = network(cross("FR", lambda p: p.setdefault("areas", []).append(area((-100, -4), (100, -4), (100, 3), (-100, 3)))))
+    check("a width that someone wrote is kept, only the middle moves", road(net)["width"] == 6.5 and road(net)["widthFrom"] == "file" and all(abs(z + 0.5) < 0.1 for _, z in road(net)["line"]), str(road(net)))
+    net = network(cross("FR", guessed(("areas", area((-60, -40), (60, -40), (60, 40), (-60, 40))))))
+    check("a big square that the street crosses is not its outline", road(net)["width"] == 6.5 and road(net)["widthFrom"] == "lanes", str(road(net)))
+    net = network(cross("FR", guessed(("objects", trees((-50, 2.9), (50, 2.9))))))
+    check("a tree pushes back the edge of a road whose width is a guess", road(net)["widthFrom"] == "beside" and abs(road(net)["width"] - 5.75) < 0.1 and all(abs(z + 0.375) < 0.1 for _, z in road(net)["line"]), str(road(net)))
+    planted = cross("FR", lambda p: p.setdefault("objects", []).append(trees((-50, 2), (50, 2), (60, 9))))
+    check("not of a road that someone measured", road(network(planted))["width"] == 6.5)
+    said = run("validate", planted)[1]
+    check("seen: trees where cars drive", "WARNING west_east" in said and "2 things stand where cars drive" in said, said)
+    said = run("validate", cross("FR", guessed(("objects", trees((-50, 2.9), (50, 2.9), (60, 9))))))[1]
+    check("no word when the trees stand beside", "where cars drive" not in said, said)
+    lines = lambda **more: run("draw", cross("FR", lambda p: p["ways"][0].update(more)), "-o", made("lines.svg")) and read(made("lines.svg"))
+    check("no painted line where the file says there is none", lines(lanes=4, width=13) != lines(lanes=4, width=13, laneMarkings=False))
+
+    etoile = network(paris)
+    circle_ = [r for r in etoile["roads"] if r.get("ring") and r["name"] == "Place Charles de Gaulle"]
+    check("the Étoile: 26 to 28 m wide, as its outline", circle_ and all(26 < r["width"] < 28 and r["widthFrom"] == "outline" and r["laneMarkings"] is False for r in circle_), str(circle_)[:300])
+    check("the ground of a ring does not count its island: about 11,800 m²", bool(re.search(r"Chaussée \| 167 × 165 m \| 11.7\d\d m²", run("measure", paris, "--lang", "fr")[1])), str(re.findall(r"\| Chaussée.*", run("measure", paris, "--lang", "fr")[1])))
+    check("the Étoile: eight lanes, as the City of Paris says", {sum(1 for l in etoile["lanes"] if l["road"] == r["id"]) for r in circle_} == {8})
+    for name in ("9-paris-etoile", "10-london-trafalgar"):
+        hit = [i["id"] for i, _, _ in tool.RoadNet(tool.Place(example(name))).on_the_road() if i["object"] in ("tree", "street_lamp")]
+        check(f"{name}: no tree and no lamp on a road", not hit, str(hit))
+
     # 6
     spot = lambda x, z: dict(zip(("lon", "lat"), degrees(x, z)))
     way = lambda number, points, **tags: {"type": "way", "id": number, "nodes": [n for n, _ in points], "tags": {k.replace("__", ":"): v for k, v in tags.items()}, "geometry": [spot(*p) for _, p in points]}
     circle = [(100 + k, (12 * math.cos(-k * math.pi / 6), 12 * math.sin(-k * math.pi / 6))) for k in range(12)]
     osm = {"elements": [
-        way(1, [(1, (-100, 0)), (2, (-60, 0)), (106, circle[6][1])], highway="primary", name="High Street", maxspeed="30 mph", lanes="2", ref="A1"),
+        way(1, [(1, (-100, 0)), (2, (-60, 0)), (106, circle[6][1])], highway="primary", name="High Street", maxspeed="30 mph", lanes="2", ref="A1", lane_markings="no"),
         way(2, circle + [circle[0]], highway="primary", junction="roundabout"),
         way(3, [(100, circle[0][1]), (3, (100, 0))], highway="residential", name="Mill Lane"),
         way(4, [(2, (-60, 0)), (4, (-60, -80))], highway="residential", oneway="-1"),
         {"type": "node", "id": 5, **spot(-66, 0), "tags": {"highway": "traffic_signals"}},
+        way(6, [(60, (-100, -5)), (61, (-60, -5)), (62, (-60, 5)), (63, (-100, 5)), (60, (-100, -5))], area__highway="primary"),
     ]}
     osm["elements"][0]["nodes"].insert(1, 5)
     osm["elements"][0]["geometry"].insert(1, spot(-66, 0))
@@ -248,6 +289,8 @@ with tempfile.TemporaryDirectory() as folder:
     high = ways.get("High Street", {})
     check("from the map: class, number, limit", code == 0 and high.get("class") == "main" and high.get("ref") == "A1" and abs(high.get("maxspeed", 0) - 48.28) < 0.01 and high.get("maxspeedFrom", "sign") == "sign", said + json.dumps(high))
     check("from the map: the light faces the junction", [(c["kind"], c.get("direction"), c.get("inferred")) for c in high.get("controls", [])] == [("traffic_light", "forward", True)], json.dumps(high.get("controls")))
+    check("from the map: painted lines or not", high.get("laneMarkings") is False, json.dumps(high))
+    check("from the map: the outline of the roadway", code == 0 and [a["kind"] for a in json.loads(read(made("place3d.json")))["properties"].get("areas", [])] == ["road"], said)
     check("from the map: a roundabout", any(w.get("ring") == "roundabout" and w.get("oneway") for w in ways.values()), json.dumps(list(ways.values()))[:400])
     back = [w for w in ways.values() if w.get("oneway") and not w.get("ring")]
     check("from the map: a one-way street written backwards is turned over", len(back) == 1 and back[0]["geometry"]["coordinates"][0][1] > back[0]["geometry"]["coordinates"][-1][1], json.dumps(back))

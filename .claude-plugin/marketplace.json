@@ -6,7 +6,7 @@
     {
       "name": "place3d",
       "source": "./",
-      "description": "Rebuild real places in 3D, outdoors first: streets, roads and traffic rules, buildings, plans with sizes in metres or feet. Read, write, check and convert place3d.json."
+      "description": "Rebuild real places in 3D, outdoors first: streets, roads and traffic rules, buildings, plans with sizes in metres or feet. Read, write, check, convert and improve place3d.json."
     }
   ]
 }

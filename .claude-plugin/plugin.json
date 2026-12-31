@@ -1,7 +1,7 @@
 {
   "name": "place3d",
-  "version": "0.4.0",
-  "description": "Rebuild real places in 3D, outdoors first: streets, roads and traffic rules, buildings, plans with sizes in metres or feet. Read, write, check and convert place3d.json.",
+  "version": "0.5.0",
+  "description": "Rebuild real places in 3D, outdoors first: streets, roads and traffic rules, buildings, plans with sizes in metres or feet. Read, write, check, convert and improve place3d.json.",
   "author": { "name": "Kévin Bigeard", "url": "https://github.com/labige44" },
   "homepage": "https://github.com/labige44/across-places3d",
   "repository": "https://github.com/labige44/across-places3d",

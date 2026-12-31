@@ -1,5 +1,5 @@
 {
-  "place3d": "0.4",
+  "place3d": "0.5",
   "name": "Trafalgar Square",
   "origin": {"lat": 51.50795, "lon": -0.1282},
   "axes": "metres from the origin: [east, south]. Speeds in km/h.",
@@ -594,6 +594,7 @@
       "speedFrom": "sign",
       "oneway": true,
       "surface": "asphalt",
+      "laneMarkings": false,
       "line": [[30.21, 87.6], [23.1, 92.61]]
     },
     {
@@ -1022,6 +1023,7 @@
       "speedFrom": "sign",
       "oneway": true,
       "surface": "asphalt",
+      "laneMarkings": false,
       "line": [[88.03, -194.7], [87.8, -187.7], [87.72, -178.81], [87.63, -175.49], [87.44, -172.85]]
     },
     {
@@ -1060,6 +1062,7 @@
       "speedFrom": "sign",
       "oneway": true,
       "surface": "asphalt",
+      "laneMarkings": false,
       "line": [[63.86, 55.13], [72.16, 57.03], [80.93, 60.34]]
     },
     {
@@ -1116,6 +1119,7 @@
       "speedFrom": "sign",
       "oneway": true,
       "surface": "paving_stones",
+      "laneMarkings": false,
       "line": [[85.03, -167.54], [80.44, -168.19], [73.82, -169.35], [69.32, -170.2], [67.59, -169.98], [63.14, -168.21], [57.65, -165.71]]
     },
     {
@@ -1135,6 +1139,7 @@
       "speedFrom": "sign",
       "oneway": true,
       "surface": "paving_stones",
+      "laneMarkings": false,
       "line": [[52.71, -171.63], [59.12, -175.22], [62.83, -176.39], [67.0, -176.97], [73.98, -176.46], [80.12, -175.03], [87.44, -172.85]]
     },
     {
@@ -1410,15 +1415,15 @@
       "rank": 3,
       "from": "j58",
       "to": "j95",
-      "length": 60.9,
-      "width": 6.5,
-      "widthFrom": "lanes",
+      "length": 61.4,
+      "width": 5.34,
+      "widthFrom": "beside",
       "lanesFrom": "file",
       "speed": 32.19,
       "speedFrom": "sign",
       "oneway": true,
       "surface": "asphalt",
-      "line": [[66.26, 23.95], [69.4, 20.96], [71.81, 17.51], [72.93, 14.07], [73.42, 10.15], [73.27, 4.09], [72.86, -0.96], [66.98, -34.04]]
+      "line": [[66.65, 24.37], [69.84, 21.34], [72.33, 17.77], [73.5, 14.2], [74.0, 10.18], [73.85, 4.06], [73.43, -1.03], [67.55, -34.15]]
     },
     {
       "id": "st_martin_s_place_3.1",
@@ -1783,6 +1788,7 @@
       "speedFrom": "sign",
       "oneway": true,
       "surface": "asphalt",
+      "laneMarkings": false,
       "line": [[80.93, 60.34], [95.71, 66.92], [104.59, 72.91]]
     },
     {
@@ -2543,14 +2549,14 @@
       "from": "j43",
       "to": "j40",
       "length": 19.8,
-      "width": 13.0,
-      "widthFrom": "lanes",
+      "width": 11.59,
+      "widthFrom": "beside",
       "lanesFrom": "file",
       "speed": 32.19,
       "speedFrom": "sign",
       "oneway": false,
       "surface": "asphalt",
-      "line": [[-125.21, 37.15], [-144.69, 33.53]]
+      "line": [[-125.34, 37.84], [-144.82, 34.23]]
     },
     {
       "id": "pall_mall_east_5.1",
@@ -3025,6 +3031,7 @@
       "speedFrom": "sign",
       "oneway": true,
       "surface": "asphalt",
+      "laneMarkings": false,
       "line": [[87.44, -172.85], [91.4, -171.25], [97.07, -168.47]]
     },
     {
@@ -3044,6 +3051,7 @@
       "speedFrom": "sign",
       "oneway": true,
       "surface": "asphalt",
+      "laneMarkings": false,
       "line": [[97.07, -168.47], [90.08, -167.31], [85.03, -167.54]]
     },
     {
@@ -3647,8 +3655,8 @@
       "width": 3,
       "from": "j40",
       "to": "j4",
-      "line": [[-148.38, 26.23], [-149.23, 24.54], [-149.48, 20.84], [-150.2, 17.5], [-150.61, 13.74], [-150.12, 9.84], [-148.63, 5.67]],
-      "stops": [{"kind": "traffic_light", "distance": 5.6}, {"kind": "crossing", "distance": 9.0}],
+      "line": [[-147.58, 27.82], [-149.23, 24.54], [-149.48, 20.84], [-150.2, 17.5], [-150.61, 13.74], [-150.12, 9.84], [-148.63, 5.67]],
+      "stops": [{"kind": "traffic_light", "distance": 7.4}, {"kind": "crossing", "distance": 10.8}],
       "next": [
         {"lane": "suffolk_street.1f1", "turn": "left", "curve": [[-147.25, 1.12]]},
         {"lane": "pall_mall_east_5.1f2", "turn": "right", "curve": [[-146.73, 2.26]]}
@@ -3708,7 +3716,7 @@
       "stops": [{"kind": "crossing", "distance": 90.8}],
       "next": [
         {"lane": "cockspur_street_3.1b1", "turn": "right", "curve": [[-126.7, 38.86], [-124.92, 35.46]]},
-        {"lane": "cockspur_street_6.1f1", "turn": "left", "curve": [[-128.26, 41.97]]}
+        {"lane": "cockspur_street_6.1f1", "turn": "left", "curve": [[-128.3, 42.07]]}
       ]
     },
     {
@@ -3889,9 +3897,9 @@
       "line": [[46.31, 35.56], [50.12, 33.49], [55.86, 30.56], [66.26, 23.95]],
       "stops": [{"kind": "traffic_light", "distance": 4.3}, {"kind": "crossing", "distance": 10.8}],
       "next": [
-        {"lane": "strand_2.1f1", "turn": "straight", "curve": [[69.09, 22.56], [71.77, 21.8]]},
-        {"lane": "trafalgar_square_8.1f1", "turn": "straight", "curve": [[68.49, 21.79], [69.65, 19.15]]},
-        {"lane": "trafalgar_square_8.1f2", "turn": "straight", "curve": [[69.43, 22.04], [71.97, 20.03]]}
+        {"lane": "strand_2.1f1", "turn": "straight", "curve": [[69.09, 22.56], [71.78, 21.79]]},
+        {"lane": "trafalgar_square_8.1f1", "turn": "straight", "curve": [[69.33, 21.14]]},
+        {"lane": "trafalgar_square_8.1f2", "turn": "straight", "curve": [[69.32, 22.34], [71.9, 20.78]]}
       ]
     },
     {
@@ -3901,9 +3909,9 @@
       "width": 3.25,
       "from": "j58",
       "to": "j59",
-      "line": [[74.84, 20.89], [75.93, 20.5], [77.99, 19.17]],
-      "stops": [{"kind": "traffic_light", "distance": 1.2}],
-      "next": [{"lane": "strand_6.1f1", "turn": "straight", "curve": [[81.16, 17.0], [83.76, 14.87]]}]
+      "line": [[74.85, 20.89], [75.93, 20.5], [78.0, 19.17]],
+      "stops": [{"kind": "traffic_light", "distance": 1.1}],
+      "next": [{"lane": "strand_6.1f1", "turn": "straight", "curve": [[81.17, 16.99], [83.76, 14.86]]}]
     },
     {
       "id": "w31119204.1f1",
@@ -4855,22 +4863,22 @@
       "id": "trafalgar_square_8.1f1",
       "road": "trafalgar_square_8.1",
       "index": 1,
-      "width": 3.25,
+      "width": 2.67,
       "from": "j58",
       "to": "j95",
-      "line": [[70.6, 15.99], [71.33, 13.72], [71.79, 10.07], [71.64, 4.18], [71.24, -0.75], [65.38, -33.76]],
-      "stops": [{"kind": "traffic_light", "distance": 6.1}, {"kind": "crossing", "distance": 12.0}],
-      "next": [{"lane": "trafalgar_square_11.1f1", "turn": "straight"}]
+      "line": [[71.08, 17.3], [72.19, 13.91], [72.66, 10.11], [72.51, 4.13], [72.11, -0.86], [66.23, -33.91]],
+      "stops": [{"kind": "traffic_light", "distance": 7.4}, {"kind": "crossing", "distance": 13.4}],
+      "next": [{"lane": "trafalgar_square_11.1f1", "turn": "straight", "curve": [[65.83, -33.77]]}]
     },
     {
       "id": "trafalgar_square_8.1f2",
       "road": "trafalgar_square_8.1",
       "index": 2,
-      "width": 3.25,
+      "width": 2.67,
       "from": "j58",
       "to": "j95",
-      "line": [[73.69, 16.99], [74.52, 14.43], [75.05, 10.23], [74.89, 4.01], [74.47, -1.17], [68.58, -34.33]],
-      "stops": [{"kind": "traffic_light", "distance": 7.1}, {"kind": "crossing", "distance": 13.1}],
+      "line": [[73.62, 18.13], [74.8, 14.49], [75.34, 10.24], [75.18, 3.99], [74.76, -1.2], [68.86, -34.38]],
+      "stops": [{"kind": "traffic_light", "distance": 8.0}, {"kind": "crossing", "distance": 14.3}],
       "next": [{"lane": "trafalgar_square_11.1f2", "turn": "straight"}]
     },
     {
@@ -5390,7 +5398,7 @@
       "line": [[-117.39, 41.68], [-122.76, 40.83]],
       "next": [
         {"lane": "warwick_house_street.1f1", "turn": "left", "curve": [[-124.43, 41.79]]},
-        {"lane": "cockspur_street_6.1f1", "turn": "straight", "curve": [[-125.99, 41.12]]}
+        {"lane": "cockspur_street_6.1f1", "turn": "straight", "curve": [[-126.0, 41.21]]}
       ]
     },
     {
@@ -5402,8 +5410,8 @@
       "to": "j43",
       "line": [[-116.88, 38.47], [-122.25, 37.62]],
       "next": [
-        {"lane": "cockspur_street_6.1f2", "turn": "straight", "curve": [[-125.44, 37.92]]},
-        {"lane": "cockspur_street_6.1f3", "turn": "straight", "curve": [[-125.14, 36.32]]}
+        {"lane": "cockspur_street_6.1f2", "turn": "straight", "curve": [[-125.48, 38.18]]},
+        {"lane": "cockspur_street_6.1f3", "turn": "straight", "curve": [[-125.22, 36.76]]}
       ]
     },
     {
@@ -5790,8 +5798,8 @@
       "to": "j40",
       "line": [[-184.32, 22.88], [-152.29, 28.26], [-150.7, 29.36]],
       "next": [
-        {"lane": "cockspur_street.1f1", "turn": "left", "curve": [[-148.8, 28.65]]},
-        {"lane": "cockspur_street_6.1b1", "turn": "straight", "curve": [[-146.54, 29.73]]},
+        {"lane": "cockspur_street.1f1", "turn": "left", "curve": [[-148.48, 29.35]]},
+        {"lane": "cockspur_street_6.1b1", "turn": "straight", "curve": [[-146.64, 30.33]]},
         {"lane": "cockspur_street_8.1f2", "turn": "right", "curve": [[-150.29, 30.97]]}
       ]
     },
@@ -6041,46 +6049,46 @@
       "id": "cockspur_street_6.1f1",
       "road": "cockspur_street_6.1",
       "index": 1,
-      "width": 3.25,
+      "width": 2.9,
       "from": "j43",
       "to": "j40",
-      "line": [[-129.21, 41.37], [-143.72, 38.67]],
-      "next": [{"lane": "cockspur_street_8.1f1", "turn": "straight", "curve": [[-147.51, 36.75]]}]
+      "line": [[-129.24, 41.54], [-143.75, 38.85]],
+      "next": [{"lane": "cockspur_street_8.1f1", "turn": "straight", "curve": [[-147.53, 36.84]]}]
     },
     {
       "id": "cockspur_street_6.1f2",
       "road": "cockspur_street_6.1",
       "index": 2,
-      "width": 3.25,
+      "width": 2.9,
       "from": "j43",
       "to": "j40",
-      "line": [[-128.62, 38.17], [-143.13, 35.48]],
-      "next": [{"lane": "cockspur_street_8.1f2", "turn": "straight", "curve": [[-147.26, 33.51]]}]
+      "line": [[-128.71, 38.69], [-143.23, 36.0]],
+      "next": [{"lane": "cockspur_street_8.1f2", "turn": "straight", "curve": [[-146.14, 34.67], [-148.49, 32.92]]}]
     },
     {
       "id": "cockspur_street_6.1f3",
       "road": "cockspur_street_6.1",
       "index": 3,
-      "width": 3.25,
+      "width": 2.9,
       "from": "j43",
       "to": "j40",
-      "line": [[-128.02, 34.97], [-142.54, 32.28]],
+      "line": [[-128.19, 35.84], [-142.7, 33.15]],
       "next": [
-        {"lane": "cockspur_street.1f1", "turn": "right", "curve": [[-146.13, 30.15]]},
-        {"lane": "cockspur_street_8.1f2", "turn": "straight", "curve": [[-146.97, 31.91]]}
+        {"lane": "cockspur_street.1f1", "turn": "right", "curve": [[-145.72, 31.26]]},
+        {"lane": "cockspur_street_8.1f2", "turn": "straight", "curve": [[-147.05, 32.35]]}
       ]
     },
     {
       "id": "cockspur_street_6.1b1",
       "road": "cockspur_street_6.1",
       "index": 1,
-      "width": 3.25,
+      "width": 2.9,
       "from": "j40",
       "to": "j43",
-      "line": [[-141.94, 29.08], [-127.43, 31.78]],
+      "line": [[-142.17, 30.3], [-127.66, 32.99]],
       "next": [
-        {"lane": "warwick_house_street.1f1", "turn": "right", "curve": [[-124.77, 33.44], [-123.84, 36.54], [-124.18, 40.35]]},
-        {"lane": "cockspur_street_3.1b1", "turn": "straight", "curve": [[-124.59, 33.12]]}
+        {"lane": "warwick_house_street.1f1", "turn": "right", "curve": [[-124.7, 35.3], [-124.19, 39.53]]},
+        {"lane": "cockspur_street_3.1b1", "turn": "straight", "curve": [[-124.7, 33.73]]}
       ]
     },
     {

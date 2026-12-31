@@ -9,35 +9,35 @@ Les tailles viennent des contours de la carte, sauf si le fichier dit qu'elles o
 | Nom | Type | Longueur | Largeur | Voies | Limite | Sens |
 |---|---|---|---|---|---|---|
 | Trafalgar Square | Grande route | 485 m | ≈ 3,2 m à 6,5 m | 1-2 ? | 20 mph | sens unique |
-| Strand | Grande route | 384 m | 3,2 m à 9,8 m | 1-3 | 20 mph | sens unique |
+| Strand | Grande route | 384 m | ≈ 3,2 m à 9,8 m | 1-3 | 20 mph | sens unique |
 | Northumberland Avenue | Grande route | 199 m | ≈ 3,2 m à 6,5 m | 1-2 ? | 20 mph | mixte |
-| Whitehall | Grande route | 164 m | 6,5 m à 13 m | 2-4 | 20 mph | mixte |
-| Charing Cross | Grande route | 153 m | 9,8 m à 13 m | 3-4 | 20 mph | sens unique |
-| Cockspur Street | Grande route | 151 m | 6,5 m à 13 m | 2-4 | 20 mph | mixte |
-| Pall Mall East | Grande route | 149 m | 6,5 m | 2 | 20 mph | sens unique |
-| St Martin's Place | Grande route | 134 m | 3,2 m à 9,8 m | 1-3 | 20 mph | mixte |
-| Charing Cross Road | Grande route | 35 m | 6,5 m | 2 | 20 mph | double sens |
-| Haymarket | Grande route | 34 m | 6,5 m | 2 | 20 mph | sens unique |
+| Whitehall | Grande route | 164 m | ≈ 6,5 m à 13 m | 2-4 | 20 mph | mixte |
+| Charing Cross | Grande route | 153 m | ≈ 9,8 m à 13 m | 3-4 | 20 mph | sens unique |
+| Cockspur Street | Grande route | 151 m | ≈ 6,5 m à 11,6 m | 2-4 | 20 mph | mixte |
+| Pall Mall East | Grande route | 149 m | ≈ 6,5 m | 2 | 20 mph | sens unique |
+| St Martin's Place | Grande route | 134 m | ≈ 3,2 m à 9,8 m | 1-3 | 20 mph | mixte |
+| Charing Cross Road | Grande route | 35 m | ≈ 6,5 m | 2 | 20 mph | double sens |
+| Haymarket | Grande route | 34 m | ≈ 6,5 m | 2 | 20 mph | sens unique |
 | Pall Mall | Grande route | 24 m | ≈ 3,2 m à 6,5 m | 1-2 ? | 20 mph | sens unique |
-| St Martin's Place | Route secondaire | 65 m | 4 m à 4,4 m | 1 | 20 mph | sens unique |
+| St Martin's Place | Route secondaire | 65 m | 4 m à 4,4 m | 1 ? | 20 mph | sens unique |
 | William IV Street | Route secondaire | 23 m | ≈ 3,2 m | 1 ? | 20 mph | sens unique |
-| St Martin's Lane | Route secondaire | 22 m | 5 m | 1 | 20 mph | sens unique |
+| St Martin's Lane | Route secondaire | 22 m | 5 m | 1 ? | 20 mph | sens unique |
 | The Mall | Petite route | 397 m | ≈ 3 m à 6 m | 1-2 ? | 20 mph | mixte |
-| Duncannon Street | Petite route | 118 m | 6 m | 2 | 20 mph | sens unique |
+| Duncannon Street | Petite route | 118 m | ≈ 6 m | 2 | 20 mph | sens unique |
 | Spring Gardens | Rue de quartier | 303 m | ≈ 3 m à 6 m | 1-2 ? | 20 mph | mixte |
-| Orange Street | Rue de quartier | 203 m | 3 m | 1 | 20 mph | sens unique |
+| Orange Street | Rue de quartier | 203 m | ≈ 3 m | 1 | 20 mph | sens unique |
 | Whitcomb Street | Rue de quartier | 191 m | ≈ 3 m à 6 m | 1-2 ? | 20 mph | mixte |
 | William IV Street | Rue de quartier | 111 m | ≈ 6 m | 2 ? | 20 mph | double sens |
 | Suffolk Street | Rue de quartier | 111 m | ≈ 3 m à 6 m | 1-2 ? | 20 mph | mixte |
 | Carlton House Terrace | Rue de quartier | 99 m | ≈ 6 m | 2 ? | 20 mph | double sens |
 | Warwick House Street | Rue de quartier | 99 m | ≈ 6 m | 2 ? | 20 mph | double sens |
-| St Martin's Street | Rue de quartier | 98 m | 3,9 m | 1 | 20 mph | double sens |
+| St Martin's Street | Rue de quartier | 98 m | ≈ 3,9 m | 1 | 20 mph | double sens |
 | Northumberland Street | Rue de quartier | 96 m | ≈ 3 m à 6 m | 1-2 ? | 20 mph | mixte |
 | Great Scotland Yard | Rue de quartier | 85 m | ≈ 6 m | 2 ? | 20 mph | double sens |
 | Cockspur Court | Rue de quartier | 63 m | ≈ 6 m | 2 ? | 20 mph | double sens |
 | Suffolk Place | Rue de quartier | 45 m | ≈ 3 m | 1 ? | 20 mph | sens unique |
 | Adelaide Street | Rue de quartier | 38 m | ≈ 6 m | 2 ? | 20 mph | double sens |
-| Cockspur Street | Rue de quartier | 36 m | 3 m | 1 | 20 mph | sens unique |
+| Cockspur Street | Rue de quartier | 36 m | ≈ 3 m | 1 | 20 mph | sens unique |
 
 Et 12 de plus : ajouter `--all`.
 
@@ -94,14 +94,14 @@ Et 92 de plus : ajouter `--all`.
 | The Mall | Chantier | 26 × 26 m | 512 m² |
 | Waterloo Place East Garden | Jardin | 31 × 17,6 m | 275 m² |
 | St Martin's Street | Zone piétonne | 22 × 12,2 m | 203 m² |
-|  | Zone piétonne | 104 × 75 m | 7 195 m² |
-|  | Trottoir | 111 × 71 m | 5 221 m² |
-|  | Zone piétonne | 136 × 47 m | 3 722 m² |
-|  | Trottoir | 64 × 45 m | 2 340 m² |
-|  | Trottoir | 50 × 43 m | 1 995 m² |
+|  | Zone piétonne | 104 × 75 m | 5 829 m² |
+|  | Zone piétonne | 136 × 47 m | 3 709 m² |
+|  | Trottoir | 111 × 71 m | 1 976 m² |
 |  | Chantier | 61 × 28 m | 1 563 m² |
 |  | Zone piétonne | 58 × 25 m | 1 068 m² |
-|  | Zone piétonne | 41 × 31 m | 1 026 m² |
+|  | Zone piétonne | 41 × 31 m | 953 m² |
+|  | Zone piétonne | 111 × 80 m | 947 m² |
+|  | Trottoir | 50 × 43 m | 665 m² |
 
 Et 35 de plus : ajouter `--all`.
 

@@ -5,7 +5,7 @@
     "coordinates": [[[-0.1312, 51.5062], [-0.1252, 51.5062], [-0.1252, 51.5097], [-0.1312, 51.5097], [-0.1312, 51.5062]]]
   },
   "properties": {
-    "place3d": "0.4",
+    "place3d": "0.5",
     "name": "Trafalgar Square",
     "description": "Trafalgar Square and the Charing Cross roundabout, where traffic keeps left and signs are in miles per hour. Roads with their lanes, lights, crossings and forbidden turns. Made in one command from OpenStreetMap.",
     "country": "GB",
@@ -75,7 +75,8 @@
           "via": {"lat": 51.5076387, "lon": -0.1311287},
           "to": "pall_mall"
         }
-      ]
+      ],
+      "vehicles": ["car_white", "car_dark", "car_red", "car_white", "car_blue", "car_dark", "taxi"]
     },
     "areas": [
       {
@@ -1727,6 +1728,7 @@
         "kind": "street",
         "geometry": {"type": "LineString", "coordinates": [[-0.1277649, 51.5071626], [-0.1278673, 51.5071176]]},
         "class": "collector",
+        "laneMarkings": false,
         "oneway": true,
         "maxspeed": 32.19,
         "maxspeedFrom": "sign",
@@ -2183,6 +2185,7 @@
         },
         "width": 5.0,
         "class": "secondary",
+        "laneMarkings": false,
         "ref": "B404",
         "oneway": true,
         "maxspeed": 32.19,
@@ -2263,6 +2266,7 @@
           "coordinates": [[-0.1272802, 51.5074545], [-0.1271607, 51.5074374], [-0.1270343, 51.5074077]]
         },
         "class": "main",
+        "laneMarkings": false,
         "ref": "A400",
         "oneway": true,
         "maxspeed": 32.19,
@@ -2438,6 +2442,7 @@
         },
         "width": 4.0,
         "class": "secondary",
+        "laneMarkings": false,
         "ref": "B404",
         "oneway": true,
         "maxspeed": 32.19,
@@ -2463,6 +2468,7 @@
         },
         "width": 4.4,
         "class": "secondary",
+        "laneMarkings": false,
         "ref": "B404",
         "oneway": true,
         "maxspeed": 32.19,
@@ -3254,6 +3260,7 @@
           "coordinates": [[-0.1270343, 51.5074077], [-0.1268214, 51.5073485], [-0.1266935, 51.5072947]]
         },
         "class": "main",
+        "laneMarkings": false,
         "ref": "A400",
         "oneway": true,
         "maxspeed": 32.19,
@@ -5196,6 +5203,7 @@
           "coordinates": [[-0.1269406, 51.5095036], [-0.1268835, 51.5094892], [-0.1268019, 51.5094642]]
         },
         "class": "secondary",
+        "laneMarkings": false,
         "ref": "B404",
         "oneway": true,
         "maxspeed": 32.19,
@@ -5212,6 +5220,7 @@
           "coordinates": [[-0.1268019, 51.5094642], [-0.1269025, 51.5094538], [-0.1269753, 51.5094559]]
         },
         "class": "secondary",
+        "laneMarkings": false,
         "ref": "B404",
         "oneway": true,
         "maxspeed": 32.19,
@@ -11291,44 +11300,157 @@
         "object": "tree",
         "species": "broadleaf",
         "repeat": [
-          [-0.1287231, 51.5077189], [-0.128764, 51.5078223], [-0.1288123, 51.5079249],
-          [-0.1288624, 51.5080443], [-0.1290368, 51.5081348], [-0.1272245, 51.5080901],
-          [-0.1272889, 51.5082239], [-0.1273374, 51.5083446], [-0.1273374, 51.509081],
-          [-0.1276381, 51.5096726], [-0.1273591, 51.5091845], [-0.1274004, 51.5092789],
-          [-0.1274148, 51.5093452], [-0.1270539, 51.5093232], [-0.1270761, 51.5092397],
-          [-0.127069, 51.5091755], [-0.1271672, 51.5093425], [-0.1271526, 51.5092499]
-        ]
+          [-0.1287231, 51.5077189, 0], [-0.128764, 51.5078223, 138], [-0.1288123, 51.5079249, 275],
+          [-0.1288624, 51.5080443, 52], [-0.1290368, 51.5081348, 190], [-0.1272245, 51.5080901, 328],
+          [-0.1272889, 51.5082239, 105], [-0.1273374, 51.5083446, 242], [-0.1273374, 51.509081, 20],
+          [-0.1276381, 51.5096726, 158], [-0.1273591, 51.5091845, 295], [-0.1274004, 51.5092789, 72],
+          [-0.1274148, 51.5093452, 210], [-0.1270539, 51.5093232, 348], [-0.1270761, 51.5092397, 125],
+          [-0.127069, 51.5091755, 262], [-0.1271672, 51.5093425, 40], [-0.1271526, 51.5092499, 178]
+        ],
+        "contract": {"maxTriangles": 2500, "maxBytes": 150000},
+        "versions": [
+          {
+            "date": "2026-12-31",
+            "by": "Claude Opus 5.6",
+            "note": "A trunk, branches, and leaves in clumps. Same size",
+            "changed": "first",
+            "model": {
+              "url": "models/broadleaf_trees-v1.glb",
+              "version": 1,
+              "from": {
+                "thing": "https://raw.githubusercontent.com/labige44/across-places3d/master/examples/11-trees-and-cars/place3d.json#plane_tree",
+                "version": 2
+              },
+              "license": "CC0-1.0",
+              "credits": [{"name": "Across Places 3D"}],
+              "size": [7.0, 10.0, 7.0],
+              "triangles": 1874,
+              "bytes": 133168,
+              "sha256": "2b12b544d095af2678c408c437836440e8a9b8676b46804bc9c2b32559cf9e04"
+            }
+          }
+        ],
+        "model": {
+          "url": "models/broadleaf_trees-v1.glb",
+          "version": 1,
+          "from": {
+            "thing": "https://raw.githubusercontent.com/labige44/across-places3d/master/examples/11-trees-and-cars/place3d.json#plane_tree",
+            "version": 2
+          },
+          "license": "CC0-1.0",
+          "credits": [{"name": "Across Places 3D"}],
+          "size": [7.0, 10.0, 7.0],
+          "triangles": 1874,
+          "bytes": 133168,
+          "sha256": "2b12b544d095af2678c408c437836440e8a9b8676b46804bc9c2b32559cf9e04"
+        }
       },
       {
         "id": "trees",
         "object": "tree",
         "repeat": [
-          [-0.1296263, 51.5062016], [-0.130501, 51.50621], [-0.1294905, 51.5062619], [-0.1299658, 51.506268],
-          [-0.1303024, 51.5062681], [-0.1297912, 51.5063283], [-0.1300822, 51.5063465],
-          [-0.1299367, 51.5063947], [-0.1297621, 51.5064913], [-0.1295293, 51.5065457],
-          [-0.1293838, 51.5066302], [-0.1294711, 51.5067509], [-0.1310032, 51.5067624],
-          [-0.1311667, 51.5067624], [-0.1258535, 51.5071795], [-0.1255009, 51.5072011],
-          [-0.1261154, 51.5072459], [-0.1254296, 51.5072681], [-0.126319, 51.5072942],
-          [-0.1265033, 51.5073304], [-0.1267264, 51.5073667], [-0.1268816, 51.5073968],
-          [-0.1301791, 51.5076866], [-0.1302567, 51.5078375], [-0.1271878, 51.5079462],
-          [-0.1269658, 51.5084382], [-0.1259345, 51.5087083], [-0.1258565, 51.5088057],
-          [-0.1259109, 51.5089131], [-0.129571, 51.509015], [-0.1258905, 51.5089993], [-0.1295897, 51.5090578],
-          [-0.1275993, 51.5095036], [-0.1278902, 51.5096485], [-0.1279969, 51.5096726],
-          [-0.1270075, 51.5082355], [-0.1271651, 51.5095579], [-0.1269844, 51.5095605],
-          [-0.1264742, 51.507179], [-0.1270623, 51.5072746], [-0.1269034, 51.5072517],
-          [-0.1254791, 51.5070025], [-0.1304832, 51.5078357], [-0.1306726, 51.5077553],
-          [-0.130395, 51.5077379], [-0.1296638, 51.509045], [-0.1295471, 51.5089666], [-0.1296258, 51.5089541],
-          [-0.1296473, 51.5090008], [-0.1289692, 51.5076338], [-0.1260543, 51.509548], [-0.1269819, 51.508334],
-          [-0.1257303, 51.5070633], [-0.1256197, 51.5070508], [-0.1256532, 51.5071916],
-          [-0.1269809, 51.5074827], [-0.1258112, 51.5088728], [-0.1269343, 51.5085065],
-          [-0.1288471, 51.5076236], [-0.1293316, 51.5067271], [-0.1270407, 51.5075643]
-        ]
+          [-0.1296263, 51.5062016, 0], [-0.130501, 51.50621, 138], [-0.1294905, 51.5062619, 275],
+          [-0.1299658, 51.506268, 52], [-0.1303024, 51.5062681, 190], [-0.1297912, 51.5063283, 328],
+          [-0.1300822, 51.5063465, 105], [-0.1299367, 51.5063947, 242], [-0.1297621, 51.5064913, 20],
+          [-0.1295293, 51.5065457, 158], [-0.1293838, 51.5066302, 295], [-0.1294711, 51.5067509, 72],
+          [-0.1310032, 51.5067624, 210], [-0.1311667, 51.5067624, 348], [-0.1258535, 51.5071795, 125],
+          [-0.1255009, 51.5072011, 262], [-0.1261154, 51.5072459, 40], [-0.1254296, 51.5072681, 178],
+          [-0.126319, 51.5072942, 315], [-0.1265033, 51.5073304, 92], [-0.1267264, 51.5073667, 230],
+          [-0.1268816, 51.5073968, 8], [-0.1301791, 51.5076866, 145], [-0.1302567, 51.5078375, 282],
+          [-0.1271878, 51.5079462, 60], [-0.1269658, 51.5084382, 198], [-0.1259345, 51.5087083, 335],
+          [-0.1258565, 51.5088057, 112], [-0.1259109, 51.5089131, 250], [-0.129571, 51.509015, 28],
+          [-0.1258905, 51.5089993, 165], [-0.1295897, 51.5090578, 302], [-0.1275993, 51.5095036, 80],
+          [-0.1278902, 51.5096485, 218], [-0.1279969, 51.5096726, 355], [-0.1270075, 51.5082355, 132],
+          [-0.1271651, 51.5095579, 270], [-0.1269844, 51.5095605, 48], [-0.1264742, 51.507179, 185],
+          [-0.1270623, 51.5072746, 322], [-0.1269034, 51.5072517, 100], [-0.1254791, 51.5070025, 238],
+          [-0.1304832, 51.5078357, 15], [-0.1306726, 51.5077553, 152], [-0.130395, 51.5077379, 290],
+          [-0.1296638, 51.509045, 68], [-0.1295471, 51.5089666, 205], [-0.1296258, 51.5089541, 342],
+          [-0.1296473, 51.5090008, 120], [-0.1289692, 51.5076338, 258], [-0.1260543, 51.509548, 35],
+          [-0.1269819, 51.508334, 172], [-0.1257303, 51.5070633, 310], [-0.1256197, 51.5070508, 88],
+          [-0.1256532, 51.5071916, 225], [-0.1269809, 51.5074827, 2], [-0.1258112, 51.5088728, 140],
+          [-0.1269343, 51.5085065, 278], [-0.1288471, 51.5076236, 55], [-0.1293316, 51.5067271, 192],
+          [-0.1270407, 51.5075643, 330]
+        ],
+        "contract": {"maxTriangles": 2500, "maxBytes": 150000},
+        "versions": [
+          {
+            "date": "2026-12-31",
+            "by": "Claude Opus 5.6",
+            "note": "A trunk, branches, and leaves in clumps. Same size",
+            "changed": "first",
+            "model": {
+              "url": "models/trees-v1.glb",
+              "version": 1,
+              "from": {
+                "thing": "https://raw.githubusercontent.com/labige44/across-places3d/master/examples/11-trees-and-cars/place3d.json#plane_tree",
+                "version": 2
+              },
+              "license": "CC0-1.0",
+              "credits": [{"name": "Across Places 3D"}],
+              "size": [7.0, 10.0, 7.0],
+              "triangles": 1874,
+              "bytes": 133168,
+              "sha256": "2b12b544d095af2678c408c437836440e8a9b8676b46804bc9c2b32559cf9e04"
+            }
+          }
+        ],
+        "model": {
+          "url": "models/trees-v1.glb",
+          "version": 1,
+          "from": {
+            "thing": "https://raw.githubusercontent.com/labige44/across-places3d/master/examples/11-trees-and-cars/place3d.json#plane_tree",
+            "version": 2
+          },
+          "license": "CC0-1.0",
+          "credits": [{"name": "Across Places 3D"}],
+          "size": [7.0, 10.0, 7.0],
+          "triangles": 1874,
+          "bytes": 133168,
+          "sha256": "2b12b544d095af2678c408c437836440e8a9b8676b46804bc9c2b32559cf9e04"
+        }
       },
       {
         "id": "plane_trees",
         "object": "tree",
         "species": "plane",
-        "repeat": [[-0.1272889, 51.5090086], [-0.1272928, 51.5089125]]
+        "repeat": [[-0.1272889, 51.5090086, 0], [-0.1272928, 51.5089125, 138]],
+        "contract": {"maxTriangles": 2500, "maxBytes": 150000},
+        "versions": [
+          {
+            "date": "2026-12-31",
+            "by": "Claude Opus 5.6",
+            "note": "A trunk, branches, and leaves in clumps. Same size",
+            "changed": "first",
+            "model": {
+              "url": "models/plane_trees-v1.glb",
+              "version": 1,
+              "from": {
+                "thing": "https://raw.githubusercontent.com/labige44/across-places3d/master/examples/11-trees-and-cars/place3d.json#plane_tree",
+                "version": 2
+              },
+              "license": "CC0-1.0",
+              "credits": [{"name": "Across Places 3D"}],
+              "size": [7.0, 10.0, 7.0],
+              "triangles": 1874,
+              "bytes": 133168,
+              "sha256": "2b12b544d095af2678c408c437836440e8a9b8676b46804bc9c2b32559cf9e04"
+            }
+          }
+        ],
+        "model": {
+          "url": "models/plane_trees-v1.glb",
+          "version": 1,
+          "from": {
+            "thing": "https://raw.githubusercontent.com/labige44/across-places3d/master/examples/11-trees-and-cars/place3d.json#plane_tree",
+            "version": 2
+          },
+          "license": "CC0-1.0",
+          "credits": [{"name": "Across Places 3D"}],
+          "size": [7.0, 10.0, 7.0],
+          "triangles": 1874,
+          "bytes": 133168,
+          "sha256": "2b12b544d095af2678c408c437836440e8a9b8676b46804bc9c2b32559cf9e04"
+        }
       },
       {
         "id": "statue_of_james_ii",
@@ -12718,6 +12840,231 @@
               [-0.1304711, 51.5091764]
             ]
           ]
+        }
+      },
+      {
+        "id": "car_white",
+        "object": "car",
+        "name": "White car",
+        "contract": {
+          "nodes": ["wheel_front_left", "wheel_front_right", "wheel_back_left", "wheel_back_right", "headlights"],
+          "maxTriangles": 4000
+        },
+        "versions": [
+          {
+            "date": "2026-12-31",
+            "by": "Claude Opus 5.6",
+            "note": "A real outline, windows, lights, round wheels that a game can turn. Same size",
+            "changed": "first",
+            "model": {
+              "url": "models/car_white-v1.glb",
+              "version": 1,
+              "from": {
+                "thing": "https://raw.githubusercontent.com/labige44/across-places3d/master/examples/11-trees-and-cars/place3d.json#car_white",
+                "version": 2
+              },
+              "license": "CC0-1.0",
+              "credits": [{"name": "Across Places 3D"}],
+              "size": [1.82, 1.5, 4.28],
+              "triangles": 2442,
+              "bytes": 122136,
+              "sha256": "b4f011070f53b0862a2cede5f619c1bf780c2c397868593789e3ec3a544bb071"
+            }
+          }
+        ],
+        "model": {
+          "url": "models/car_white-v1.glb",
+          "version": 1,
+          "from": {
+            "thing": "https://raw.githubusercontent.com/labige44/across-places3d/master/examples/11-trees-and-cars/place3d.json#car_white",
+            "version": 2
+          },
+          "license": "CC0-1.0",
+          "credits": [{"name": "Across Places 3D"}],
+          "size": [1.82, 1.5, 4.28],
+          "triangles": 2442,
+          "bytes": 122136,
+          "sha256": "b4f011070f53b0862a2cede5f619c1bf780c2c397868593789e3ec3a544bb071"
+        }
+      },
+      {
+        "id": "car_dark",
+        "object": "car",
+        "name": "Dark grey car",
+        "contract": {
+          "nodes": ["wheel_front_left", "wheel_front_right", "wheel_back_left", "wheel_back_right", "headlights"],
+          "maxTriangles": 4000
+        },
+        "versions": [
+          {
+            "date": "2026-12-31",
+            "by": "Claude Opus 5.6",
+            "note": "A real outline, windows, lights, round wheels that a game can turn. Same size",
+            "changed": "first",
+            "model": {
+              "url": "models/car_dark-v1.glb",
+              "version": 1,
+              "from": {
+                "thing": "https://raw.githubusercontent.com/labige44/across-places3d/master/examples/11-trees-and-cars/place3d.json#car_dark",
+                "version": 2
+              },
+              "license": "CC0-1.0",
+              "credits": [{"name": "Across Places 3D"}],
+              "size": [1.82, 1.5, 4.28],
+              "triangles": 2442,
+              "bytes": 122136,
+              "sha256": "555a724f3c230b3474fd1b3fa99a2bca881d2a91aca3d2a873d9df14f4735c89"
+            }
+          }
+        ],
+        "model": {
+          "url": "models/car_dark-v1.glb",
+          "version": 1,
+          "from": {
+            "thing": "https://raw.githubusercontent.com/labige44/across-places3d/master/examples/11-trees-and-cars/place3d.json#car_dark",
+            "version": 2
+          },
+          "license": "CC0-1.0",
+          "credits": [{"name": "Across Places 3D"}],
+          "size": [1.82, 1.5, 4.28],
+          "triangles": 2442,
+          "bytes": 122136,
+          "sha256": "555a724f3c230b3474fd1b3fa99a2bca881d2a91aca3d2a873d9df14f4735c89"
+        }
+      },
+      {
+        "id": "car_red",
+        "object": "car",
+        "name": "Red car",
+        "contract": {
+          "nodes": ["wheel_front_left", "wheel_front_right", "wheel_back_left", "wheel_back_right", "headlights"],
+          "maxTriangles": 4000
+        },
+        "versions": [
+          {
+            "date": "2026-12-31",
+            "by": "Claude Opus 5.6",
+            "note": "A real outline, windows, lights, round wheels that a game can turn. Same size",
+            "changed": "first",
+            "model": {
+              "url": "models/car_red-v1.glb",
+              "version": 1,
+              "from": {
+                "thing": "https://raw.githubusercontent.com/labige44/across-places3d/master/examples/11-trees-and-cars/place3d.json#car_red",
+                "version": 2
+              },
+              "license": "CC0-1.0",
+              "credits": [{"name": "Across Places 3D"}],
+              "size": [1.82, 1.5, 4.28],
+              "triangles": 2442,
+              "bytes": 122136,
+              "sha256": "cc8065d7f213cf71c8bdd2efa1628edfa4d82738f98604c2db4f9362608fa929"
+            }
+          }
+        ],
+        "model": {
+          "url": "models/car_red-v1.glb",
+          "version": 1,
+          "from": {
+            "thing": "https://raw.githubusercontent.com/labige44/across-places3d/master/examples/11-trees-and-cars/place3d.json#car_red",
+            "version": 2
+          },
+          "license": "CC0-1.0",
+          "credits": [{"name": "Across Places 3D"}],
+          "size": [1.82, 1.5, 4.28],
+          "triangles": 2442,
+          "bytes": 122136,
+          "sha256": "cc8065d7f213cf71c8bdd2efa1628edfa4d82738f98604c2db4f9362608fa929"
+        }
+      },
+      {
+        "id": "car_blue",
+        "object": "car",
+        "name": "Blue car",
+        "contract": {
+          "nodes": ["wheel_front_left", "wheel_front_right", "wheel_back_left", "wheel_back_right", "headlights"],
+          "maxTriangles": 4000
+        },
+        "versions": [
+          {
+            "date": "2026-12-31",
+            "by": "Claude Opus 5.6",
+            "note": "A real outline, windows, lights, round wheels that a game can turn. Same size",
+            "changed": "first",
+            "model": {
+              "url": "models/car_blue-v1.glb",
+              "version": 1,
+              "from": {
+                "thing": "https://raw.githubusercontent.com/labige44/across-places3d/master/examples/11-trees-and-cars/place3d.json#car_blue",
+                "version": 2
+              },
+              "license": "CC0-1.0",
+              "credits": [{"name": "Across Places 3D"}],
+              "size": [1.82, 1.5, 4.28],
+              "triangles": 2442,
+              "bytes": 122136,
+              "sha256": "b58100128c1f015536b44b8e152e14689af19b5cb4761bea1d48bcfc83eece4c"
+            }
+          }
+        ],
+        "model": {
+          "url": "models/car_blue-v1.glb",
+          "version": 1,
+          "from": {
+            "thing": "https://raw.githubusercontent.com/labige44/across-places3d/master/examples/11-trees-and-cars/place3d.json#car_blue",
+            "version": 2
+          },
+          "license": "CC0-1.0",
+          "credits": [{"name": "Across Places 3D"}],
+          "size": [1.82, 1.5, 4.28],
+          "triangles": 2442,
+          "bytes": 122136,
+          "sha256": "b58100128c1f015536b44b8e152e14689af19b5cb4761bea1d48bcfc83eece4c"
+        }
+      },
+      {
+        "id": "taxi",
+        "object": "car",
+        "name": "Taxi",
+        "contract": {
+          "nodes": ["wheel_front_left", "wheel_front_right", "wheel_back_left", "wheel_back_right", "headlights"],
+          "maxTriangles": 4000
+        },
+        "versions": [
+          {
+            "date": "2026-12-31",
+            "by": "Claude Opus 5.6",
+            "note": "A real outline, windows, lights, round wheels that a game can turn. Same size",
+            "changed": "first",
+            "model": {
+              "url": "models/taxi-v1.glb",
+              "version": 1,
+              "from": {
+                "thing": "https://raw.githubusercontent.com/labige44/across-places3d/master/examples/11-trees-and-cars/place3d.json#taxi",
+                "version": 2
+              },
+              "license": "CC0-1.0",
+              "credits": [{"name": "Across Places 3D"}],
+              "size": [1.82, 1.63, 4.28],
+              "triangles": 2454,
+              "bytes": 123568,
+              "sha256": "c7cb19110c8fea40c1af0f4db2395380134f71c45dee7d9a5b5bb31f185ce318"
+            }
+          }
+        ],
+        "model": {
+          "url": "models/taxi-v1.glb",
+          "version": 1,
+          "from": {
+            "thing": "https://raw.githubusercontent.com/labige44/across-places3d/master/examples/11-trees-and-cars/place3d.json#taxi",
+            "version": 2
+          },
+          "license": "CC0-1.0",
+          "credits": [{"name": "Across Places 3D"}],
+          "size": [1.82, 1.63, 4.28],
+          "triangles": 2454,
+          "bytes": 123568,
+          "sha256": "c7cb19110c8fea40c1af0f4db2395380134f71c45dee7d9a5b5bb31f185ce318"
         }
       }
     ]

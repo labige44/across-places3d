@@ -109,6 +109,14 @@ Or read the numbers yourself: `outline`, `y` and `height` are enough to raise a 
 
 3. You improved it? Share yours with `"derivedFrom": "https://their-address/place3d.json#castle"`. [Example 6](../examples/6-complete/place3d.json) takes the castle of example 5 this way.
 
+**One model only?** One command copies it, checks it and writes its author, its licence and its version:
+
+```sh
+python3 tools/place3d.py add place3d.json my_castle --from "https://their-address/place3d.json#castle" --use
+```
+
+Later, `outdated` tells you if they made a better one. [Stay up to date](IMPROVE.md#5-am-i-up-to-date).
+
 **Copy the model into your project** rather than loading it from theirs: their file can change or disappear, and their site did not agree to carry your traffic.
 
 ## Stay safe

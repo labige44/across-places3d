@@ -85,6 +85,14 @@ python3 tools/place3d.py to-geojson place3d.json -o carte.geojson              #
 
 3. Vous l'avez amélioré ? Partagez le vôtre avec `"derivedFrom": "https://leur-adresse/place3d.json#castle"`.
 
+**Un seul modèle ?** Une commande le copie, le contrôle, et écrit son auteur, sa licence et sa version :
+
+```sh
+python3 tools/place3d.py add place3d.json mon_chateau --from "https://leur-adresse/place3d.json#castle" --use
+```
+
+Plus tard, `outdated` vous dira s'ils en ont fait un plus récent. [Rester à jour](AMELIORER.md#5-est-ce-que-je-suis-à-jour-).
+
 **Copiez le modèle dans votre projet** au lieu de le charger depuis chez eux : leur fichier peut changer ou disparaître, et leur site n'a pas accepté de porter votre trafic.
 
 ## Rester prudent

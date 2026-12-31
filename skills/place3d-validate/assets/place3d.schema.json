@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "Across Places 3D, place3d.json 0.4",
-  "description": "One file per 3D place: where it is, what stands there, which 3D files show it, and how others may reuse them. The file is a GeoJSON Feature. Every older file is a valid 0.4 file.",
+  "title": "Across Places 3D, place3d.json 0.5",
+  "description": "One file per 3D place: where it is, what stands there, which 3D files show it, and how others may reuse them. The file is a GeoJSON Feature. Every older file is a valid 0.5 file.",
   "type": "object",
   "required": ["type", "geometry", "properties"],
   "additionalProperties": false,
@@ -21,8 +21,8 @@
       "examples": [[6.8, 46.38, 6.81, 46.4]]
     },
     "geometry": {
-      "oneOf": [{"$ref": "#/$defs/point"}, {"$ref": "#/$defs/lineString"}, {"$ref": "#/$defs/polygon"}, {"$ref": "#/$defs/multiPolygon"}],
-      "description": "Where the place is: a point, a line or an outline, longitude first (GeoJSON, WGS84)."
+      "oneOf": [{"$ref": "#/$defs/point"}, {"$ref": "#/$defs/lineString"}, {"$ref": "#/$defs/polygon"}, {"$ref": "#/$defs/multiPolygon"}, {"type": "null"}],
+      "description": "Where the place is: a point, a line or an outline, longitude first (GeoJSON, WGS84). null for a collection, which is nowhere."
     },
     "properties": {
       "type": "object",
@@ -32,15 +32,15 @@
       "additionalProperties": false,
       "patternProperties": {"^x-": true},
       "properties": {
-        "place3d": {"enum": ["0.1", "0.2", "0.3", "0.4"], "description": "Version of the format.", "examples": ["0.4"]},
+        "place3d": {"enum": ["0.1", "0.2", "0.3", "0.4", "0.5"], "description": "Version of the format.", "examples": ["0.5"]},
         "name": {"type": "string", "minLength": 1, "description": "Name of the project or of the place it shows.", "examples": ["Saint-Gingolph in 3D"]},
         "names": {"$ref": "#/$defs/translations", "description": "The name in other languages.", "examples": [{"fr": "Mairie", "de": "Rathaus"}]},
         "alternateNames": {"type": "array", "items": {"type": "string"}, "description": "Other names of the place.", "examples": [["San Gingolfo"]]},
         "description": {"type": "string", "description": "One line about the place.", "examples": ["The village on both sides of the border."]},
         "country": {"type": "string", "pattern": "^[A-Z]{2}$", "description": "Country, as an ISO 3166-1 alpha-2 code.", "examples": ["CH"]},
         "level": {
-          "enum": ["world", "region", "city", "district", "street", "building", "floor", "room"],
-          "description": "How big the place is.",
+          "enum": ["world", "region", "city", "district", "street", "building", "floor", "room", "collection"],
+          "description": "How big the place is. A collection is not a place: things to take, such as trees and cars, without a position.",
           "examples": ["district"]
         },
         "kind": {
@@ -110,6 +110,12 @@
           "examples": [["windows", "colors"]]
         },
         "sameAs": {"$ref": "#/$defs/sameAs", "description": "Which real place this is.", "examples": [{"wikidata": "Q68136"}]},
+        "copyOf": {
+          "type": "string",
+          "pattern": "^https://[^#]+$",
+          "description": "Address of the place3d.json this file is a copy of. With it, one command says what changed there since.",
+          "examples": ["https://example.org/village/place3d.json"]
+        },
         "partOf": {
           "type": "string",
           "format": "uri",
@@ -141,6 +147,8 @@
         },
         "origin": {"$ref": "#/$defs/anchor", "description": "Zero of the files made for the whole place: ground, whole model, files with origin place."},
         "model": {"$ref": "#/$defs/model", "description": "The whole place in one file. Its origin is the origin of the place."},
+        "versions": {"$ref": "#/$defs/versions"},
+        "contract": {"$ref": "#/$defs/contract"},
         "tiles": {
           "description": "The whole place as 3D Tiles, for a place too big for one file.",
           "type": "object",
@@ -413,6 +421,22 @@
         },
         "triangles": {"type": "integer", "minimum": 1, "description": "Number of triangles.", "examples": [4200]},
         "bytes": {"type": "integer", "minimum": 1, "description": "Size of the file in bytes.", "examples": [812000]},
+        "version": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Number of this version. One more for each new file; the id of the thing never changes.",
+          "examples": [2]
+        },
+        "from": {
+          "description": "Where this file was taken from, without a change. With it, one command asks its author whether there is a newer version.",
+          "type": "object",
+          "required": ["thing"],
+          "additionalProperties": false,
+          "properties": {
+            "thing": {"$ref": "#/$defs/itemRef", "description": "The thing in the file of its author.", "examples": ["https://example.org/place3d.json#plane_tree"]},
+            "version": {"type": "integer", "minimum": 1, "description": "Its number there, on the day it was taken.", "examples": [2]}
+          }
+        },
         "sha256": {
           "type": "string",
           "pattern": "^[0-9a-f]{64}$",
@@ -439,6 +463,72 @@
           },
           "description": "Animations of the file worth knowing.",
           "examples": [[{"name": "doors_open", "loop": false}]]
+        }
+      }
+    },
+    "versions": {
+      "description": "Every version of the model, the one in use included. The id of the thing stays the same. model is a copy of the version in use, so that one goes forward or back by changing nothing else.",
+      "type": "array",
+      "minItems": 1,
+      "items": {"$ref": "#/$defs/version"}
+    },
+    "version": {
+      "description": "One version of the model. Once shared, its file never changes: a better one is a new version.",
+      "type": "object",
+      "required": ["model"],
+      "additionalProperties": false,
+      "patternProperties": {"^x-": true},
+      "properties": {
+        "date": {"type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$", "description": "The day it was made.", "examples": ["2026-12-31"]},
+        "by": {"type": "string", "minLength": 1, "description": "Who made it: a person, a project or an AI.", "examples": ["Marie Example"]},
+        "note": {"type": "string", "minLength": 1, "description": "What is different, in one line for everyone.", "examples": ["Real arches instead of square openings"]},
+        "changed": {
+          "enum": ["first", "shape", "materials", "light", "animation", "size", "other"],
+          "description": "The one layer that changed. first: nothing before it. size: the base itself was corrected, with a better measurement. other: another model in its place, such as another tree.",
+          "examples": ["shape"]
+        },
+        "refused": {"type": "string", "minLength": 1, "description": "Why this version is not wanted here. It stays in the list, so that nobody tries it again.", "examples": ["Too heavy: 434 trees"]},
+        "model": {"$ref": "#/$defs/model", "description": "Its file, with version and sha256."}
+      }
+    },
+    "contract": {
+      "description": "What no version may change. A new file that breaks it is refused.",
+      "type": "object",
+      "minProperties": 1,
+      "additionalProperties": false,
+      "patternProperties": {"^x-": true},
+      "properties": {
+        "size": {
+          "type": "array",
+          "items": {"type": "number", "minimum": 0},
+          "minItems": 3,
+          "maxItems": 3,
+          "description": "Width (x), height (y) and depth (z) in metres.",
+          "examples": [[45, 50, 22]]
+        },
+        "margin": {"type": "number", "minimum": 0, "description": "How far the size, the zero and the named nodes may move, in metres. Default: 3 % of the largest size, 0.1 at least.", "examples": [0.5]},
+        "maxTriangles": {"type": "integer", "minimum": 1, "description": "The most triangles.", "examples": [15000]},
+        "maxBytes": {"type": "integer", "minimum": 1, "description": "The heaviest file, in bytes.", "examples": [3000000]},
+        "nodes": {
+          "type": "array",
+          "minItems": 1,
+          "items": {"type": "string", "minLength": 1},
+          "description": "Names that must stay in the file, at the same place: what a game turns, opens or holds on to. They also prove that the front is still the front.",
+          "examples": [["wheel_front_left", "headlights"]]
+        },
+        "animations": {
+          "type": "array",
+          "minItems": 1,
+          "items": {"type": "string", "minLength": 1},
+          "description": "Animations that must stay, under the same name.",
+          "examples": [["doors_open"]]
+        },
+        "open": {
+          "type": "array",
+          "minItems": 1,
+          "items": {"type": "array", "items": {"type": "number"}, "minItems": 6, "maxItems": 6},
+          "description": "Boxes that must stay empty, so that people and cars still go through: [x, y, z, x, y, z] of two opposite corners, in metres from the zero of the model.",
+          "examples": [[[-6, 0.5, -11, 6, 18, 11]]]
         }
       }
     },
@@ -546,6 +636,8 @@
       "minProperties": 1,
       "properties": {
         "model": {"$ref": "#/$defs/model", "description": "The ground as a 3D file. Its origin is the origin of the place."},
+        "versions": {"$ref": "#/$defs/versions"},
+        "contract": {"$ref": "#/$defs/contract"},
         "heightmap": {
           "description": "The ground as an image of heights, centred on the origin of the place.",
           "type": "object",
@@ -625,6 +717,8 @@
         "period": {"$ref": "#/$defs/period", "description": "The time shown, when it differs from the place.", "examples": ["1900"]},
         "sameAs": {"$ref": "#/$defs/sameAs", "description": "Which real thing this is, with its public numbers.", "examples": [{"wikidata": "Q48435"}]},
         "model": {"$ref": "#/$defs/model", "description": "The shared 3D file."},
+        "versions": {"$ref": "#/$defs/versions"},
+        "contract": {"$ref": "#/$defs/contract"},
         "derivedFrom": {
           "$ref": "#/$defs/itemRef",
           "description": "The version by someone else that this one was made from.",
@@ -680,7 +774,14 @@
           "examples": ["right"]
         },
         "builtUp": {"type": "boolean", "description": "Inside a town, for the speed limit? Gives the limit where there is no sign.", "examples": [true]},
-        "restrictions": {"type": "array", "items": {"$ref": "#/$defs/restriction"}, "description": "Forbidden and compulsory turns."}
+        "restrictions": {"type": "array", "items": {"$ref": "#/$defs/restriction"}, "description": "Forbidden and compulsory turns."},
+        "vehicles": {
+          "type": "array",
+          "minItems": 1,
+          "items": {"$ref": "#/$defs/id"},
+          "description": "What drives here: ids of objects that have a model and no position. An id written twice comes twice as often.",
+          "examples": [["car", "car", "taxi"]]
+        }
       }
     },
     "way": {
@@ -720,6 +821,7 @@
           "examples": [1]
         },
         "laneWidth": {"type": "number", "exclusiveMinimum": 0, "description": "Width of one lane, in metres.", "examples": [3.25]},
+        "laneMarkings": {"type": "boolean", "description": "Are the lanes painted on the ground? Default yes. false: cars share the width without lines, as on a big square.", "examples": [false]},
         "oneway": {"type": "boolean", "description": "One way, in the order of the points?", "examples": [false]},
         "maxspeed": {"type": "number", "exclusiveMinimum": 0, "description": "Speed limit, always in km/h. 20 mph is 32.19, 30 mph is 48.28.", "examples": [50]},
         "maxspeedFrom": {
@@ -784,6 +886,8 @@
         "period": {"$ref": "#/$defs/period", "description": "The time shown, when it differs from the place.", "examples": ["1900"]},
         "sameAs": {"$ref": "#/$defs/sameAs", "description": "Which real thing this is, with its public numbers.", "examples": [{"wikidata": "Q48435"}]},
         "model": {"$ref": "#/$defs/model", "description": "The shared 3D file."},
+        "versions": {"$ref": "#/$defs/versions"},
+        "contract": {"$ref": "#/$defs/contract"},
         "derivedFrom": {
           "$ref": "#/$defs/itemRef",
           "description": "The version by someone else that this one was made from.",
@@ -841,7 +945,9 @@
         "height": {"type": "number", "exclusiveMinimum": 0, "description": "Height of its top above the ground, roof included, in metres.", "examples": [32]},
         "roof": {"$ref": "#/$defs/roof"},
         "facade": {"$ref": "#/$defs/facade"},
-        "model": {"$ref": "#/$defs/model", "description": "The shared 3D file."}
+        "model": {"$ref": "#/$defs/model", "description": "The shared 3D file."},
+        "versions": {"$ref": "#/$defs/versions"},
+        "contract": {"$ref": "#/$defs/contract"}
       }
     },
     "entrance": {
@@ -898,7 +1004,9 @@
         },
         "direction": {"enum": ["up", "down", "both"], "description": "For an escalator.", "examples": ["up"]},
         "access": {"enum": ["public", "customers", "staff", "private"], "description": "Who may go in.", "examples": ["public"]},
-        "model": {"$ref": "#/$defs/model", "description": "The shared 3D file."}
+        "model": {"$ref": "#/$defs/model", "description": "The shared 3D file."},
+        "versions": {"$ref": "#/$defs/versions"},
+        "contract": {"$ref": "#/$defs/contract"}
       }
     },
     "room": {
@@ -930,7 +1038,9 @@
         "access": {"enum": ["public", "customers", "staff", "private"], "description": "Who may go in.", "examples": ["public"]},
         "wheelchair": {"enum": ["yes", "limited", "no"], "description": "Can a wheelchair user get in and around?", "examples": ["yes"]},
         "sameAs": {"$ref": "#/$defs/sameAs", "description": "Which real thing this is, with its public numbers.", "examples": [{"wikidata": "Q48435"}]},
-        "model": {"$ref": "#/$defs/model", "description": "The shared 3D file."}
+        "model": {"$ref": "#/$defs/model", "description": "The shared 3D file."},
+        "versions": {"$ref": "#/$defs/versions"},
+        "contract": {"$ref": "#/$defs/contract"}
       }
     },
     "wall": {
@@ -998,7 +1108,9 @@
         "walls": {"type": "array", "items": {"$ref": "#/$defs/wall"}, "description": "Walls that are not simply the edge of a room."},
         "openings": {"type": "array", "items": {"$ref": "#/$defs/opening"}, "description": "Doors and windows."},
         "objects": {"type": "array", "items": {"$ref": "#/$defs/object"}, "description": "Furniture and things on this level, placed with at."},
-        "model": {"$ref": "#/$defs/model", "description": "This level alone, as a 3D file. Same origin as the building."}
+        "model": {"$ref": "#/$defs/model", "description": "This level alone, as a 3D file. Same origin as the building."},
+        "versions": {"$ref": "#/$defs/versions"},
+        "contract": {"$ref": "#/$defs/contract"}
       }
     },
     "object": {
@@ -1077,6 +1189,8 @@
         "period": {"$ref": "#/$defs/period", "description": "The time shown, when it differs from the place.", "examples": ["1900"]},
         "sameAs": {"$ref": "#/$defs/sameAs", "description": "Which real thing this is, with its public numbers.", "examples": [{"wikidata": "Q48435"}]},
         "model": {"$ref": "#/$defs/model", "description": "The shared 3D file."},
+        "versions": {"$ref": "#/$defs/versions"},
+        "contract": {"$ref": "#/$defs/contract"},
         "variants": {"type": "array", "items": {"$ref": "#/$defs/variant"}, "description": "Other files of the same thing."},
         "derivedFrom": {
           "$ref": "#/$defs/itemRef",
@@ -1163,6 +1277,8 @@
         },
         "style": {"enum": ["realistic", "lowpoly", "voxel", "cartoon", "other"], "description": "Look of the model.", "examples": ["realistic"]},
         "model": {"$ref": "#/$defs/model", "description": "The shared file. Without this block the building is listed but cannot be reused."},
+        "versions": {"$ref": "#/$defs/versions"},
+        "contract": {"$ref": "#/$defs/contract"},
         "variants": {"type": "array", "items": {"$ref": "#/$defs/variant"}, "description": "Other files of the same building."},
         "downloads": {"type": "array", "items": {"$ref": "#/$defs/download"}, "description": "The same building in other formats, or the data it is drawn from."},
         "derivedFrom": {

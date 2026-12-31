@@ -15,17 +15,24 @@ https://github.com/labige44/across-places3d
   place3d.py build FILE -o place.glb     plain volumes in 3D, from the numbers
   place3d.py assemble FILE -o all.glb    the shared models in one .glb, all in place, for any 3D engine
   place3d.py placements FILE -o list.json  where every model stands, in metres, for an engine
+  place3d.py versions FILE [ID]          the versions of each model, and the one in use
+  place3d.py add FILE ID --model NEW.glb the next version of a model, checked, under the same id (--from LINK: someone else's)
+  place3d.py use FILE ID NUMBER          put a version in use: forward, or back
+  place3d.py outdated FILE               ask the authors: is there something newer?
+  place3d.py update FILE ID...           take it, checked; the old version stays
   place3d.py from-osm DATA -o FILE       a first draft from OpenStreetMap
   place3d.py from-geojson MAP -o FILE    a first draft from outlines and heights
   place3d.py to-geojson FILE -o MAP      a layer for any map
-  place3d.py upgrade FILE -o FILE        an older file to 0.4
+  place3d.py upgrade FILE -o FILE        an older file to 0.5
 
 Files come from other people: this program only reads them as data.
 """
 import argparse
 import csv
+import datetime
 import difflib
 import hashlib
+import http.client
 import json
 import math
 import os
@@ -36,7 +43,7 @@ import urllib.parse
 import urllib.request
 import xml.etree.ElementTree as ET
 
-VERSION = "0.4"
+VERSION = "0.5"
 HERE = os.path.dirname(os.path.abspath(__file__))
 AGENT = "place3d-tool/" + VERSION
 
@@ -507,6 +514,23 @@ def positions_of(geometry):
 
 # ---------------------------------------------------------------- glTF binary
 
+def matrix_of(node):
+    if "matrix" in node:
+        m = node["matrix"]
+        return [[m[r + 4 * c] for c in range(4)] for r in range(4)]
+    x, y, z, w = node.get("rotation", (0, 0, 0, 1))
+    s = node.get("scale", (1, 1, 1))
+    t = node.get("translation", (0, 0, 0))
+    r = [[1 - 2 * (y * y + z * z), 2 * (x * y - z * w), 2 * (x * z + y * w)],
+         [2 * (x * y + z * w), 1 - 2 * (x * x + z * z), 2 * (y * z - x * w)],
+         [2 * (x * z - y * w), 2 * (y * z + x * w), 1 - 2 * (x * x + y * y)]]
+    return [[r[i][j] * s[j] for j in range(3)] + [t[i]] for i in range(3)] + [[0, 0, 0, 1]]
+
+
+def matrix_times(a, b):
+    return [[sum(a[i][k] * b[k][j] for k in range(4)) for j in range(4)] for i in range(4)]
+
+
 class Glb:
     """What can be checked in a .glb without drawing it."""
 
@@ -550,26 +574,11 @@ class Glb:
         nodes = self.json.get("nodes", [])
         low, high = [math.inf] * 3, [-math.inf] * 3
 
-        def matrix(node):
-            if "matrix" in node:
-                m = node["matrix"]
-                return [[m[r + 4 * c] for c in range(4)] for r in range(4)]
-            x, y, z, w = node.get("rotation", (0, 0, 0, 1))
-            s = node.get("scale", (1, 1, 1))
-            t = node.get("translation", (0, 0, 0))
-            r = [[1 - 2 * (y * y + z * z), 2 * (x * y - z * w), 2 * (x * z + y * w)],
-                 [2 * (x * y + z * w), 1 - 2 * (x * x + z * z), 2 * (y * z - x * w)],
-                 [2 * (x * z - y * w), 2 * (y * z + x * w), 1 - 2 * (x * x + y * y)]]
-            return [[r[i][j] * s[j] for j in range(3)] + [t[i]] for i in range(3)] + [[0, 0, 0, 1]]
-
-        def times(a, b):
-            return [[sum(a[i][k] * b[k][j] for k in range(4)) for j in range(4)] for i in range(4)]
-
         def walk(index, parent, taken, depth=0):
             if depth > 100:
                 return
             node = nodes[index]
-            here = times(parent, matrix(node))
+            here = matrix_times(parent, matrix_of(node))
             taken = taken or node.get("name") == only
             if taken and "mesh" in node:
                 for part in self.json["meshes"][node["mesh"]]["primitives"]:
@@ -593,10 +602,10 @@ class Glb:
 # ---------------------------------------------------------------- the place
 
 class Place:
-    def __init__(self, path):
+    def __init__(self, path, data=None):
         self.path = path
         self.folder = os.path.dirname(os.path.abspath(path))
-        self.data = load_json(path)
+        self.data = load_json(path) if data is None else data
         if isinstance(self.data, dict) and self.data.get("type") == "FeatureCollection":
             raise SystemExit(f"{path}: this is a list of places. Give one place3d.json.")
         self.props = self.data.get("properties", {}) if isinstance(self.data, dict) else {}
@@ -608,6 +617,8 @@ class Place:
     def origin(self):
         if "origin" in self.props:
             return self.props["origin"]["lon"], self.props["origin"]["lat"]
+        if not self.data.get("geometry"):
+            raise SystemExit(f"{self.path}: is a collection, it is nowhere: nothing to place or to draw. Its models are listed by `read` and `versions`")
         points = positions_of(self.data["geometry"])
         return (sum(p[0] for p in points) / len(points), sum(p[1] for p in points) / len(points))
 
@@ -632,13 +643,15 @@ class Place:
                 return {**{k: v for k, v in base.items() if k not in skip}, **item}
         return item
 
-    def models(self):
-        """Every (path, model, owner)."""
+    def models(self, every=False):
+        """Every (path, model, owner). With `every`, the versions that are not in use too."""
         def walk(value, path, owner):
             if isinstance(value, dict):
                 if "id" in value:
                     owner = value["id"]
                 for key, item in value.items():
+                    if key == "versions" and not every:
+                        continue
                     where = f"{path}.{key}" if path else key
                     if key == "model" and isinstance(item, dict) and "url" in item:
                         yield where, item, owner
@@ -650,6 +663,8 @@ class Place:
 
     def rung(self):
         """How far the file goes."""
+        if not self.data.get("geometry"):
+            return 2, "collection"
         if any(b.get("levels") for b in self.items("buildings")):
             return 4, "interior"
         if self.items("areas") or self.items("ways") or self.items("objects"):
@@ -820,6 +835,9 @@ class Rules:
                 "lanesFrom": "default" if supposed else "file", "widthFrom": "file" if width else "lanes" if not supposed else "default"}
 
 
+PLANTED = ("tree", "street_lamp", "bench", "statue", "fountain")  # what never stands where cars drive
+
+
 def aside(points, distance):
     """The same line, moved to the right of the way it goes (x east, z south)."""
     out = []
@@ -904,6 +922,9 @@ class RoadNet:
                 for i, p in enumerate(line):
                     met[key(p)] = met.get(key(p), 0) + (2 if i in (0, len(line) - 1) else 1)
         self.pieces, self.nodes = [], {}
+        self.surfaces = [[[self.frame.local(p) for p in ring] for ring in group] for a in place.items("areas") if a["kind"] == "road" for group in rings_of(a["geometry"])]
+        self.planted = [(self.frame.local(p), item) for item in map(place.filled, place.items("objects")) if item["object"] in PLANTED
+                        for p in ([[item["anchor"]["lon"], item["anchor"]["lat"]]] if "anchor" in item else []) + item.get("repeat", [])]
         for way in self.ways:
             share, n = self.rules.profile(way), 0
             for line in lines_of(way["geometry"]):
@@ -917,7 +938,9 @@ class RoadNet:
                     if len(points) < 2:
                         continue
                     n += 1
-                    piece = {"id": f"{way['id']}.{n}", "way": way, "points": points, "from": a, "to": b, "length": long(points), **share}
+                    piece = {"id": f"{way['id']}.{n}", "way": way, "points": points, "from": a, "to": b, **share, "left": share["width"] / 2, "right": share["width"] / 2}
+                    self.fit(piece)
+                    piece["length"] = long(piece["points"])
                     self.pieces.append(piece)
                     self.nodes.setdefault(a, []).append((piece, True))
                     self.nodes.setdefault(b, []).append((piece, False))
@@ -930,6 +953,91 @@ class RoadNet:
         for piece in self.pieces:
             self.make_lanes(piece)
         self.place_controls()
+
+    def fit(self, piece):
+        """A fact wins over a guess: the outline of the roadway, then the trees and lamps that stand beside it.
+
+        The line of a road says where it goes, not where its middle is: the piece is moved to the middle of its roadway.
+        """
+        way, points = piece["way"], piece["points"]
+        if way.get("tunnel") or way.get("bridge") or way.get("layer"):  # what is on the ground says nothing of it
+            return
+        found, count = self.outline(points) if self.surfaces else None, 1 if piece["single"] else piece["ahead"] + piece["back"]
+        if found and piece["oneway"] and not piece["back"] and (piece["lanesFrom"] == "default" and way.get("laneMarkings") is False):
+            # no line on the ground and no number in the file: as many as fit side by side
+            count = max(1, int(sum(found) / self.rules.classes[self.rules.class_of(way)]["laneWidth"] + 0.1))
+            piece["ahead"], piece["lanesFrom"] = count, "width"
+        if found and not (0.7 < sum(found) / piece["width"] < 1.4 if piece["widthFrom"] == "file" else 2 <= sum(found) / count <= 5.5):
+            found = None  # it is the outline of another road, that this one only crosses
+        if found:
+            piece["left"], piece["right"], piece["outlined"] = *found, True
+            if piece["widthFrom"] == "file":  # the width that someone wrote stays, only the middle moves
+                middle, half = (found[1] - found[0]) / 2, piece["width"] / 2
+                piece["left"], piece["right"] = half - middle, half + middle
+            else:
+                piece["widthFrom"] = "outline"
+        elif piece["widthFrom"] != "file":
+            half, least = piece["width"] / 2, 0.75 * piece["width"]  # a guess may be a quarter too wide, not more
+            free = {1: half, -1: half}
+            box = [f(p[k] for p in points) + d * half for f, d in ((min, -1), (max, 1)) for k in (0, 1)]
+            for spot, _ in self.planted:
+                if box[0] < spot[0] < box[2] and box[1] < spot[1] < box[3]:
+                    at, far = where_on(points, spot)
+                    if far < half and 0 < at < long(points):
+                        here, (dx, dz) = along(points, at)
+                        side = 1 if (spot[0] - here[0]) * -dz + (spot[1] - here[1]) * dx > 0 else -1
+                        free[side] = min(free[side], far - 0.4)
+            if free[1] + free[-1] < 2 * half and free[1] + free[-1] >= least and min(free.values()) > 0:
+                piece["left"], piece["right"], piece["widthFrom"] = free[-1], free[1], "beside"
+        if piece["widthFrom"] in ("outline", "beside"):
+            piece["width"] = round(piece["left"] + piece["right"], 2)
+            if "laneWidth" not in way or way["laneWidth"] * count > piece["width"]:
+                piece["lane"] = piece["width"] / count
+        if abs(piece["right"] - piece["left"]) > 0.02:
+            piece["points"] = clean(aside(points, (piece["right"] - piece["left"]) / 2))
+
+    def outline(self, points):
+        """How far the edge of the roadway is, on the left and on the right of a line that runs in it: the middle values, or None."""
+        size, left, right = long(points), [], []
+        count = max(3, min(40, int(size / 4)))
+        for i in range(count):
+            spot, (dx, dz) = along(points, size * (i + 0.5) / count)
+            home = next((g for g in self.surfaces if inside(spot, g[0]) and not any(inside(spot, hole) for hole in g[1:])), None)
+            if not home:
+                continue
+            for out, (nx, nz) in ((left, (dz, -dx)), (right, (-dz, dx))):
+                best = math.inf
+                for ring in home:
+                    for a, b in zip(ring, ring[1:] + ring[:1]):
+                        ex, ez = b[0] - a[0], b[1] - a[1]
+                        cross = nx * ez - nz * ex
+                        if abs(cross) < 1e-9:
+                            continue
+                        reach = ((a[0] - spot[0]) * ez - (a[1] - spot[1]) * ex) / cross
+                        along_edge = ((a[0] - spot[0]) * nz - (a[1] - spot[1]) * nx) / cross
+                        if reach > 0 and 0 <= along_edge <= 1:
+                            best = min(best, reach)
+                out.append(best)
+        if len(left) < 0.7 * count:
+            return None
+        middle = lambda values: sorted(values)[len(values) // 2]
+        found = middle(left), middle(right)
+        return found if max(found) < 60 else None
+
+    def on_the_road(self):
+        """What is planted in the way of the cars: [(the thing, the piece of road, how far in)]."""
+        out = []
+        for piece in self.pieces:
+            if piece["way"].get("tunnel") or piece["way"].get("bridge"):
+                continue
+            half, points = piece["width"] / 2, piece["points"]
+            box = [f(p[k] for p in points) + d * half for f, d in ((min, -1), (max, 1)) for k in (0, 1)]
+            for spot, item in self.planted:
+                if box[0] < spot[0] < box[2] and box[1] < spot[1] < box[3]:
+                    far = where_on(points, spot)[1]
+                    if far < half - 0.3:
+                        out.append((item, piece, round(half - far, 1)))
+        return out
 
     def away(self, piece, start):
         """Direction of a piece when leaving one of its ends."""
@@ -950,7 +1058,9 @@ class RoadNet:
         for other, begins in ends:
             if other is piece and begins == start:
                 continue
-            theirs, half = self.away(other, begins), other["width"] / 2
+            theirs = self.away(other, begins)
+            beside_right = (mine[1] * theirs[0] - mine[0] * theirs[1] > 0) == begins  # on which side of the other road this one leaves
+            half = other["right"] if beside_right else other["left"]
             across, beside = abs(mine[0] * theirs[1] - mine[1] * theirs[0]), mine[0] * theirs[0] + mine[1] * theirs[1]
             if across > 0.45:  # the sharper the angle, the further back
                 out = max(out, half + min(8, max(0, (half + min(piece["width"] / 2, 5) * max(beside, 0)) / across - half)))
@@ -1105,6 +1215,13 @@ class RoadNet:
                 return name
         return "circle" if any(p["way"].get("ring") for p, _ in ends) else "unsigned"
 
+    def across(self, ways, ring):
+        """Outside diameter and width of a ring, in metres."""
+        middle, mine = centroid(ring), [p for p in self.pieces if any(p["way"] is w for w in ways)]
+        spots = [(math.dist(q, middle), p["width"]) for p in mine for q in p["points"]]
+        width = max(w for _, w in spots)
+        return 2 * (sum(d for d, _ in spots) / len(spots) + width / 2), width
+
     def rings(self):
         """The closed rings of the place, stitched: (ways, points in metres, in the direction of the traffic)."""
         by_name, out = {}, []
@@ -1154,7 +1271,7 @@ def cmd_roads(args):
             "id": piece["id"], "way": way["id"], "name": way.get("name"), "ref": way.get("ref"), "class": net.rules.class_of(way), "rank": net.rules.classes[net.rules.class_of(way)]["rank"],
             "from": names[piece["from"]], "to": names[piece["to"]], "length": round(piece["length"], 1), "width": piece["width"], "widthFrom": piece["widthFrom"],
             "lanesFrom": piece["lanesFrom"], "speed": piece["speed"], "speedFrom": piece["speedFrom"], "oneway": piece["oneway"], "ring": way.get("ring"),
-            "layer": way.get("layer"), "bridge": way.get("bridge"), "tunnel": way.get("tunnel"), "surface": way.get("surface"), "access": way.get("access"), "line": short(piece["points"])}.items() if v is not None})
+            "layer": way.get("layer"), "bridge": way.get("bridge"), "tunnel": way.get("tunnel"), "surface": way.get("surface"), "laneMarkings": way.get("laneMarkings"), "access": way.get("access"), "line": short(piece["points"])}.items() if v is not None})
     for lane in net.lanes:
         data["lanes"].append({"id": lane["id"], "road": lane["piece"]["id"], "index": lane["index"], "width": round(lane["piece"]["lane"], 2), "from": names[lane["from"]], "to": names[lane["to"]],
                               **({"reserved": True} if lane["reserved"] else {}), **({"shared": True} if lane["piece"]["single"] and not lane["piece"]["oneway"] else {}),
@@ -1185,6 +1302,18 @@ def check_traffic(place, report):
     if country in rules.data["left"] and side == "right" or (side == "left" and country and country not in rules.data["left"] + rules.data["unsure"]):
         report.add("warning", "traffic.side", f"one drives on the {'left' if side == 'right' else 'right'} in {country}")
     names = {w["id"] for _, w in roads}
+    try:
+        planted = RoadNet(place).on_the_road()
+    except (KeyError, TypeError, ValueError, IndexError, ZeroDivisionError, SystemExit):
+        planted = []  # what is wrong with the file is said elsewhere
+    blocked = {}
+    for item, piece, deep in planted:
+        blocked.setdefault(piece["way"]["id"], []).append((item, piece, deep))
+    for name, found in blocked.items():
+        item, piece, deep = max(found, key=lambda f: f[2])
+        guess = piece["widthFrom"] in ("lanes", "default", "beside")
+        what = "its width is a guess: measure it, or draw its outline as an area of kind `road`" if guess else "its width, its outline or their positions are wrong"
+        report.add("note" if guess and len(found) < 3 else "warning", name, f"{len(found)} thing{'s' if len(found) > 1 else ''} stand{'' if len(found) > 1 else 's'} where cars drive, such as {item['id']} ({item['object']}), {deep:g} m from the edge: {what}")
     for i, way in roads:
         where = f"ways[{i}]"
         ahead, back, total = way.get("lanesForward"), way.get("lanesBackward"), way.get("lanes")
@@ -1231,6 +1360,7 @@ class Report:
 NEW_IN_02 = {"names", "kind", "authors", "updated", "sameAs", "partOf", "hasPart", "origin", "model", "tiles", "terrain", "areas",
              "ways", "objects", "materials", "viewpoints", "routes", "ambience"}
 NEW_IN_03 = {"downloads", "measured", "illustrated"}
+NEW_IN_05 = {"versions", "contract", "laneMarkings"}
 NEW_IN_04 = {"ref", "class", "ring", "lanesForward", "lanesBackward", "laneWidth", "maxspeed", "maxspeedFrom", "controls"}
 
 
@@ -1339,6 +1469,12 @@ def check_materials(place, report):
 
 
 def check_geometry(place, report):
+    if not place.data.get("geometry"):
+        for i, item in enumerate(place.items("objects")):
+            if any(k in item for k in ("anchor", "repeat", "geometry", "at", "line")):
+                report.add("warning", f"objects[{i}]", "has a position, in a collection that is nowhere")
+        return
+    drive = place.props.get("traffic", {}).get("vehicles", [])
     lon, lat = place.origin()
     frame = Frame(lon, lat)
     here = [frame.local(p) for p in positions_of(place.data["geometry"])]
@@ -1373,7 +1509,7 @@ def check_geometry(place, report):
             if key == "objects":
                 if "at" in item or "line" in item:
                     report.add("error", f"objects[{i}]", "is outdoors: use anchor or geometry. at and line are for things on a level")
-                elif not any(k in item for k in ("anchor", "repeat", "geometry", "count")):
+                elif not any(k in item for k in ("anchor", "repeat", "geometry", "count")) and item.get("id") not in drive:
                     report.add("warning", f"objects[{i}]", "has no place: give anchor, repeat or geometry")
                 for p in item.get("repeat", [])[:1]:
                     near(p, f"objects[{i}].repeat")
@@ -1482,8 +1618,12 @@ UNITS = {"centimetres": 100, "millimetres": 1000, "inches": 39.37, "feet": 3.281
 
 
 def check_models(place, report):
-    for path, model, owner in place.models():
+    seen = []
+    for path, model, owner in place.models(every=True):
         url = model["url"]
+        if model in seen:  # the version in use is written twice
+            continue
+        seen.append(model)
         if model.get("origin") == "place" and "origin" not in place.props:
             report.add("error", path, "says origin: place, but the place has no origin")
         if not model.get("credits"):
@@ -1590,6 +1730,11 @@ def check_openness(place, report):
         used = NEW_IN_04 & {k for w in place.items("ways") for k in w} | ({"traffic"} & set(place.props))
         if used:
             report.add("warning", "place3d", f"says {place.props['place3d']} but uses {', '.join(sorted(used))}: write \"{VERSION}\"")
+    if place.props["place3d"] in ("0.1", "0.2", "0.3", "0.4"):
+        used = {k for t in things(place).values() for k in NEW_IN_05 & set(t)} | {k for _, m, _ in place.models() for k in ("version", "from") if k in m}
+        used |= {"copyOf"} & set(place.props) | {"vehicles"} & set(place.props.get("traffic", {}))
+        if used:
+            report.add("warning", "place3d", f"says {place.props['place3d']} but uses {', '.join(sorted(used))}: write \"{VERSION}\"")
     for licence in sorted(licences(place.props)):
         if licence.count("(") != licence.count(")"):
             report.add("error", "license", f"\"{licence}\": a bracket is missing")
@@ -1628,7 +1773,7 @@ def validate(path):
             report.add("warning", re.sub(r"^properties\.", "", where),
                        f"\"{word}\" is not in the {name} list" + (f". Close words: {', '.join(near)}" if near else ". It is kept, but other tools will not know it"))
     checks = {"ids and links": check_ids, "materials": check_materials, "positions": check_geometry, "buildings": check_buildings,
-              "register numbers": check_registers, "roads": check_traffic, "3D files": check_models, "other files": check_files, "openness": check_openness}
+              "register numbers": check_registers, "roads": check_traffic, "3D files": check_models, "versions": check_versions, "other files": check_files, "openness": check_openness}
     broken, skipped = report.count("error"), []
     for name, check in checks.items():
         try:
@@ -1729,11 +1874,11 @@ def cmd_read(args):
         print(json.dumps(out, ensure_ascii=False, indent=2))
         return 0
     number, name = place.rung()
-    lon, lat = place.origin()
     print(f"{p['name']}  ({p['level']}{', ' + p['kind'] if 'kind' in p else ''}{', ' + p['country'] if 'country' in p else ''})")
     if "description" in p:
         print(p["description"])
-    print(f"Where: {lat:.5f}, {lon:.5f}   Time shown: {p.get('period', 'not said')}   Format {p['place3d']}, step {number} of 4 ({name})")
+    where = "Where: {1:.5f}, {0:.5f}".format(*place.origin()) if place.data["geometry"] else "Nowhere: a collection, to take from"
+    print(f"{where}   Time shown: {p.get('period', 'not said')}   Format {p['place3d']}, step {number} of 4 ({name})")
     print("See it: " + (p.get("url") or p.get("repository")))
     for one in p.get("downloads", []):
         print(f"To take: {one['url']} ({one['format']}{', ' + one['description'] if 'description' in one else ''}), {one['license']}: {terms(one['license'])}")
@@ -1763,7 +1908,7 @@ def cmd_read(args):
             print(f"    to take: {one['url']} ({one['format']}), {one['license']}: {terms(one['license'])}")
         for path, one, owner in place.models():
             if owner == building["id"]:
-                print(f"    model {one['url']}, {one.get('license')}: {terms(one.get('license'))}{measured(place, one)}")
+                print(f"    model {one['url']}{', version ' + str(one['version']) if 'version' in one else ''}, {one.get('license')}: {terms(one.get('license'))}{measured(place, one)}")
         for one in building.get("circulation", []) if args.rooms else []:
             print(f"    {one['kind']} {one['id']}: levels {', '.join(one['levels'])}")
         for one in building.get("entrances", []) if args.rooms else []:
@@ -1780,6 +1925,18 @@ def cmd_read(args):
                     print(f"      {one['kind']} at {one['at'][0]:g}, {one['at'][1]:g}: " + (" - ".join(one["between"]) if "between" in one else "rooms not said"))
     if len(chosen) > args.limit:
         print(f"  … and {len(chosen) - args.limit} more buildings (--limit {len(chosen)})")
+    for item, _, _ in place.objects():
+        model = item.get("model")
+        if model:
+            print(f"  {item['id']}: {item.get('object', 'like ' + item.get('like', ''))}; model {model['url']}{', version ' + str(model['version']) if 'version' in model else ''}, {model.get('license')}: {terms(model.get('license'))}{measured(place, model)}")
+    taken = {m["from"]["thing"].partition("#")[0]: 0 for _, m, _ in place.models() if "from" in m}
+    for _, model, _ in place.models():
+        if "from" in model:
+            taken[model["from"]["thing"].partition("#")[0]] += 1
+    for address, count in taken.items():
+        print(f"Taken from others: {count} models of {address}. Something newer? outdated {args.file}")
+    if "copyOf" in p:
+        print("Copy of: " + p["copyOf"])
     for use in place.items("uses"):
         print("Taken from others: " + next(use[k] for k in ("building", "object", "area") if k in use) + (" (changed)" if use.get("changed") else ""))
     return 0
@@ -2022,7 +2179,7 @@ def draw_roads(out, place, net, lang):
         if len(inner) < 2 or long(inner) < 4 or not near:
             continue
         edge = piece["lane"] * (piece["ahead"] + piece["back"]) / 2
-        for i in range(1, piece["ahead"] + piece["back"]):
+        for i in range(1, piece["ahead"] + piece["back"]) if piece["way"].get("laneMarkings", True) else ():
             middle = i == piece["ahead"]
             (middles if middle else dashes).append(aside(inner, (edge - i * piece["lane"]) * net.hand))
     marks = []
@@ -2201,9 +2358,7 @@ def draw_place(place, units=None, lang="en"):
         out.label(spot, name, room, 11, size)
     across = {}
     for ways, ring in net.rings():
-        half = max(net.rules.profile(w)["width"] for w in ways) / 2
-        middle = centroid(ring)
-        across[ways[0].get("name")] = 2 * (sum(math.dist(p, middle) for p in ring) / len(ring) + half)
+        across[ways[0].get("name")] = net.across(ways, ring)[0]
     named = {}
     widths = {p["way"]["id"]: p["width"] for p in net.pieces}
     for item in place.items("ways"):
@@ -2223,7 +2378,7 @@ def draw_place(place, units=None, lang="en"):
             if placed:
                 break
     for item in place.items("areas"):
-        if "name" in item:
+        if "name" in item and item["kind"] != "road":  # a roadway has the name of its road
             ring = local(max((g[0] for g in rings_of(item["geometry"])), key=lambda r: abs(signed_area(r))))
             width, depth, _ = box_of(ring)
             out.label(interior_point(ring), title_of(item, lang), max(p[0] for p in ring) - min(p[0] for p in ring), 11, units.size(width, depth))
@@ -2362,20 +2517,20 @@ def cmd_measure(args):
     rows = []
     spread = lambda values, write: write(min(values)) if max(values) - min(values) < 0.3 else t(f"{write(min(values))} to {write(max(values))}", f"{write(min(values))} à {write(max(values))}")
     for (name, kind), pieces in sorted(roads.items(), key=lambda r: (rules.classes[r[0][1]]["rank"], -sum(p["length"] for p in r[1]))):
-        guess = any(p["lanesFrom"] == "default" and p["widthFrom"] != "file" for p in pieces)
+        guess = any(p["widthFrom"] not in ("file", "outline") for p in pieces)
+        unsure = any(p["lanesFrom"] == "default" for p in pieces)
         speeds = sorted({(p["speed"], p["speedFrom"]) for p in pieces if p["speed"]})
         count = sorted({1 if p["single"] else p["ahead"] + p["back"] for p in pieces})
         way_ = {p["oneway"] for p in pieces}
         rows.append([name, rules.classes[kind][lang], units.length(sum(p["length"] for p in pieces)), ("≈ " if guess else "") + spread([p["width"] for p in pieces], units.length),
-                     "-".join(map(str, sorted({count[0], count[-1]}))) + (" ?" if guess else ""), " / ".join(dict.fromkeys(units.speed(s) + (" *" if f == "default" else "") for s, f in speeds)) or "?",
+                     "-".join(map(str, sorted({count[0], count[-1]}))) + (" ?" if unsure else ""), " / ".join(dict.fromkeys(units.speed(s) + (" *" if f == "default" else "") for s, f in speeds)) or "?",
                      t("one way", "sens unique") if way_ == {True} else t("both ways", "double sens") if way_ == {False} else t("mixed", "mixte")])
     shown = rows if args.all else [r for r in rows if not r[0].startswith("(")][:30]
     table(t("Roads", "Routes"), [t("Name", "Nom"), t("Type", "Type"), t("Length", "Longueur"), t("Width", "Largeur"), t("Lanes", "Voies"), t("Limit", "Limite"), t("Direction", "Sens")], shown, len(rows) - len(shown))
     if rows:
         out += [t("Width is from kerb to kerb, without the sidewalks. ≈ and ? : not in the file, usual value for this type of road. * : limit that applies without a sign.",
                   "La largeur va de bordure à bordure, sans les trottoirs. ≈ et ? : absent du fichier, valeur habituelle pour ce type de route. * : limite qui s'applique sans panneau."), ""]
-    rings = [[ways[0].get("name", ways[0]["id"]), units.length(2 * (sum(math.dist(p, centroid(ring)) for p in ring) / len(ring) + max(rules.profile(w)["width"] for w in ways) / 2)),
-              units.length(max(rules.profile(w)["width"] for w in ways)), t("has priority", "prioritaire") if ways[0]["ring"] == "roundabout" else t("no priority of its own", "sans priorité propre")] for ways, ring in net.rings()]
+    rings = [[ways[0].get("name", ways[0]["id"]), *(units.length(v) for v in net.across(ways, ring)), t("has priority", "prioritaire") if ways[0]["ring"] == "roundabout" else t("no priority of its own", "sans priorité propre")] for ways, ring in net.rings()]
     table(t("Roundabouts and circles", "Ronds-points et anneaux"), [t("Name", "Nom"), t("Outside diameter", "Diamètre extérieur"), t("Width of the ring", "Largeur de l'anneau"), t("Ring", "Anneau")], rings)
     counts = {}
     for control in net.controls:
@@ -2397,7 +2552,8 @@ def cmd_measure(args):
     rows = []
     for item in place.items("areas"):
         rings = [local(g[0]) for g in rings_of(item["geometry"])]
-        rows.append((not item.get("name"), -sum(abs(signed_area(r)) for r in rings), [title_of(item, lang) or "", word("area", item["kind"]), units.size(*box_of(max(rings, key=lambda r: abs(signed_area(r))))[:2]), units.area(sum(abs(signed_area(r)) for r in rings))]))
+        ground = sum(abs(signed_area(local(r))) * (1 if i == 0 else -1) for g in rings_of(item["geometry"]) for i, r in enumerate(g))  # without the holes
+        rows.append((not item.get("name"), -ground, [title_of(item, lang) or "", word("area", item["kind"]), units.size(*box_of(max(rings, key=lambda r: abs(signed_area(r))))[:2]), units.area(ground)]))
     rows = [r for *_, r in sorted(rows, key=lambda r: r[:2])]
     shown = rows if args.all else rows[:12]
     table(t("Grounds", "Sols et espaces"), [t("Name", "Nom"), t("Type", "Type"), t("Length × width", "Longueur × largeur"), t("Area", "Surface")], shown, len(rows) - len(shown))
@@ -2663,18 +2819,26 @@ def cmd_build(args):
         raise SystemExit(f"No building \"{args.building}\"")
     centre = (chosen[0]["anchor"]["lon"], chosen[0]["anchor"]["lat"]) if args.building else place.origin()
     frame = Frame(*centre)
-    known = sorted(b["height"] - b.get("y", 0) for b in place.items("buildings") if b.get("height"))
-    usual = round(known[len(known) // 2], 1) if len(known) > 4 and not args.building else None
-    guessed = []
+    usual, guessed = None if args.building else middle_height(place), []
     skipped = raise_buildings(mesh, place, chosen, frame, args.building, args.inside, args.cut, usual, guessed)
-    if guessed:
-        print(f"Height not in the file: {len(guessed)} buildings raised at {usual:g} m, the middle height around, in a paler colour ({', '.join(guessed[:4])}{'…' if len(guessed) > 4 else ''})", file=sys.stderr)
+    tell_guessed(guessed, usual)
     if not args.building:
         raise_ground(mesh, place, frame, cars=args.cars)
     if skipped:
         print(f"No outline or no height, not built: {', '.join(skipped[:8])}{'…' if len(skipped) > 8 else ''}", file=sys.stderr)
     save(args.output, mesh.glb(place.props["name"], credit_line(place)))
     return 0
+
+
+def middle_height(place):
+    """For a building whose height is not known: the middle one around, when enough are known."""
+    known = sorted(b["height"] - b.get("y", 0) for b in place.items("buildings") if b.get("height"))
+    return round(known[len(known) // 2], 1) if len(known) > 4 else None
+
+
+def tell_guessed(guessed, usual):
+    if guessed:
+        print(f"Height not in the file: {len(guessed)} buildings raised at {usual:g} m, the middle height around, in a paler colour ({', '.join(guessed[:4])}{'…' if len(guessed) > 4 else ''})", file=sys.stderr)
 
 
 def raise_buildings(mesh, place, chosen, frame, alone=False, inside=False, cut=None, usual=None, guessed=None):
@@ -2748,6 +2912,21 @@ def block(spot, size, heading, low, faces=None):
     return prism([[(x + c[0], z + c[1]) for c in ring]], low, low + size[1], floor=True)
 
 
+def cars_on(net):
+    """Where cars stand on the lanes, to see at a glance how one drives: (spot, direction, heading)."""
+    n = 0
+    for lane in net.lanes:
+        size = long(lane["line"])
+        if lane["reserved"] or lane["piece"]["way"].get("tunnel") or size < 12 or lane["piece"]["single"] and not lane["forward"] or net.rules.class_of(lane["piece"]["way"]) in ("service", "track"):
+            continue
+        at = 6 + (lane["index"] * 7 + len(lane["id"]) * 3) % 9
+        while at < size - 4:
+            spot, (ux, uz) = along(lane["line"], at)
+            yield spot, (ux, uz), math.degrees(math.atan2(-ux, uz))
+            n += 1
+            at += 17 + (n * 11) % 23
+
+
 def raise_roads(mesh, net, cars=False):
     """Roads at their real width: asphalt, lane lines, crossings, stop lines, lights and signs, and cars on the right side of the road."""
     asphalt, white, sign_red, posts, lamps = [], [], [], [], []
@@ -2756,7 +2935,7 @@ def raise_roads(mesh, net, cars=False):
         lift = ROAD + 5 * max(piece["way"].get("layer", 0), 0) * bool(piece["way"].get("bridge"))
         half = piece["width"] / 2
         soft = piece["way"].get("surface") in ("gravel", "dirt", "grass", "sand")
-        mesh_faces = ribbon(piece["points"], -half, half, lift, lift - 0.3)
+        mesh_faces = [] if piece.get("outlined") else ribbon(piece["points"], -half, half, lift, lift - 0.3)  # drawn by its own outline
         if soft:
             mesh.add(piece["id"], mesh_faces, "#b9a888")
         else:
@@ -2768,7 +2947,7 @@ def raise_roads(mesh, net, cars=False):
                 mesh.add(f"{piece['id']}_sidewalk_{side}", ribbon(piece["points"], a, b, KERB, 0), "#cfc8ba")
         inner = cut_line(piece["points"], piece["gapFrom"] + 1, piece["length"] - piece["gapTo"] - 1) if piece["length"] > piece["gapFrom"] + piece["gapTo"] + 6 else []
         edge, paint = piece["lane"] * (piece["ahead"] + piece["back"]) / 2, lift + PAINT - ROAD
-        for i in range(1, piece["ahead"] + piece["back"]) if inner and not soft else ():
+        for i in range(1, piece["ahead"] + piece["back"]) if inner and not soft and piece["way"].get("laneMarkings", True) else ():
             offset = (edge - i * piece["lane"]) * net.hand
             if i == piece["ahead"]:  # between the two directions
                 white += ribbon(inner, offset - 0.08, offset + 0.08, paint)
@@ -2778,7 +2957,7 @@ def raise_roads(mesh, net, cars=False):
                 white += ribbon(cut_line(inner, at, min(at + 3, size)), offset - 0.07, offset + 0.07, paint)
                 at += 8
     for node, ends in net.nodes.items():  # round the joints
-        widths = sorted((p["width"] / 2 for p, _ in ends if not p["way"].get("tunnel")), reverse=True)
+        widths = sorted((p["width"] / 2 for p, _ in ends if not p["way"].get("tunnel") and not p.get("outlined")), reverse=True)
         if len(widths) > 1 and not any(p["way"].get("bridge") for p, _ in ends):
             asphalt += disc(net.frame.local(node), widths[1], ROAD)
     mesh.add("roads", asphalt, "#5b5d63")
@@ -2830,23 +3009,14 @@ def raise_roads(mesh, net, cars=False):
         mesh.add("lamps_" + color[1:], [f for c, faces in lamps if c == color for f in faces], color)
     if cars:
         paints = ("#e9e9ea", "#2f3338", "#8c9196", "#b3352b", "#2f5d8c", "#d9c9a3")
-        bodies, glass, front, rear, n = {}, [], [], [], 0
-        for lane in net.lanes:
-            size = long(lane["line"])
-            if lane["reserved"] or lane["piece"]["way"].get("tunnel") or size < 12 or lane["piece"]["single"] and not lane["forward"] or net.rules.class_of(lane["piece"]["way"]) in ("service", "track"):
-                continue
-            at = 6 + (lane["index"] * 7 + len(lane["id"]) * 3) % 9
-            while at < size - 4:
-                spot, (ux, uz) = along(lane["line"], at)
-                heading = math.degrees(math.atan2(-ux, uz))
-                ahead = lambda d, s=0: (spot[0] + ux * d - uz * s, spot[1] + uz * d + ux * s)
-                bodies.setdefault(paints[n * 5 % 6], []).extend(block(spot, (1.8, 0.75, 4.3), heading, ROAD + 0.25))
-                glass += block(ahead(-0.25), (1.6, 0.55, 2.3), heading, ROAD + 1)
-                for s in (-0.6, 0.6):
-                    front += block(ahead(2.17, s), (0.4, 0.18, 0.06), heading, ROAD + 0.65)
-                    rear += block(ahead(-2.17, s), (0.4, 0.18, 0.06), heading, ROAD + 0.65)
-                n += 1
-                at += 17 + (n * 11) % 23
+        bodies, glass, front, rear = {}, [], [], []
+        for n, (spot, (ux, uz), heading) in enumerate(cars_on(net)):
+            ahead = lambda d, s=0: (spot[0] + ux * d - uz * s, spot[1] + uz * d + ux * s)
+            bodies.setdefault(paints[n * 5 % 6], []).extend(block(spot, (1.8, 0.75, 4.3), heading, ROAD + 0.25))
+            glass += block(ahead(-0.25), (1.6, 0.55, 2.3), heading, ROAD + 1)
+            for s in (-0.6, 0.6):
+                front += block(ahead(2.17, s), (0.4, 0.18, 0.06), heading, ROAD + 0.65)
+                rear += block(ahead(-2.17, s), (0.4, 0.18, 0.06), heading, ROAD + 0.65)
         for color, faces in bodies.items():
             mesh.add("cars_" + color[1:], faces, color)
         mesh.add("cars_glass", glass, "#1f2830")
@@ -2865,6 +3035,8 @@ def raise_ground(mesh, place, frame, modelled=(), cars=False):
         step = 0.008 * min(n, 18)
         for group in rings_of(item["geometry"]):
             top = item.get("y", 0) + step + (0.02 if group_name == "water_areas" else 0)
+            if item["kind"] == "road":
+                top, color = item.get("y", 0) + ROAD, item.get("color", "#5b5d63")
             mesh.add(item["id"], prism([[frame.local(p) for p in ring] for ring in group], top - 0.4, top), color)
     net = RoadNet(place, frame)
     if net.ways:
@@ -3418,7 +3590,7 @@ def cmd_placements(args):
             closed.append(thing["id"])
             continue
         adjust = model.get("adjust", {})
-        out.append({"id": thing["id"], "url": model["url"], "node": model.get("node", ""), "position": [round(v, 4) for v in position], "heading": heading, "scale": scale,
+        out.append({"id": thing["id"], "url": model["url"], **{k: model[k] for k in ("version", "sha256") if k in model}, "node": model.get("node", ""), "position": [round(v, 4) for v in position], "heading": heading, "scale": scale,
                     "adjustScale": adjust.get("scale", 1), "adjustHeading": adjust.get("heading", 0), "adjustOffset": adjust.get("offset", [0, 0, 0]),
                     "requires": model.get("requires", []), "license": model["license"], "credits": [credit_text(c) for c in model.get("credits", [])]})
     head = {"name": place.props["name"], "lat": lat, "lon": lon, "axes": "position and adjustOffset: metres to the east, up, to the south. Angles: degrees, clockwise seen from above."}
@@ -3492,11 +3664,21 @@ def cmd_assemble(args):
         except (ValueError, KeyError, IndexError, TypeError, struct.error, OSError) as error:
             failed.add(item["id"])
             missing.append(f"{item['id']}: {model.get('url')} {error if isinstance(error, ValueError) else 'cannot be read'}")
+    driven = False
+    if args.cars:
+        objects = {o["id"]: place.filled(o) for o, _, _ in place.objects()}
+        fleet = [objects[v] for v in place.props.get("traffic", {}).get("vehicles", []) if "model" in objects.get(v, {})]
+        for n, (spot, _, heading) in enumerate(cars_on(RoadNet(place, frame)) if fleet else ()):
+            car = fleet[int(n * 0.618034 % 1 * len(fleet))]
+            put(car, car["model"], [spot[0], ROAD if args.ground else 0, spot[1]], heading, car.get("scale", 1))
+            driven = True
     volumes, flat = Mesh(), []
     if not args.only_models and "place" not in taken:
-        flat = raise_buildings(volumes, place, [b for b in place.items("buildings") if b["id"] not in modelled], frame)
+        usual, guessed = middle_height(place) if args.ground else None, []
+        flat = raise_buildings(volumes, place, [b for b in place.items("buildings") if b["id"] not in modelled], frame, usual=usual, guessed=guessed)
+        tell_guessed(guessed, usual)
     if args.ground:
-        raise_ground(volumes, place, frame, modelled)
+        raise_ground(volumes, place, frame, modelled, args.cars and not driven)
     if volumes.nodes:
         plain = Source(Glb(volumes.glb(place.props["name"])), whole)
         heights = {}
@@ -3529,6 +3711,627 @@ def cmd_assemble(args):
     for text in missing:
         print("Left out  " + text, file=sys.stderr)
     return 1 if missing else 0
+
+
+# ---------------------------------------------------------------- versions: the same id, a better model
+
+BIGGEST = 200_000_000  # bytes read from one address, at most
+CHANGES = ("first", "shape", "materials", "light", "animation", "size", "other")
+FREE = ("size", "other")  # changes after which the size may differ
+
+
+def things(place):
+    """Every thing that may have a model, by its id. The whole place is "place", its ground "terrain"."""
+    out = {}
+
+    def add(items):
+        for item in items:
+            if isinstance(item, dict) and isinstance(item.get("id"), str):
+                out.setdefault(item["id"], item)
+    for key in ("areas", "ways", "buildings", "objects"):
+        add(place.items(key))
+    for building in place.items("buildings"):
+        for name in ("parts", "circulation", "levels"):
+            add(building.get(name, []))
+        for level in building.get("levels", []):
+            add(level.get("rooms", []))
+            add(level.get("objects", []))
+    if isinstance(place.props.get("terrain"), dict):
+        out.setdefault("terrain", place.props["terrain"])
+    out.setdefault("place", place.props)
+    return out
+
+
+def thing_called(place, name):
+    table = things(place)
+    if name in table:
+        return table[name]
+    near = difflib.get_close_matches(name, table, 3, 0.5)
+    raise SystemExit(f"{place.path}: nothing has the id \"{name}\"" + (f". Close: {', '.join(near)}" if near else ""))
+
+
+def versions_of(thing):
+    """Its versions, the one in use included even when the file does not list any."""
+    known = thing.get("versions", [])
+    if not known and "model" in thing:
+        return [{"changed": "first", "model": {**thing["model"], "version": thing["model"].get("version", 1)}}]
+    return known
+
+
+def number_of(version):
+    return version["model"].get("version", 0)
+
+
+def fingerprint(data):
+    return hashlib.sha256(data).hexdigest()
+
+
+def beside(place, url):
+    """The path of a file kept with the place. Never out of its folder."""
+    file = os.path.normpath(os.path.join(place.folder, urllib.parse.unquote(url)))
+    if re.match(r"^[a-z]+:", url) or not (file + os.sep).startswith(place.folder + os.sep):
+        raise ValueError(f"{url} is not in the folder of the file")
+    return file
+
+
+def bytes_of(place, model):
+    """The file of a model kept beside the place, or None."""
+    try:
+        with open(beside(place, model["url"]), "rb") as handle:
+            return handle.read()
+    except (OSError, ValueError):
+        return None
+
+
+class Web:
+    """Reads what others put online, as data. A mirror reads a folder in place of an address: to work without a network."""
+
+    def __init__(self, mirrors=()):
+        self.mirrors, self.kept = [], {}
+        for one in mirrors or ():
+            start, _, folder = one.rpartition("=")
+            if not start or not os.path.isdir(folder):
+                raise SystemExit(f"--mirror {one}: write ADDRESS=FOLDER, with a folder that exists")
+            self.mirrors.append((start, os.path.abspath(folder)))
+
+    def read(self, address):
+        if address not in self.kept:
+            try:
+                self.kept[address] = self.get(address)
+            except (OSError, ValueError, http.client.HTTPException) as error:
+                self.kept[address] = ValueError(f"{address}: {error}")
+        if isinstance(self.kept[address], ValueError):
+            raise self.kept[address]
+        return self.kept[address]
+
+    def get(self, address):
+        for start, folder in self.mirrors:
+            if address.startswith(start):
+                file = os.path.normpath(os.path.join(folder, urllib.parse.unquote(address[len(start):]).lstrip("/")))
+                if not (file + os.sep).startswith(folder + os.sep) or not os.path.isfile(file):
+                    raise ValueError("is not in the mirror")
+                with open(file, "rb") as handle:
+                    return handle.read()
+        if not address.startswith("https://"):
+            raise ValueError("only addresses in https are read")
+        with urllib.request.urlopen(urllib.request.Request(address, headers={"User-Agent": AGENT}), timeout=30) as answer:
+            if not answer.geturl().startswith("https://"):
+                raise ValueError("leads to an address that is not in https")
+            data = answer.read(BIGGEST + 1)
+        if len(data) > BIGGEST:
+            raise ValueError("is too big")
+        return data
+
+    def place(self, address):
+        try:
+            data = json.loads(self.read(address).decode("utf-8-sig"))
+            place = Place(address, data)
+            things(place)
+        except (UnicodeDecodeError, json.JSONDecodeError, AttributeError, KeyError, TypeError):
+            raise ValueError(f"{address}: is not a place3d.json") from None
+        return place
+
+    def thing(self, link):
+        address, _, name = link.partition("#")
+        thing = things(self.place(address)).get(name)
+        if not isinstance(thing, dict) or not isinstance(thing.get("model"), dict) or not isinstance(thing["model"].get("url"), str):
+            raise LookupError(f"{address}: \"{name}\" is no longer there, or has no model")
+        return thing
+
+    def model(self, link, number=None):
+        """Someone's model: (the thing, what they say of this version, the model, its bytes)."""
+        thing = self.thing(link)
+        said = next((v for v in versions_of(thing) if number_of(v) == (number or thing["model"].get("version", 1))), None)
+        if number and not said:
+            raise LookupError(f"{link}: has no version {number}. It has {', '.join(str(number_of(v)) for v in versions_of(thing))}")
+        model = said["model"] if number else thing["model"]
+        if not model.get("license"):
+            raise ValueError(f"{link}: has no licence, so it may not be reused")
+        data = self.read(urllib.parse.urljoin(link, model["url"]))
+        if "sha256" in model and fingerprint(data) != model["sha256"]:
+            raise ValueError(f"{link}: the file received is not the one described, its sha256 differs")
+        return thing, said or {}, model, data
+
+
+def put_right(point, adjust):
+    x, y, z = (v * adjust.get("scale", 1) for v in point)
+    x, z = turn((x, z), adjust.get("heading", 0))
+    return tuple(v + d for v, d in zip((x, y, z), adjust.get("offset", (0, 0, 0))))
+
+
+def box_here(glb, model, node=None):
+    """The box of a model, or of one of its nodes, once put right by `adjust`."""
+    box = glb.box(node or model.get("node"))
+    if not box:
+        return None
+    corners = [put_right([box[i >> k & 1][k] for k in range(3)], model.get("adjust", {})) for i in range(8)]
+    return [min(c[k] for c in corners) for k in range(3)], [max(c[k] for c in corners) for k in range(3)]
+
+
+def faces_of(glb, model):
+    """Every triangle of a model, in metres from its zero."""
+    source, nodes = Source(glb, Assembly()), glb.json.get("nodes", [])
+
+    def walk(index, above, taken, depth=0):
+        if depth > 100:
+            return
+        node = nodes[index]
+        here = matrix_times(above, matrix_of(node))
+        taken = taken or node.get("name") == model.get("node")
+        for part in glb.json["meshes"][node["mesh"]]["primitives"] if taken and "mesh" in node else ():
+            item = glb.json["accessors"][part["attributes"]["POSITION"]]
+            ratio = NUMBERS[item["componentType"]][2] if item.get("normalized") else 1
+            flat = source.numbers(item)
+            points = [put_right([sum(here[r][k] * flat[i + k] / ratio for k in range(3)) + here[r][3] for r in range(3)], model.get("adjust", {})) for i in range(0, len(flat), 3)]
+            order = source.numbers(glb.json["accessors"][part["indices"]]) if "indices" in part else range(len(points))
+            mode = part.get("mode", 4)
+            for i in range(0, len(order) - 2, 3 if mode == 4 else 1) if mode in (4, 5, 6) else ():
+                yield points[order[0 if mode == 6 else i]], points[order[i + 1]], points[order[i + 2]]
+        for child in node.get("children", []):
+            yield from walk(child, here, taken, depth + 1)
+    scenes = glb.json.get("scenes") or [{"nodes": range(len(nodes))}]
+    for index in scenes[glb.json.get("scene", 0)].get("nodes", []):
+        yield from walk(index, [[float(i == j) for j in range(4)] for i in range(4)], "node" not in model)
+
+
+def goes_through(face, low, high):
+    """Does a triangle enter a box?"""
+    if any(max(p[k] for p in face) <= low[k] or min(p[k] for p in face) >= high[k] for k in range(3)):
+        return False
+    half = [(high[k] - low[k]) / 2 for k in range(3)]
+    a, b, c = ([p[k] - low[k] - half[k] for k in range(3)] for p in face)
+    sides = [[q[k] - p[k] for k in range(3)] for p, q in ((a, b), (b, c), (c, a))]
+    cross = lambda u, v: (u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0])
+    axes = [cross(sides[0], sides[1])] + [cross(side, axis) for side in sides for axis in ((1, 0, 0), (0, 1, 0), (0, 0, 1))]
+    for axis in axes:
+        if max(map(abs, axis)) < 1e-9:  # two parallel lines: no direction to look in
+            continue
+        reach = sum(half[k] * abs(axis[k]) for k in range(3))
+        spots = [sum(p[k] * axis[k] for k in range(3)) for p in (a, b, c)]
+        if min(spots) >= reach or max(spots) <= -reach:
+            return False
+    return True
+
+
+def against(thing, data, model, before=None, changed=None):
+    """Can this file be a version of this thing? Returns what forbids it, and what is worth knowing.
+
+    before: (bytes, model) of the version in use. changed: the layer that is said to change.
+    """
+    contract, stops, notes = thing.get("contract", {}), [], []
+    try:
+        glb = Glb(data)
+        box = box_here(glb, model)
+        triangles = glb.triangles()
+    except (ValueError, KeyError, IndexError, TypeError, struct.error) as error:
+        return [f"the file {error}" if isinstance(error, ValueError) else "the file cannot be read"], []
+    if not box:
+        return ["the file is empty"], []
+    hidden = [e for e in glb.requires if e not in model.get("requires", [])]
+    if hidden:
+        notes.append(f"it cannot be opened without {', '.join(hidden)}")
+    old = old_box = None
+    if before:
+        try:
+            old = Glb(before[0])
+            old_box = box_here(old, before[1])
+        except (ValueError, KeyError, IndexError, TypeError, struct.error):
+            old = None
+    size = [box[1][k] - box[0][k] for k in range(3)]
+    old_size = [old_box[1][k] - old_box[0][k] for k in range(3)] if old_box else None
+    wanted = None if changed == "size" else contract.get("size") or (old_size if changed != "other" else None)
+    margin = contract.get("margin", max(0.1, 0.03 * max(wanted or size)))
+    metres = lambda values: " x ".join(f"{v:.1f}" for v in values)
+    if wanted and any(abs(size[k] - wanted[k]) > margin for k in range(3)):
+        stops.append(f"its size: {metres(size)} m instead of {metres(wanted)} (margin {margin:.2g} m)")
+    elif old_size and any(abs(size[k] - old_size[k]) > margin for k in range(3)):
+        notes.append(f"it measures {metres(size)} m, the one in use {metres(old_size)}")
+    if old_box and changed not in FREE:
+        lift = box[0][1] - old_box[0][1]
+        slide = [(box[0][k] + box[1][k] - old_box[0][k] - old_box[1][k]) / 2 for k in (0, 2)]
+        if abs(lift) > margin or math.hypot(*slide) > margin:
+            stops.append(f"its zero: the model stands {math.hypot(*slide):.1f} m aside and {lift:+.1f} m higher than the one in use")
+    if triangles > contract.get("maxTriangles", math.inf):
+        stops.append(f"its weight: {triangles:,} triangles, {contract['maxTriangles']:,} at most")
+    if len(data) > contract.get("maxBytes", math.inf):
+        stops.append(f"its weight: {len(data):,} bytes, {contract['maxBytes']:,} at most")
+    if old and "maxTriangles" not in contract and triangles > 4 * max(old.triangles(), 250):
+        copies = len(thing.get("repeat", [])) or 1
+        notes.append(f"it has {triangles:,} triangles, {triangles / max(old.triangles(), 1):.0f} times more than the one in use" + (f", and it stands {copies} times" if copies > 1 else ""))
+    for name in contract.get("nodes", []):
+        if name not in glb.names:
+            stops.append(f"the node \"{name}\" is missing")
+            continue
+        here, there = box_here(glb, model, name), box_here(old, before[1], name) if old and name in old.names else None
+        if here and there and changed not in FREE:
+            away = math.dist([(here[0][k] + here[1][k]) / 2 for k in range(3)], [(there[0][k] + there[1][k]) / 2 for k in range(3)])
+            if away > max(margin, 0.1 * max(size)):
+                stops.append(f"the node \"{name}\" moved by {away:.1f} m: is the front still the front?")
+    moves = [a.get("name") for a in glb.json.get("animations", [])]
+    stops += [f"the animation \"{name}\" is missing" for name in contract.get("animations", []) if name not in moves]
+    if contract.get("open"):
+        try:
+            faces = list(faces_of(glb, model))
+            for one in contract["open"]:
+                low, high = [min(one[k], one[k + 3]) for k in range(3)], [max(one[k], one[k + 3]) for k in range(3)]
+                if any(goes_through(face, low, high) for face in faces):
+                    stops.append(f"the way through is blocked, between {', '.join(f'{v:g}' for v in one[:3])} and {', '.join(f'{v:g}' for v in one[3:])}")
+        except (ValueError, KeyError, IndexError, TypeError, struct.error):
+            notes.append("the ways through could not be checked")
+    return stops, notes
+
+
+def new_version(place, name, thing, data, model, said, use, folder="models"):
+    """Writes a file as the next version of a thing. Never over another file. Returns its number."""
+    if "versions" not in thing and "model" in thing:
+        first = versions_of(thing)
+        old = bytes_of(place, thing["model"])
+        if old:
+            first[0]["model"].setdefault("sha256", fingerprint(old))
+        thing["versions"], thing["model"] = first, dict(first[0]["model"])
+    known, digest = thing.setdefault("versions", []), fingerprint(data)
+    twin = next((v for v in known if v["model"].get("sha256") == digest), None)
+    if twin:
+        raise SystemExit(f"{name}: this file is already its version {number_of(twin)}")
+    number = max(map(number_of, known), default=0) + 1
+    url = f"{folder}/{name}-v{number}.glb"
+    file = beside(place, url)
+    if os.path.exists(file):
+        with open(file, "rb") as handle:
+            if handle.read() != data:
+                raise SystemExit(f"{file} is already there, and is another file: nothing is overwritten")
+    else:
+        save(file, data)
+    glb = Glb(data)
+    box = box_here(glb, model)
+    facts = {"size": [round(box[1][k] - box[0][k], 2) for k in range(3)], "triangles": glb.triangles(), "bytes": len(data), "sha256": digest}
+    kept = {k: v for k, v in model.items() if k not in ("url", "version", "from", *facts)}
+    if "node" in model:
+        facts.pop("triangles")  # of the whole file, not of this node
+    if glb.requires:
+        kept["requires"] = glb.requires
+    record = {**{k: v for k, v in said.items() if v}, "model": {"url": url, "version": number, **({"from": model["from"]} if "from" in model else {}), **kept, **facts}}
+    known.append(record)
+    if use:
+        thing["model"] = json.loads(json.dumps(record["model"]))
+    if said.get("changed") == "size" and "size" in thing.get("contract", {}):
+        thing["contract"]["size"] = facts["size"]
+    return number
+
+
+def keep(place, output, date):
+    if "updated" in place.props:
+        place.props["updated"] = date or datetime.date.today().isoformat()
+    place.props["place3d"] = VERSION
+    save(output or place.path, pretty(place.data) + "\n")
+
+
+def tell(name, stops, notes):
+    for text in stops:
+        print(f"  REFUSED {name}: {text}")
+    for text in notes:
+        print(f"  NOTE    {name}: {text}")
+
+
+def cmd_versions(args):
+    place, out = Place(args.file), []
+    if args.id:
+        thing_called(place, args.id)
+    for name, thing in things(place).items():
+        if (args.id and name != args.id) or not ("model" in thing or "versions" in thing):
+            continue
+        used = thing.get("model", {}).get("version", 1 if "model" in thing else 0)
+        out.append({"id": name, "inUse": used, "versions": versions_of(thing), **({"contract": thing["contract"]} if "contract" in thing else {})})
+        if args.json:
+            continue
+        print(f"{name}  {thing.get('name', '')}".rstrip() + ("" if used else "  (no model in use: plain volume)"))
+        for one in versions_of(thing):
+            model = one["model"]
+            facts = [f"{model['triangles']:,} triangles" if "triangles" in model else "", f"{model['bytes'] / 1000:,.0f} kB" if "bytes" in model else "", "from " + model["from"]["thing"] if "from" in model else ""]
+            print(f"  {'>' if number_of(one) == used else ' '} {number_of(one)}  {one.get('date', ''):10}  {one.get('changed', ''):9}  {one.get('note', '')}  [{', '.join(f for f in facts if f)}]".rstrip())
+            if "refused" in one:
+                print(f"         refused: {one['refused']}")
+        for key, value in thing.get("contract", {}).items():
+            print(f"    never changes: {key} {json.dumps(value)}")
+    if args.json:
+        print(json.dumps(out, ensure_ascii=False, indent=2))
+    elif not out:
+        print("No model in this file, so no version")
+    return 0
+
+
+def in_use(place, thing):
+    data = bytes_of(place, thing["model"]) if "model" in thing else None
+    return (data, thing["model"]) if data else None
+
+
+def cmd_add(args):
+    place = Place(args.file)
+    thing = thing_called(place, args.id)
+    first = not versions_of(thing)
+    try:
+        if args.source:
+            _, theirs, model, data = Web(args.mirror).model(args.source, args.version)
+            model = {**model, "from": {"thing": args.source, **({"version": model["version"]} if "version" in model else {})}}
+            said = {"by": args.by or theirs.get("by"), "note": args.note or theirs.get("note")}
+        else:
+            with open(args.model, "rb") as handle:
+                data = handle.read()
+            old = thing.get("model", {})
+            model = {"license": args.license or old.get("license"), "credits": [{"name": c} for c in args.credit] if args.credit else old.get("credits")}
+            model = {k: v for k, v in model.items() if v}
+            said = {"by": args.by, "note": args.note}
+            if "license" not in model:
+                raise SystemExit("Say its licence: --license CC-BY-4.0, for example")
+    except (ValueError, LookupError, OSError) as error:
+        raise SystemExit(str(error))
+    changed = args.changed or ("first" if first else "other" if args.source else None)
+    if not changed:
+        raise SystemExit("Say which layer changed, only one: --changed " + ", ".join(CHANGES[1:]))
+    stops, notes = against(thing, data, model, in_use(place, thing), changed)
+    tell(args.id, stops, notes)
+    if stops:
+        print("Nothing changed. Repair the model, not the contract.")
+        return 1
+    number = new_version(place, args.id, thing, data, model, {"date": args.date or datetime.date.today().isoformat(), **said, "changed": changed}, args.use)
+    keep(place, args.output, args.date)
+    print(f"{args.id}: version {number} {'is in use' if args.use else f'is ready, not in use. To put it in use: use {args.file} {args.id} {number}'}")
+    return 0
+
+
+def cmd_use(args):
+    place = Place(args.file)
+    thing = thing_called(place, args.id)
+    if args.version == 0:
+        if "versions" not in thing and "model" in thing:
+            thing["versions"] = versions_of(thing)
+        if thing.pop("model", None) is None:
+            raise SystemExit(f"{args.id} has no model in use")
+    else:
+        one = next((v for v in versions_of(thing) if number_of(v) == args.version), None)
+        if not one:
+            raise SystemExit(f"{args.id} has no version {args.version}. It has: {', '.join(str(number_of(v)) for v in versions_of(thing)) or 'none'}")
+        if "refused" in one:
+            raise SystemExit(f"{args.id}: version {args.version} was refused: {one['refused']}. Take `refused` out of the file first if you changed your mind")
+        data = bytes_of(place, one["model"])
+        if data is None and not re.match(r"^[a-z]+://", one["model"]["url"]):
+            raise SystemExit(f"{args.id}: {one['model']['url']} is not there")
+        if data and one["model"].get("sha256", fingerprint(data)) != fingerprint(data):
+            raise SystemExit(f"{args.id}: {one['model']['url']} is not the file of version {args.version}, its sha256 differs")
+        thing["model"] = json.loads(json.dumps(one["model"]))
+    keep(place, args.output, args.date)
+    print(f"{args.id}: " + (f"version {args.version} is in use" if args.version else "no model in use, the plain volume is shown"))
+    return 0
+
+
+def cmd_refuse(args):
+    place = Place(args.file)
+    thing = thing_called(place, args.id)
+    one = next((v for v in thing.get("versions", []) if number_of(v) == args.version), None)
+    if not one:
+        raise SystemExit(f"{args.id} has no version {args.version}")
+    if thing.get("model", {}).get("version") == args.version:
+        raise SystemExit(f"{args.id}: version {args.version} is in use. Put another one in use first")
+    last = one.pop("model")
+    one["refused"], one["model"] = args.why, last
+    keep(place, args.output, args.date)
+    print(f"{args.id}: version {args.version} is refused, and stays in the list with its reason")
+    return 0
+
+
+def ask(place, web):
+    """What became, at their author's, of the models taken from others. One dict for each."""
+    uses = {u["as"]: next(u[k] for k in ("building", "object", "area") if k in u) for u in place.items("uses") if "as" in u and not u.get("changed")}
+    whole = place.props.get("copyOf")
+    for name, thing in things(place).items():
+        model = thing.get("model")
+        if not model:
+            continue
+        source = model.get("from") or ({"thing": uses[name]} if name in uses else None)
+        if not source and not whole:
+            continue
+        link = source["thing"] if source else f"{whole}#{name}"
+        have = source.get("version") if source else model.get("version")
+        out = {"id": name, "origin": link, "have": have}
+        try:
+            theirs = web.thing(link)
+        except LookupError as error:
+            if source:
+                yield {**out, "state": "gone", "text": str(error)}
+            else:
+                yield {**out, "state": "yours", "text": "not in the place it was copied from"}
+            continue
+        except ValueError as error:
+            yield {**out, "state": "unreachable", "text": str(error)}
+            continue
+        new, mine = theirs["model"], model.get("sha256")
+        there, sha = new.get("version"), new.get("sha256")
+        shared = {v["model"].get("sha256") for v in versions_of(theirs)}
+        numbers = isinstance(have, int) and isinstance(there, int)
+        if mine and sha and mine == sha:
+            state = "current"
+        elif not source and mine and shared - {None} and mine not in shared:
+            state = "yours"
+        elif numbers and there != have:
+            state = "newer" if there > have else "older"
+        elif mine and sha:
+            state = "changed"
+        else:
+            state = "current" if numbers else "unknown"
+        if state in ("newer", "changed") and any("refused" in v and sha and v["model"].get("sha256") == sha for v in thing.get("versions", [])):
+            state = "refused"
+        out.update(state=state, there=there)
+        if state in ("newer", "changed", "older"):
+            out["what"] = [{"version": number_of(v), **{k: v[k] for k in ("date", "by", "changed", "note") if k in v}} for v in versions_of(theirs)
+                           if "refused" not in v and (have < number_of(v) <= there if numbers and state == "newer" else v["model"].get("sha256") == sha)]
+            if new.get("license") != model.get("license"):
+                out["license"] = [model.get("license"), new.get("license")]
+        yield out
+
+
+def since_the_copy(place, web):
+    """For a file that is a copy of another: what else changed there."""
+    whole = place.props.get("copyOf")
+    if not whole:
+        return None
+    try:
+        there = things(web.place(whole))
+    except ValueError as error:
+        return {"text": str(error)}
+    here = things(place)
+    bare = lambda thing: json.dumps({k: v for k, v in thing.items() if k not in ("model", "versions", "contract", "parts", "levels", "circulation")}, sort_keys=True)
+    ids = [i for i in there if i not in ("place", "terrain")]
+    return {"added": [i for i in ids if i not in here], "removed": [i for i in here if i not in there],
+            "described": [i for i in ids if i in here and bare(here[i]) != bare(there[i])]}
+
+
+SAYS = {"current": "up to date", "newer": "NEWER", "changed": "CHANGED", "older": "the author went back", "refused": "refused here", "yours": "yours",
+        "gone": "GONE", "unreachable": "NO ANSWER", "unknown": "cannot tell: no version and no sha256"}
+
+
+def cmd_outdated(args):
+    place = Place(args.file)
+    web = Web(args.mirror)
+    found, copied = list(ask(place, web)), since_the_copy(place, web)
+    late = [f for f in found if f["state"] in ("newer", "changed")]
+    if args.json:
+        print(json.dumps({"file": args.file, "models": found, **({"copy": copied} if copied else {})}, ensure_ascii=False, indent=2))
+        return 1 if args.strict and late else 0
+    if not found and not copied:
+        print("Nothing to ask: no model says where it comes from (model.from), and the file is not a copy (copyOf)")
+        return 0
+    for one in sorted(found, key=lambda f: f["state"] == "current"):
+        have, there = one["have"], one.get("there")
+        step = f"  {have} -> {there}" if one["state"] in ("newer", "older") else f"  version {have}" if have else ""
+        print(f"{SAYS[one['state']]:12}  {one['id']}{step}   {one['origin']}" + (f"   {one['text']}" if "text" in one else ""))
+        for what in one.get("what", []):
+            print(f"              {what['version']}  {what.get('date', '')}  {what.get('note', 'no note')}" + (f"  ({what['by']})" if "by" in what else ""))
+        if "license" in one:
+            print(f"              LICENCE CHANGED: {one['license'][0]} -> {one['license'][1]}: {terms(one['license'][1])}")
+    for key, text in (("added", "New there"), ("removed", "Only here"), ("described", "Described differently there")):
+        ids = (copied or {}).get(key)
+        if ids:
+            print(f"{text}: {len(ids)} ({', '.join(ids[:8])}{'…' if len(ids) > 8 else ''})")
+    if "text" in (copied or {}):
+        print("NO ANSWER     the place it was copied from: " + copied["text"])
+    if late:
+        print(f"{len(late)} to look at. To take one: update {args.file} {late[0]['id']}")
+    return 1 if args.strict and late else 0
+
+
+def cmd_update(args):
+    place = Place(args.file)
+    if not args.ids and not args.all:
+        raise SystemExit("Say which ones, by their id, or --all. To see them first: outdated " + args.file)
+    for name in args.ids:
+        thing_called(place, name)
+    web, taken, failed = Web(args.mirror), 0, 0
+    states = {one["id"]: one for one in ask(place, web)}
+    for name in args.ids or states:
+        one = states.get(name)
+        if not one:
+            print(f"{name}: does not say where it comes from")
+            failed += 1
+            continue
+        if one["state"] not in ("newer", "changed"):
+            if args.ids or one["state"] in ("gone", "unreachable"):
+                print(f"{name}: {SAYS[one['state']]}" + (f", {one['text']}" if "text" in one else ""))
+            failed += one["state"] in ("gone", "unreachable")
+            continue
+        if "license" in one and not args.new_licence:
+            print(f"{name}: not taken, its licence changed: {one['license'][0]} -> {one['license'][1]} ({terms(one['license'][1])}). To accept it: --new-licence")
+            failed += 1
+            continue
+        thing = things(place)[name]
+        try:
+            _, theirs, model, data = web.model(one["origin"])
+        except (ValueError, LookupError) as error:
+            print(f"{name}: not taken, {error}")
+            failed += 1
+            continue
+        there = {"version": model["version"]} if "version" in model else {}
+        model = {**model, "from": {"thing": one["origin"], **there}}
+        changed = theirs.get("changed") if theirs.get("changed") in CHANGES[1:] else "other"
+        layers = {w.get("changed") for w in one.get("what", [])}
+        stops, notes = against(thing, data, model, in_use(place, thing), next((c for c in FREE if c in layers), changed))
+        tell(name, stops, notes)
+        if stops:
+            failed += 1
+            continue
+        if args.look:
+            print(f"{name}: version {one.get('there')} can be taken")
+            taken += 1
+            continue
+        said = {"date": args.date or datetime.date.today().isoformat(), "by": theirs.get("by"), "note": theirs.get("note"), "changed": changed}
+        before = thing["model"].get("version", 1)
+        try:
+            number = new_version(place, name, thing, data, model, said, not args.wait)
+        except SystemExit:  # brought before, and set aside since: only put it back in use
+            number = number_of(next(v for v in thing["versions"] if v["model"].get("sha256") == fingerprint(data)))
+            if not args.wait:
+                thing["model"] = json.loads(json.dumps(next(v for v in thing["versions"] if number_of(v) == number)["model"]))
+        taken += 1
+        print(f"{name}: version {number} " + ("is ready, not in use" if args.wait else f"is in use. To go back: use {args.file} {name} {before}"))
+    if taken and not args.look:
+        keep(place, args.output, args.date)
+    print(f"{taken} {'can be taken' if args.look else 'taken'}, {failed} not")
+    return 1 if failed else 0
+
+
+def check_versions(place, report):
+    if place.data.get("geometry") is None and place.props["level"] != "collection":
+        report.add("error", "geometry", "is null: only a collection is nowhere")
+    objects = {item.get("id"): place.filled(item) for item, _, _ in place.objects()}
+    for name in place.props.get("traffic", {}).get("vehicles", []):
+        if name not in objects:
+            report.add("error", "traffic.vehicles", f"no object has the id \"{name}\"")
+        elif "model" not in objects[name]:
+            report.add("warning", "traffic.vehicles", f"\"{name}\" has no model")
+    for name, thing in things(place).items():
+        model, known = thing.get("model"), thing.get("versions", [])
+        numbers = [v["model"].get("version") for v in known]
+        if None in numbers:
+            report.add("error", f"{name}.versions", "every version needs a number: model.version")
+        for number in sorted({n for n in numbers if n and numbers.count(n) > 1}):
+            report.add("error", f"{name}.versions", f"two versions have the number {number}")
+        files = {}
+        for one in known:
+            if "sha256" not in one["model"]:
+                report.add("warning", f"{name}.versions", f"version {one['model'].get('version')} has no sha256: nobody can see whether its file changed")
+            if files.setdefault(one["model"]["url"], one["model"].get("sha256")) != one["model"].get("sha256"):
+                report.add("error", f"{name}.versions", f"two versions share the file {one['model']['url']}: once shared, a file does not change")
+        if known and model:
+            used = next((v for v in known if v["model"].get("version") == model.get("version")), None)
+            if not used:
+                report.add("error", f"{name}.model", f"its version, {model.get('version', 'not written')}, is not in versions")
+            elif used["model"] != model:
+                report.add("error", f"{name}.model", f"is not the same as version {model['version']} in versions. The command `use` writes both")
+            elif "refused" in used:
+                report.add("error", f"{name}.model", f"version {model['version']} is refused, yet in use")
+        data = bytes_of(place, model) if model and "contract" in thing else None
+        if data:
+            for text in against(thing, data, model)[0]:
+                report.add("error", f"{name}.contract", "is broken by the model in use: " + text)
 
 
 # ---------------------------------------------------------------- convert
@@ -3622,6 +4425,9 @@ def join(pieces):
 ROADS = {"trunk": "main_road", "primary": "main_road", "secondary": "main_road", "tertiary": "street", "unclassified": "street", "residential": "street",
          "motorway_link": "motorway", "trunk_link": "main_road", "primary_link": "main_road", "secondary_link": "main_road", "tertiary_link": "street"}
 SURFACES = {"paved": "asphalt", "sett": "cobble", "cobblestone": "cobble", "unhewn_cobblestone": "cobble", "ground": "dirt", "earth": "dirt", "concrete:plates": "concrete", "pebblestone": "gravel"}
+
+
+ROADWAYS = {k + end for k in ("motorway", "trunk", "primary", "secondary", "tertiary", "unclassified", "residential", "living_street", "service", "road") for end in ("", "_link")}  # area:highway: where cars drive
 
 
 class FromOsm:
@@ -3771,6 +4577,8 @@ class FromOsm:
         for key, value in (("lanes", lanes), ("lanesForward", ahead), ("lanesBackward", back)):
             if value is not None:
                 item[key] = value
+        if tags.get("lane_markings") in ("yes", "no"):
+            item["laneMarkings"] = tags["lane_markings"] == "yes"
         if tags.get("oneway") in ("yes", "-1", "1", "true") or "ring" in item or (kind == "motorway" and tags.get("oneway") != "no"):
             item["oneway"] = True
         found = re.match(r"^(\d+)(?: ?(mph))?$", tags.get("maxspeed", ""))
@@ -4078,7 +4886,7 @@ class FromOsm:
                 geometry = clip(geometry, self.box)
                 if not geometry:
                     continue
-                kind = self.word("area", tags, ("water", "wetland", "place", "leisure", "amenity", "natural", "landuse", "highway"))
+                kind = "road" if tags.get("area:highway") in ROADWAYS else self.word("area", tags, ("water", "wetland", "place", "leisure", "amenity", "natural", "landuse", "highway"))
                 if kind:
                     item = {"id": slug(tags.get("name") or f"a{e['id']}", self.used)}
                     self.common(e, item)
@@ -4272,7 +5080,7 @@ def cmd_to_geojson(args):
 
 
 def cmd_upgrade(args):
-    """Older files to 0.4: same content, clearer credits, registers as a list."""
+    """Older files to 0.5: same content, clearer credits, registers as a list."""
     place = Place(args.file)
     place.props["place3d"] = VERSION
 
@@ -4352,6 +5160,7 @@ def main(argv=None):
     c.add_argument("--models", help="folder where you put the models that the file keeps online")
     c.add_argument("--inside", action="store_true", help="add the furniture and the things indoors that have a model")
     c.add_argument("--ground", action="store_true", help="add the ground, the streets and the things outdoors, as plain volumes")
+    c.add_argument("--cars", action="store_true", help="put the vehicles of the file (traffic.vehicles) on the lanes, or plain cars when it names none")
     c.add_argument("--only-models", action="store_true", help="leave out the buildings that have no model, instead of raising plain volumes")
     c.add_argument("--altitudes", action="store_true", help="place each thing at its altitude above the origin of the place, instead of on flat ground")
     c.add_argument("-o", "--output", required=True)
@@ -4360,6 +5169,57 @@ def main(argv=None):
     c.add_argument("--inside", action="store_true", help="with the furniture and the things indoors")
     c.add_argument("--altitudes", action="store_true", help="with the altitudes, instead of flat ground")
     c.add_argument("-o", "--output", default="-")
+    c = command("versions", cmd_versions, "List the versions of each model, the one in use (>), and what never changes.")
+    c.add_argument("file")
+    c.add_argument("id", nargs="?", help="only this thing. The whole place is called place")
+    c.add_argument("--json", action="store_true", help="answer in JSON")
+
+    def writes(c):
+        c.add_argument("--date", help="day to write, as 2026-12-31. By default today")
+        c.add_argument("-o", "--output", help="write another file, instead of this one")
+
+    def asks(c):
+        c.add_argument("--mirror", action="append", metavar="ADDRESS=FOLDER", help="read this folder instead of this address, to work without a network")
+    c = command("add", cmd_add, "Add the next version of a model, under the same id. It is checked first, and the older ones stay.")
+    c.add_argument("file")
+    c.add_argument("id")
+    source = c.add_mutually_exclusive_group(required=True)
+    source.add_argument("--model", help="the new .glb")
+    source.add_argument("--from", dest="source", metavar="LINK", help="take the model of someone else: address of their place3d.json, #, id")
+    c.add_argument("--version", type=int, help="with --from: this version, instead of the one they use")
+    c.add_argument("--changed", choices=CHANGES[1:], help="the only layer that changed")
+    c.add_argument("--note", help="what is different, in one line for everyone")
+    c.add_argument("--by", help="who made it")
+    c.add_argument("--license", help="its licence, when it is not the one of the version in use")
+    c.add_argument("--credit", action="append", help="whom to credit, when it is not the same")
+    c.add_argument("--use", action="store_true", help="put it in use at once")
+    asks(c)
+    writes(c)
+    c = command("use", cmd_use, "Put a version in use, forward or back. Nothing else changes. 0: no model, the plain volume.")
+    c.add_argument("file")
+    c.add_argument("id")
+    c.add_argument("version", type=int)
+    writes(c)
+    c = command("refuse", cmd_refuse, "Say why a version is not wanted. It stays in the list, and is not offered again.")
+    c.add_argument("file")
+    c.add_argument("id")
+    c.add_argument("version", type=int)
+    c.add_argument("--why", required=True)
+    writes(c)
+    c = command("outdated", cmd_outdated, "Ask the author of each model taken from elsewhere whether there is something newer. Changes nothing.")
+    c.add_argument("file")
+    c.add_argument("--strict", action="store_true", help="fail when something newer exists, for an automatic check")
+    c.add_argument("--json", action="store_true", help="answer in JSON")
+    asks(c)
+    c = command("update", cmd_update, "Take what is newer, once checked. The version you had stays, one command away.")
+    c.add_argument("file")
+    c.add_argument("ids", nargs="*")
+    c.add_argument("--all", action="store_true", help="everything that is newer")
+    c.add_argument("--look", action="store_true", help="only say what could be taken")
+    c.add_argument("--wait", action="store_true", help="bring it without putting it in use, to compare first")
+    c.add_argument("--new-licence", action="store_true", help="accept a licence that changed")
+    asks(c)
+    writes(c)
     c = command("from-osm", cmd_from_osm, "Make a first draft from OpenStreetMap data (Overpass JSON or .osm), indoor rooms included.")
     c.add_argument("data", help="file to read; with --download, file where the data is kept")
     c.add_argument("--bbox", help="keep only this area: south,west,north,east")
@@ -4387,7 +5247,7 @@ def main(argv=None):
     c.add_argument("file")
     c.add_argument("--rooms", action="store_true", help="with the rooms")
     c.add_argument("-o", "--output", default="-")
-    c = command("upgrade", cmd_upgrade, "Rewrite an older file as 0.4.")
+    c = command("upgrade", cmd_upgrade, "Rewrite an older file as 0.5.")
     c.add_argument("file")
     c.add_argument("-o", "--output", required=True)
     args = parser.parse_args(argv)

@@ -12,7 +12,7 @@ import re
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-SKILLS = ("place3d-read", "place3d-write", "place3d-roads", "place3d-measure", "place3d-validate", "place3d-convert")
+SKILLS = ("place3d-read", "place3d-write", "place3d-roads", "place3d-measure", "place3d-validate", "place3d-convert", "place3d-improve")
 CARRIED = {
     "scripts/place3d.py": "tools/place3d.py",
     "assets/place3d.schema.json": "schema/place3d.schema.json",
@@ -21,10 +21,10 @@ CARRIED = {
     "assets/roads.json": "rules/roads.json",
 }
 ALSO = {"place3d-roads": {"assets/traffic.js": "loaders/three/traffic.js"}}
-REFERENCES = {"place3d-write": ("docs/FIELDS.md", "docs/VOCABULARY.md"), "place3d-read": ("docs/FIELDS.md",), "place3d-validate": ("docs/FIELDS.md",), "place3d-roads": ("docs/COUNTRIES.md",)}
+REFERENCES = {"place3d-write": ("docs/FIELDS.md", "docs/VOCABULARY.md"), "place3d-read": ("docs/FIELDS.md",), "place3d-validate": ("docs/FIELDS.md",), "place3d-roads": ("docs/COUNTRIES.md",), "place3d-improve": ("docs/FIELDS.md",)}
 SECTIONS = [
     ("The place", ["file", "place", "anchor", "sameAs", "registerNumber", "credit", "source", "image"]),
-    ("3D files", ["model", "variant", "download"]),
+    ("3D files", ["model", "version", "contract", "variant", "download"]),
     ("Roads", ["way", "traffic", "control", "restriction"]),
     ("Ground", ["terrain", "area", "trees"]),
     ("Buildings", ["building", "roof", "facade", "buildingPart", "entrance"]),
@@ -33,7 +33,7 @@ SECTIONS = [
     ("Visiting and mood", ["viewpoint", "route", "ambience", "sound"]),
     ("Reuse", ["reuse"]),
 ]
-TITLES = {"file": "The file", "place": "properties (the place)", "buildingPart": "parts of a building", "registerNumber": "number in a register", "reuse": "uses", "sameAs": "sameAs"}
+TITLES = {"version": "versions (of a model)", "contract": "contract (what never changes)", "file": "The file", "place": "properties (the place)", "buildingPart": "parts of a building", "registerNumber": "number in a register", "reuse": "uses", "sameAs": "sameAs"}
 
 
 def read(path):

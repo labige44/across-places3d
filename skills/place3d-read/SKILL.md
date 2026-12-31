@@ -4,7 +4,7 @@ description: Read a place3d.json file (Across Places 3D), the open description o
 license: MIT
 compatibility: Needs Python 3.9 or later. Internet only to fetch files that are online.
 metadata:
-  version: "0.4"
+  version: "0.5"
 ---
 
 # Read a place3d.json
@@ -56,7 +56,7 @@ To answer a question about a detail, open the JSON and look the field up in [ref
    This is a summary, not legal advice: for a product that is sold, tell the user to read the licence itself.
 2. Copy the `.glb` into the project. Keep `credits` and show them where people see them.
 3. Place it, in this order: `adjust` (scale, turn, move), then `heading` of the building, then `anchor`. Rather than compute it, ask the script: `python3 scripts/place3d.py placements FILE` lists every model with its position in metres, and `… assemble FILE -o all.glb` puts them all in one plain `.glb` for any engine (`--models FOLDER` for models kept online and already downloaded).
-4. Does the project have its own `place3d.json`? Add the model to its `uses`, `changed` true or false. If not, the credits are enough: do not create one.
+4. Does the project have its own `place3d.json`? `python3 scripts/place3d.py add FILE ID --from "https://…/place3d.json#ID" --use` copies the model, checks it, and keeps its author, its licence and its version, so that `outdated` can later say whether there is a newer one. For a whole building with its description, add it to `uses`, `changed` true or false. If not, the credits are enough: do not create one.
 
 Turning: `heading` is in degrees clockwise seen from above; in three.js and Godot, `rotation.y = -heading` in radians; in Unity `Quaternion.Euler(0, heading, 0)`, with +Z to the north; in Unreal, yaw = heading, with +Y to the south and 100 units per metre. Axes of the format: +X east, +Y up, +Z south, metres. The file of a part, a level or a room has its zero at the anchor of the building. `outline`, `at` and `line` are `[x, z]` in metres from the anchor of the building.
 

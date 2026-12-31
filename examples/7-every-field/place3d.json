@@ -12,7 +12,7 @@
     ]
   },
   "properties": {
-    "place3d": "0.4",
+    "place3d": "0.5",
     "name": "Example hamlet",
     "names": {"fr": "Hameau d’exemple"},
     "alternateNames": ["Nowhere"],
@@ -23,6 +23,7 @@
     "period": "1890/1920",
     "url": "https://example.org/hamlet",
     "repository": "https://example.org/hamlet/source",
+    "copyOf": "https://example.org/elsewhere/place3d.json",
     "license": {"code": "MIT", "models": "CC0-1.0", "data": "CC0-1.0"},
     "authors": [{"name": "Example Studio", "url": "https://example.org/"}],
     "updated": "2026-12-31",
@@ -71,13 +72,16 @@
           "via": {"lat": 39.9998649, "lon": -29.9999532},
           "to": "church_lane"
         }
-      ]
+      ],
+      "vehicles": ["cart"]
     },
     "model": {
       "url": "https://example.org/models/hamlet.glb",
       "license": "CC0-1.0",
       "credits": [{"name": "Example Studio", "url": "https://example.org/", "license": "CC0-1.0", "role": "models"}],
-      "origin": "place"
+      "origin": "place",
+      "version": 1,
+      "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
     },
     "tiles": {
       "url": "https://example.org/tiles/tileset.json",
@@ -89,7 +93,9 @@
         "url": "https://example.org/models/ground.glb",
         "license": "CC0-1.0",
         "credits": [{"name": "Example Studio", "url": "https://example.org/", "license": "CC0-1.0", "role": "models"}],
-        "origin": "place"
+        "origin": "place",
+        "version": 1,
+        "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
       },
       "heightmap": {
         "url": "https://example.org/ground/height.png",
@@ -100,7 +106,29 @@
         "credits": [{"name": "Example Studio", "url": "https://example.org/", "license": "CC0-1.0", "role": "models"}]
       },
       "altitude": 12,
-      "source": "Invented survey"
+      "source": "Invented survey",
+      "versions": [
+        {
+          "date": "2026-12-28",
+          "changed": "first",
+          "model": {
+            "url": "https://example.org/models/ground.glb",
+            "license": "CC0-1.0",
+            "credits": [
+              {
+                "name": "Example Studio",
+                "url": "https://example.org/",
+                "license": "CC0-1.0",
+                "role": "models"
+              }
+            ],
+            "origin": "place",
+            "version": 1,
+            "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+          }
+        }
+      ],
+      "contract": {"maxBytes": 5000000}
     },
     "ambience": {
       "time": "18:30",
@@ -230,9 +258,32 @@
         "model": {
           "url": "https://example.org/models/green.glb",
           "license": "CC0-1.0",
-          "credits": [{"name": "Example Studio", "url": "https://example.org/", "license": "CC0-1.0", "role": "models"}]
+          "credits": [{"name": "Example Studio", "url": "https://example.org/", "license": "CC0-1.0", "role": "models"}],
+          "version": 1,
+          "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
         },
-        "derivedFrom": "https://example.org/elsewhere/place3d.json#green"
+        "derivedFrom": "https://example.org/elsewhere/place3d.json#green",
+        "versions": [
+          {
+            "date": "2026-12-28",
+            "changed": "first",
+            "model": {
+              "url": "https://example.org/models/green.glb",
+              "license": "CC0-1.0",
+              "credits": [
+                {
+                  "name": "Example Studio",
+                  "url": "https://example.org/",
+                  "license": "CC0-1.0",
+                  "role": "models"
+                }
+              ],
+              "version": 1,
+              "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+            }
+          }
+        ],
+        "contract": {"maxBytes": 5000000}
       },
       {
         "id": "pitch",
@@ -325,9 +376,32 @@
         "model": {
           "url": "https://example.org/models/main_street.glb",
           "license": "CC0-1.0",
-          "credits": [{"name": "Example Studio", "url": "https://example.org/", "license": "CC0-1.0", "role": "models"}]
+          "credits": [{"name": "Example Studio", "url": "https://example.org/", "license": "CC0-1.0", "role": "models"}],
+          "version": 1,
+          "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
         },
-        "derivedFrom": "https://example.org/elsewhere/place3d.json#street"
+        "derivedFrom": "https://example.org/elsewhere/place3d.json#street",
+        "versions": [
+          {
+            "date": "2026-12-28",
+            "changed": "first",
+            "model": {
+              "url": "https://example.org/models/main_street.glb",
+              "license": "CC0-1.0",
+              "credits": [
+                {
+                  "name": "Example Studio",
+                  "url": "https://example.org/",
+                  "license": "CC0-1.0",
+                  "role": "models"
+                }
+              ],
+              "version": 1,
+              "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+            }
+          }
+        ],
+        "contract": {"maxBytes": 5000000}
       },
       {
         "id": "church_lane",
@@ -374,6 +448,7 @@
         },
         "lanes": 1,
         "laneWidth": 4,
+        "laneMarkings": false,
         "oneway": true
       },
       {
@@ -442,8 +517,16 @@
         "wheelchair": "limited",
         "detail": "interior",
         "style": "lowpoly",
+        "contract": {
+          "size": [20.0, 14.0, 10.0],
+          "margin": 0.5,
+          "maxTriangles": 5000,
+          "maxBytes": 500000,
+          "open": [[-1, 20, -1, 1, 24, 1]]
+        },
         "model": {
           "url": "models/hall.glb",
+          "version": 1,
           "license": "CC0-1.0",
           "credits": [{"name": "Example Studio", "url": "https://example.org/", "license": "CC0-1.0", "role": "models"}],
           "size": [20.0, 14.0, 10.0],
@@ -452,6 +535,53 @@
           "sha256": "1c45f35ff5e350c3d75c04996bad88abead6f59ee45b219c117166b32064730f",
           "origin": "anchor"
         },
+        "versions": [
+          {
+            "date": "2026-12-28",
+            "by": "Example Studio",
+            "note": "The plain volume",
+            "changed": "first",
+            "model": {
+              "url": "models/hall.glb",
+              "version": 1,
+              "license": "CC0-1.0",
+              "credits": [
+                {
+                  "name": "Example Studio",
+                  "url": "https://example.org/",
+                  "license": "CC0-1.0",
+                  "role": "models"
+                }
+              ],
+              "size": [20.0, 14.0, 10.0],
+              "triangles": 26,
+              "bytes": 4444,
+              "sha256": "1c45f35ff5e350c3d75c04996bad88abead6f59ee45b219c117166b32064730f",
+              "origin": "anchor"
+            }
+          },
+          {
+            "date": "2026-12-30",
+            "by": "Example Studio",
+            "note": "Windows and a clock",
+            "changed": "shape",
+            "refused": "The clock was never there",
+            "model": {
+              "url": "https://example.org/models/hall-v2.glb",
+              "version": 2,
+              "license": "CC0-1.0",
+              "credits": [
+                {
+                  "name": "Example Studio",
+                  "url": "https://example.org/",
+                  "license": "CC0-1.0",
+                  "role": "models"
+                }
+              ],
+              "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+            }
+          }
+        ],
         "variants": [
           {
             "role": "light",
@@ -517,8 +647,31 @@
                   "license": "CC0-1.0",
                   "role": "models"
                 }
-              ]
-            }
+              ],
+              "version": 1,
+              "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+            },
+            "versions": [
+              {
+                "date": "2026-12-28",
+                "changed": "first",
+                "model": {
+                  "url": "https://example.org/models/bell_tower.glb",
+                  "license": "CC0-1.0",
+                  "credits": [
+                    {
+                      "name": "Example Studio",
+                      "url": "https://example.org/",
+                      "license": "CC0-1.0",
+                      "role": "models"
+                    }
+                  ],
+                  "version": 1,
+                  "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+                }
+              }
+            ],
+            "contract": {"maxBytes": 5000000}
           }
         ],
         "entrances": [
@@ -559,8 +712,31 @@
                   "license": "CC0-1.0",
                   "role": "models"
                 }
-              ]
-            }
+              ],
+              "version": 1,
+              "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+            },
+            "versions": [
+              {
+                "date": "2026-12-28",
+                "changed": "first",
+                "model": {
+                  "url": "https://example.org/models/stairs.glb",
+                  "license": "CC0-1.0",
+                  "credits": [
+                    {
+                      "name": "Example Studio",
+                      "url": "https://example.org/",
+                      "license": "CC0-1.0",
+                      "role": "models"
+                    }
+                  ],
+                  "version": 1,
+                  "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+                }
+              }
+            ],
+            "contract": {"maxBytes": 5000000}
           }
         ],
         "levels": [
@@ -600,8 +776,31 @@
                       "license": "CC0-1.0",
                       "role": "models"
                     }
-                  ]
-                }
+                  ],
+                  "version": 1,
+                  "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+                },
+                "versions": [
+                  {
+                    "date": "2026-12-28",
+                    "changed": "first",
+                    "model": {
+                      "url": "https://example.org/models/lobby.glb",
+                      "license": "CC0-1.0",
+                      "credits": [
+                        {
+                          "name": "Example Studio",
+                          "url": "https://example.org/",
+                          "license": "CC0-1.0",
+                          "role": "models"
+                        }
+                      ],
+                      "version": 1,
+                      "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+                    }
+                  }
+                ],
+                "contract": {"maxBytes": 5000000}
               },
               {
                 "id": "office",
@@ -683,8 +882,32 @@
                   "role": "models"
                 }
               ],
-              "origin": "anchor"
-            }
+              "origin": "anchor",
+              "version": 1,
+              "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+            },
+            "versions": [
+              {
+                "date": "2026-12-28",
+                "changed": "first",
+                "model": {
+                  "url": "https://example.org/models/upstairs.glb",
+                  "license": "CC0-1.0",
+                  "credits": [
+                    {
+                      "name": "Example Studio",
+                      "url": "https://example.org/",
+                      "license": "CC0-1.0",
+                      "role": "models"
+                    }
+                  ],
+                  "origin": "anchor",
+                  "version": 1,
+                  "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+                }
+              }
+            ],
+            "contract": {"maxBytes": 5000000}
           }
         ]
       }
@@ -743,7 +966,8 @@
             }
           }
         ],
-        "derivedFrom": "https://example.org/elsewhere/place3d.json#fountain"
+        "derivedFrom": "https://example.org/elsewhere/place3d.json#fountain",
+        "contract": {"nodes": ["Fountain_01"], "animations": ["water"]}
       },
       {
         "id": "bollards",
@@ -766,8 +990,35 @@
         "object": "fence",
         "geometry": {"type": "LineString", "coordinates": [[-29.9997658, 39.9997839], [-29.999473, 39.9997839]]},
         "size": [1, 1.1, 0.1]
+      },
+      {
+        "id": "cart",
+        "object": "car",
+        "name": "Small cart",
+        "model": {
+          "url": "https://example.org/models/cart.glb",
+          "version": 3,
+          "from": {"thing": "https://example.org/elsewhere/place3d.json#cart", "version": 3},
+          "license": "CC0-1.0",
+          "credits": [{"name": "Example Studio", "url": "https://example.org/", "license": "CC0-1.0", "role": "models"}]
+        }
       }
     ],
-    "x-game": {"spawn": "arrival"}
+    "x-game": {"spawn": "arrival"},
+    "versions": [
+      {
+        "date": "2026-12-28",
+        "changed": "first",
+        "model": {
+          "url": "https://example.org/models/hamlet.glb",
+          "license": "CC0-1.0",
+          "credits": [{"name": "Example Studio", "url": "https://example.org/", "license": "CC0-1.0", "role": "models"}],
+          "origin": "place",
+          "version": 1,
+          "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+        }
+      }
+    ],
+    "contract": {"maxBytes": 5000000}
   }
 }

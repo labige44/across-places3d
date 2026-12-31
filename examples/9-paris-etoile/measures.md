@@ -8,32 +8,32 @@ Sizes come from the outlines of the map unless the file says they were measured.
 
 | Name | Type | Length | Width | Lanes | Limit | Direction |
 |---|---|---|---|---|---|---|
-| Place Charles de Gaulle | Main road | 1,420 ft (433 m) | 128 ft (39 m) | 12 | 30 km/h | one way |
-| Avenue de Wagram | Main road | 672 ft (205 m) | 43 ft (13 m) | 4 | 30 km/h | both ways |
-| Avenue des Champs-Élysées | Main road | 671 ft (205 m) | 75 ft (23 m) to 85 ft (26 m) | 7-8 | 50 km/h | both ways |
-| Avenue de la Grande Armée | Main road | 667 ft (203 m) | 64 ft (19.5 m) to 85 ft (26 m) | 6-8 | 50 km/h | both ways |
-| Avenue de Friedland | Main road | 592 ft (181 m) | 43 ft (13 m) | 4 | 30 km/h | both ways |
-| Avenue d'Iéna | Main road | 575 ft (175 m) | 21 ft (6.5 m) to 43 ft (13 m) | 2-4 | 30 km/h | both ways |
-| Avenue Victor Hugo | Secondary road | 730 ft (223 m) | 21 ft (6.5 m) to 43 ft (13 m) | 2-4 | 30 km/h | both ways |
-| Avenue Marceau | Secondary road | 693 ft (211 m) | 43 ft (13 m) | 4 | 30 km/h | mixed |
-| Avenue Kléber | Secondary road | 661 ft (201 m) | 21 ft (6.5 m) to 43 ft (13 m) | 2-4 | 30 km/h | both ways |
-| Avenue Foch | Secondary road | 590 ft (180 m) | 43 ft (13 m) | 4 | 50 km/h | both ways |
-| Avenue Mac-Mahon | Secondary road | 585 ft (178 m) | 32 ft (9.8 m) | 3 | 30 km/h | one way |
+| Place Charles de Gaulle | Main road | 1,435 ft (437 m) | 87 ft (27 m) to 90 ft (27 m) | 8 | 30 km/h | one way |
+| Avenue de Wagram | Main road | 672 ft (205 m) | ≈ 43 ft (13 m) | 4 | 30 km/h | both ways |
+| Avenue des Champs-Élysées | Main road | 671 ft (205 m) | ≈ 75 ft (23 m) to 85 ft (26 m) | 7-8 | 50 km/h | both ways |
+| Avenue de la Grande Armée | Main road | 667 ft (203 m) | ≈ 64 ft (19.5 m) to 85 ft (26 m) | 6-8 | 50 km/h | both ways |
+| Avenue de Friedland | Main road | 592 ft (181 m) | ≈ 43 ft (13 m) | 4 | 30 km/h | both ways |
+| Avenue d'Iéna | Main road | 575 ft (175 m) | ≈ 21 ft (6.5 m) to 43 ft (13 m) | 2-4 | 30 km/h | both ways |
+| Avenue Victor Hugo | Secondary road | 730 ft (223 m) | ≈ 21 ft (6.5 m) to 43 ft (13 m) | 2-4 | 30 km/h | both ways |
+| Avenue Marceau | Secondary road | 693 ft (211 m) | ≈ 43 ft (13 m) | 4 | 30 km/h | mixed |
+| Avenue Kléber | Secondary road | 661 ft (201 m) | ≈ 21 ft (6.5 m) to 43 ft (13 m) | 2-4 | 30 km/h | both ways |
+| Avenue Foch | Secondary road | 590 ft (180 m) | ≈ 43 ft (13 m) | 4 | 50 km/h | both ways |
+| Avenue Mac-Mahon | Secondary road | 585 ft (178 m) | ≈ 32 ft (9.8 m) | 3 | 30 km/h | one way |
 | Avenue Hoche | Collector road | 725 ft (221 m) | ≈ 20 ft (6 m) to 39 ft (12 m) | 2-4 ? | 30 km/h | both ways |
-| Rue de Presbourg | Local street | 1,726 ft (526 m) | 9.8 ft (3 m) | 1 | 30 km/h | one way |
-| Rue de Tilsitt | Local street | 1,725 ft (526 m) | 9.8 ft (3 m) | 1 | 30 km/h | one way |
-| Avenue Carnot | Local street | 712 ft (217 m) | 20 ft (6 m) to 39 ft (12 m) | 2-4 | 30 km/h / 50 km/h * | both ways |
+| Rue de Presbourg | Local street | 1,726 ft (526 m) | ≈ 9.8 ft (3 m) | 1 | 30 km/h | one way |
+| Rue de Tilsitt | Local street | 1,725 ft (526 m) | ≈ 9.8 ft (3 m) | 1 | 30 km/h | one way |
+| Avenue Carnot | Local street | 712 ft (217 m) | ≈ 20 ft (6 m) to 39 ft (12 m) | 2-4 | 30 km/h / 50 km/h * | both ways |
 | Rue Vernet | Local street | 545 ft (166 m) | ≈ 9.8 ft (3 m) | 1 ? | 30 km/h | one way |
 | Rue Beaujon | Local street | 526 ft (160 m) | ≈ 9.8 ft (3 m) | 1 ? | 30 km/h | one way |
 | Rue Lauriston | Local street | 491 ft (150 m) | ≈ 9.8 ft (3 m) | 1 ? | 30 km/h | one way |
 | Avenue Foch | Local street | 455 ft (139 m) | ≈ 9.8 ft (3 m) | 1 ? | 30 km/h | one way |
-| Rue Arsène Houssaye | Local street | 416 ft (127 m) | 9.8 ft (3 m) | 1 | 30 km/h | one way |
+| Rue Arsène Houssaye | Local street | 416 ft (127 m) | ≈ 9.8 ft (3 m) | 1 | 30 km/h | one way |
 | Rue Troyon | Local street | 310 ft (94 m) | ≈ 9.8 ft (3 m) | 1 ? | 30 km/h | one way |
 | Rue la Pérouse | Local street | 295 ft (90 m) | ≈ 9.8 ft (3 m) | 1 ? | 30 km/h | one way |
 | Rue Anatole de la Forge | Local street | 179 ft (54 m) | ≈ 9.8 ft (3 m) | 1 ? | 30 km/h | one way |
-| Rue du Général Lanrezac | Local street | 164 ft (50 m) | 9.8 ft (3 m) to 20 ft (6 m) | 1-2 | 30 km/h | mixed |
+| Rue du Général Lanrezac | Local street | 164 ft (50 m) | ≈ 9.8 ft (3 m) to 20 ft (6 m) | 1-2 | 30 km/h | mixed |
 | Rue de Traktir | Local street | 108 ft (33 m) | ≈ 9.8 ft (3 m) | 1 ? | 30 km/h | one way |
-| Rue Lord Byron | Local street | 102 ft (31 m) | 9.8 ft (3 m) | 1 | 30 km/h | one way |
+| Rue Lord Byron | Local street | 102 ft (31 m) | ≈ 9.8 ft (3 m) | 1 | 30 km/h | one way |
 | Rue Dumont d'Urville | Local street | 92 ft (28 m) | ≈ 9.8 ft (3 m) | 1 ? | 30 km/h | one way |
 | Rue Brey | Local street | 63 ft (19.3 m) | ≈ 9.8 ft (3 m) | 1 ? | 30 km/h | one way |
 | Rue Rude | Local street | 21 ft (6.3 m) | ≈ 9.8 ft (3 m) | 1 ? | 30 km/h | one way |
@@ -47,7 +47,7 @@ Width is from kerb to kerb, without the sidewalks. ≈ and ? : not in the file, 
 
 | Name | Outside diameter | Width of the ring | Ring |
 |---|---|---|---|
-| Place Charles de Gaulle | 580 ft (177 m) | 128 ft (39 m) | no priority of its own |
+| Place Charles de Gaulle | 549 ft (167 m) | 90 ft (27 m) | no priority of its own |
 
 ## On the road
 
@@ -87,19 +87,19 @@ And 198 more: add `--all`.
 
 | Name | Type | Length × width | Area |
 |---|---|---|---|
-| Place Charles de Gaulle | Pedestrian area | 296 × 295 ft (90 × 90 m) | 68,410 sq ft (6,355 m²) |
+| Roadway of the Place de l'Étoile | Road surface | 547 × 543 ft (167 × 165 m) | 2.91 acres (11,781 m²) |
+| Place Charles de Gaulle | Pedestrian area | 371 × 370 ft (113 × 113 m) | 2.11 acres (8,532 m²) |
 | Place Slavik | Pedestrian area | 77 × 69 ft (23 × 21 m) | 3,804 sq ft (353 m²) |
 | Jardins de l'Avenue Foch | Park | 31 × 14 ft (9.4 × 4.4 m) | 249 sq ft (23 m²) |
-|  | Pedestrian area | 314 × 256 ft (96 × 78 m) | 63,390 sq ft (5,889 m²) |
-|  | Pedestrian area | 308 × 287 ft (94 × 88 m) | 58,281 sq ft (5,414 m²) |
-|  | Pedestrian area | 432 × 233 ft (132 × 71 m) | 57,075 sq ft (5,302 m²) |
-|  | Pedestrian area | 268 × 235 ft (82 × 72 m) | 47,117 sq ft (4,377 m²) |
-|  | Pedestrian area | 266 × 237 ft (81 × 72 m) | 46,925 sq ft (4,360 m²) |
-|  | Pedestrian area | 264 × 230 ft (81 × 70 m) | 43,990 sq ft (4,087 m²) |
-|  | Pedestrian area | 265 × 228 ft (81 × 69 m) | 43,590 sq ft (4,050 m²) |
-|  | Pedestrian area | 265 × 229 ft (81 × 70 m) | 42,062 sq ft (3,908 m²) |
-|  | Pedestrian area | 264 × 229 ft (81 × 70 m) | 41,845 sq ft (3,888 m²) |
+|  | Pedestrian area | 268 × 235 ft (82 × 72 m) | 31,903 sq ft (2,964 m²) |
+|  | Pedestrian area | 266 × 237 ft (81 × 72 m) | 31,514 sq ft (2,928 m²) |
+|  | Pedestrian area | 264 × 229 ft (81 × 70 m) | 31,279 sq ft (2,906 m²) |
+|  | Pedestrian area | 512 × 219 ft (156 × 67 m) | 31,269 sq ft (2,905 m²) |
+|  | Pedestrian area | 265 × 229 ft (81 × 70 m) | 31,158 sq ft (2,895 m²) |
+|  | Pedestrian area | 264 × 224 ft (80 × 68 m) | 30,865 sq ft (2,867 m²) |
+|  | Pedestrian area | 277 × 209 ft (84 × 64 m) | 30,047 sq ft (2,791 m²) |
+|  | Pedestrian area | 264 × 230 ft (81 × 70 m) | 25,604 sq ft (2,379 m²) |
 
-And 28 more: add `--all`.
+And 29 more: add `--all`.
 
 Data: OpenStreetMap contributors (ODbL-1.0)

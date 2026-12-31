@@ -58,8 +58,20 @@ A road may have no class: `kind` is then enough to guess one (a `street` is a lo
 - `width` goes **from kerb to kerb**, without the sidewalks. Sidewalks have their own width in `sidewalk`.
 - `lanes` counts both directions together. `lanesForward` and `lanesBackward` say how they are shared, forward being the order of the points.
 - `laneWidth` when you know it.
+- `laneMarkings: false` when no line is painted between the lanes, as on the ring of the Étoile. The lanes are still there for the cars, but nothing is drawn on the ground.
 
-What is missing is worked out in this order: the width of the file, then the number of lanes times the usual width, then the usual road of this class. The tool always says when it did so.
+**A fact wins over a guess.** The width of a road is worked out in this order:
+
+1. the `width` of the file;
+2. the **outline of the roadway**, an area of kind `road` (`area:highway` in OpenStreetMap). It also gives the true middle: the line of a road says where it goes, not always where its middle is;
+3. the number of lanes times the usual width;
+4. the usual road of this class.
+
+In the last two cases the width is a guess, so a tree, a lamp, a bench, a statue or a fountain that stands inside pushes the edge back, by a quarter of the width at most. When that is not enough, `validate` says what stands where cars drive.
+
+`roads.json` says where each value comes from: `widthFrom` is `file`, `outline`, `beside` (pushed back), `lanes` or `default`.
+
+> **An example, the Étoile.** The map said twelve lanes and gave no width: 12 × 3.25 = 39 m, drawn around a line that is not in the middle. The road covered 47 trees. The outline of the roadway says 27.4 m, and [the City of Paris](https://cdn.paris.fr/paris/2023/12/12/apcq-11-23-triangle-d-or-brFp.pdf) says that the ring went from twelve lanes to eight in early 2024: 27.4 ÷ 8 = 3.4 m each. The two agree, and no tree is on the road.
 
 ## 4. Left or right
 
