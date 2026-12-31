@@ -12,6 +12,58 @@
     }
   },
   "$defs": {
+    "way": {
+      "properties": {
+        "parking": {
+          "description": "Places to park along the road. They stand between the kerb and the lanes, so they count in width: give laneWidth too.",
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "left": {
+              "type": "object",
+              "required": ["layout"],
+              "additionalProperties": false,
+              "description": "The row on the left, looking along the points. Left out: nobody looked.",
+              "properties": {
+                "layout": {"enum": ["parallel", "diagonal", "perpendicular", "none"], "description": "How the cars stand along the kerb. none: no parking on this side.", "examples": ["parallel"]},
+                "width": {"type": "number", "exclusiveMinimum": 0, "description": "Width of the row in metres, from the kerb to the lanes.", "examples": [2]}
+              }
+            },
+            "right": {
+              "type": "object",
+              "required": ["layout"],
+              "additionalProperties": false,
+              "description": "The row on the right, looking along the points. Left out: nobody looked.",
+              "properties": {
+                "layout": {"enum": ["parallel", "diagonal", "perpendicular", "none"], "description": "How the cars stand along the kerb. none: no parking on this side.", "examples": ["parallel"]},
+                "width": {"type": "number", "exclusiveMinimum": 0, "description": "Width of the row in metres, from the kerb to the lanes.", "examples": [2]}
+              }
+            }
+          }
+        },
+        "shoulder": {
+          "description": "Hard shoulder of a motorway: kept free for breakdowns and rescue. It is beside the lanes and does not count in lanes nor in width.",
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "left": {"type": "number", "minimum": 0, "description": "Width on the left, in metres, looking along the points. 0 = none.", "examples": [0]},
+            "right": {"type": "number", "minimum": 0, "description": "Width on the right.", "examples": [3]}
+          }
+        }
+      }
+    },
+    "control": {
+      "properties": {
+        "bikesOnRed": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {"enum": ["left", "straight", "right"]},
+          "description": "For a traffic_light with the small sign for bikes: where a bike may go while it is red. It gives way to everybody, people on foot first.",
+          "examples": [["right"]]
+        }
+      }
+    },
     "object": {
       "properties": {
         "replaces": {

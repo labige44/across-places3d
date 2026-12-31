@@ -48,7 +48,17 @@ python3 tools/places3d.py validate places3d.next.json
 
 Keep `places3d.json` beside it: the others read that one. The same command without `--next` brings you back, and says which fields are not ready yet.
 
-**In 0.9-next today:** `model.paidUse`, the page where a company that your licence does not cover can ask, or pay; and `replaces` on an object, what it hides on the map. The list of changes is short, on purpose: [changes.json](../schema/next/changes.json).
+**In 0.9-next today:**
+
+| Field | Where | What it says |
+|---|---|---|
+| `paidUse` | a model | the page where a company that your licence does not cover can ask, or pay |
+| `replaces` | an object | what it hides on the map |
+| `parking` | a road | the places along the kerb, side by side: `{"right": {"layout": "parallel", "width": 2}}` |
+| `shoulder` | a road | the hard shoulder of a motorway: `{"right": 3}` |
+| `bikesOnRed` | a traffic light | where a bike may go while it is red, giving way to everybody: `["right"]` |
+
+Our tool checks them and copies the last three into `roads.json` for a game. It does not draw them yet. The exact list: [changes.json](../schema/next/changes.json).
 
 ## How an idea gets in
 

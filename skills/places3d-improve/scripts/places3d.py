@@ -1144,7 +1144,7 @@ class RoadNet:
                             lanes = [v for v in lanes if v["to"] == piece[end]] or self.arriving(piece, end, way)
                 for lane in lanes:
                     distance = where_on(lane["line"], spot)[0]
-                    lane["stops"].append({"kind": one["kind"], "distance": round(distance, 1), **({"inferred": True} if one.get("inferred") else {})})
+                    lane["stops"].append({"kind": one["kind"], "distance": round(distance, 1), **({"inferred": True} if one.get("inferred") else {}), **({"bikesOnRed": one["bikesOnRed"]} if one["kind"] == "traffic_light" and one.get("bikesOnRed") else {})})
         for lane in self.lanes:  # whoever enters a roundabout gives way, even when the sign is not on the map
             piece = lane["piece"]
             enters = any(p["way"].get("ring") == "roundabout" for p, _ in self.nodes[lane["to"]]) and not piece["way"].get("ring")
@@ -1298,7 +1298,7 @@ def cmd_roads(args):
             "id": piece["id"], "way": way["id"], "name": way.get("name"), "ref": way.get("ref"), "class": net.rules.class_of(way), "rank": net.rules.classes[net.rules.class_of(way)]["rank"],
             "from": names[piece["from"]], "to": names[piece["to"]], "length": round(piece["length"], 1), "width": piece["width"], "widthFrom": piece["widthFrom"],
             "lanesFrom": piece["lanesFrom"], "speed": piece["speed"], "speedFrom": piece["speedFrom"], "oneway": piece["oneway"], "ring": way.get("ring"),
-            "layer": way.get("layer"), "bridge": way.get("bridge"), "tunnel": way.get("tunnel"), "surface": way.get("surface"), "laneMarkings": way.get("laneMarkings"), "access": way.get("access"), "line": short(piece["points"])}.items() if v is not None})
+            "layer": way.get("layer"), "bridge": way.get("bridge"), "tunnel": way.get("tunnel"), "surface": way.get("surface"), "laneMarkings": way.get("laneMarkings"), "parking": way.get("parking"), "shoulder": way.get("shoulder"), "access": way.get("access"), "line": short(piece["points"])}.items() if v is not None})
     for lane in net.lanes:
         data["lanes"].append({"id": lane["id"], "road": lane["piece"]["id"], "index": lane["index"], "width": round(lane["piece"]["lane"], 2), "from": names[lane["from"]], "to": names[lane["to"]],
                               **({"reserved": True} if lane["reserved"] else {}), **({"shared": True} if lane["piece"]["single"] and not lane["piece"]["oneway"] else {}),

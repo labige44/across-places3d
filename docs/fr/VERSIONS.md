@@ -48,7 +48,17 @@ python3 tools/places3d.py validate places3d.next.json
 
 Gardez `places3d.json` à côté : c'est celui que lisent les autres. La même commande sans `--next` vous ramène en arrière, et dit quels champs ne sont pas encore prêts.
 
-**Dans 0.9-next aujourd'hui :** `model.paidUse`, la page où une entreprise que votre licence ne couvre pas peut demander, ou payer ; et `replaces` sur un objet, ce qu'il cache sur la carte. La liste des changements est courte, exprès : [changes.json](../../schema/next/changes.json).
+**Dans 0.9-next aujourd'hui :**
+
+| Champ | Où | Ce qu'il dit |
+|---|---|---|
+| `paidUse` | un modèle | la page où une entreprise que votre licence ne couvre pas peut demander, ou payer |
+| `replaces` | un objet | ce qu'il cache sur la carte |
+| `parking` | une rue | les places le long du trottoir, côté par côté : `{"right": {"layout": "parallel", "width": 2}}` |
+| `shoulder` | une route | la bande d'arrêt d'urgence d'une autoroute : `{"right": 3}` |
+| `bikesOnRed` | un feu | où un vélo peut aller au rouge, en cédant le passage à tous : `["right"]` |
+
+Notre outil les vérifie et recopie les trois derniers dans `roads.json` pour un jeu. Il ne les dessine pas encore. La liste exacte : [changes.json](../../schema/next/changes.json).
 
 ## Comment une idée entre
 

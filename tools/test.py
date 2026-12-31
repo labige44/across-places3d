@@ -392,6 +392,33 @@ with tempfile.TemporaryDirectory() as folder:
     json.dump(following, open(trial, "w"))
     code, text = run("validate", trial)
     check("it can in the working version", code == 0, text)
+    # beside the road: places to park, the hard shoulder, the bike that may go on red
+    road = {"id": "avenue", "kind": "street", "class": "main", "width": 11, "lanes": 2, "laneWidth": 3.5, "geometry": {"type": "LineString", "coordinates": [[6.1800, 48.6930], [6.1830, 48.6930]]},
+            "parking": {"left": {"layout": "none"}, "right": {"layout": "parallel", "width": 2}}, "shoulder": {"right": 3},
+            "controls": [{"kind": "traffic_light", "anchor": {"lon": 6.1828, "lat": 48.6930}, "direction": "forward", "bikesOnRed": ["right"]}]}
+    street = {"type": "Feature", "geometry": {"type": "Point", "coordinates": [6.1815, 48.6930]}, "properties": {"places3d": table["next"], "name": "Avenue", "level": "street", "country": "FR", "repository": "https://github.com/example/avenue", "ways": [road]}}
+    beside, lanes_file = os.path.join(folder, "beside.json"), os.path.join(folder, "beside-roads.json")
+
+    def says_beside(change=None, version=None):
+        one = copy.deepcopy(street)
+        one["properties"]["places3d"] = version or table["next"]
+        if change:
+            change(one["properties"]["ways"][0])
+        json.dump(one, open(beside, "w"))
+        return run("validate", beside)
+    code, text = says_beside(version=tool.VERSION)
+    check("parking, shoulder and bikesOnRed are not in the current version", code == 1 and all(w in text for w in ("parking", "shoulder", "bikesOnRed")), text)
+    layout, way_to_go = says_beside(lambda w: w["parking"]["right"].update(layout="sideways")), says_beside(lambda w: w["controls"][0].update(bikesOnRed=["back"]))
+    check("a wrong layout or a wrong way to go is refused", layout[0] == 1 and layout[1].count("ERROR") == 1 and "layout" in layout[1] and way_to_go[0] == 1 and way_to_go[1].count("ERROR") == 1 and "bikesOnRed" in way_to_go[1], layout[1] + way_to_go[1])
+    code, text = says_beside()
+    check("they are in the working version", code == 0, text)
+    code, text = run("roads", beside, "-o", lanes_file)
+    game = json.load(open(lanes_file, encoding="utf-8"))
+    lights = [v.get("stops", []) for v in game["lanes"]]
+    check("a game finds them in roads.json", code == 0 and game["roads"][0]["parking"] == road["parking"] and game["roads"][0]["shoulder"] == {"right": 3}
+          and [s.get("bikesOnRed") for stops in lights for s in stops] == [["right"]], text + str(lights))
+    game_before = json.load(open(os.path.join(EXAMPLES, "9-paris-etoile", "roads.json"), encoding="utf-8"))
+    check("nothing about them where the file says nothing", not any(k in r for r in game_before["roads"] for k in ("parking", "shoulder")))
     for name in ("london", "seattle"):
         path_of = os.path.join(ROOT, "trials", name, "places3d")
         now, later = (json.load(open(path_of + end, encoding="utf-8"))["properties"] for end in (".json", ".next.json"))
