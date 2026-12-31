@@ -300,4 +300,4 @@ And so that every engine agrees:
 
 ## Licence
 
-The format, the schema, the words and the tools are under the [MIT licence](LICENSE.md). You may use them in anything, without asking.
+The format, the schema, the words and the tools are under the [MIT licence](../LICENSE). You may use them in anything, without asking.

@@ -66,7 +66,7 @@ Then open an "Add a project" issue. Your project gets its point on the map and i
 ## Good to know
 
 - The first entries of the list come from public repositories, before their authors were asked. Listed projects are not affiliated with this one and keep all their rights.
-- The format, the schema, the words and the tools are under the [MIT licence](../docs/LICENSE.md), the list under [CC BY 4.0](../list/LICENSE.md), the examples under [their own](../examples/README.md#licences).
+- The format, the schema, the words and the tools are under the [MIT licence](../LICENSE), the list under [CC BY 4.0](../list/LICENSE.md), the examples under [their own](../examples/README.md#licences).
 - Many entries were found through [Roam Here](https://roamhere.org), which publishes its data under CC0. Thank you. See also [Open City Travel](https://github.com/mjspeck/open-city-travel) and [3DMR](https://wiki.openstreetmap.org/wiki/3DMR).
 
 ## Who makes it
