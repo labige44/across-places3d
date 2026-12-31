@@ -4,7 +4,7 @@ description: Write or complete a place3d.json file (Across Places 3D) that descr
 license: MIT
 compatibility: Needs Python 3.9 or later. Internet only to start from OpenStreetMap.
 metadata:
-  version: "0.6"
+  version: "0.7"
 ---
 
 # Write a place3d.json
@@ -51,7 +51,7 @@ One JSON file, a GeoJSON `Feature`, named `place3d.json` at the root of the proj
   "type": "Feature",
   "geometry": { "type": "Point", "coordinates": [2.1744, 41.4036] },
   "properties": {
-    "place3d": "0.6",
+    "place3d": "0.7",
     "name": "My town in 3D",
     "level": "city",
     "url": "https://example.org"
@@ -75,6 +75,26 @@ One JSON file, a GeoJSON `Feature`, named `place3d.json` at the root of the proj
 Roads that meet share a point. `width` goes from kerb to kerb. `maxspeed` is in km/h everywhere. For lanes, roundabouts and traffic, use the skill place3d-roads; for plans with sizes, place3d-measure.
 
 **A photo of the place** goes in `image`, with its `url`, `license`, `credit` and `alt`. Take it from the user or from Wikimedia Commons, and check its licence on its own page. Never from Google.
+
+## A slope
+
+A place that climbs needs its ground. Get it once the outline is written, then build with `--terrain`:
+
+```sh
+python3 scripts/place3d.py terrain place3d.json --download ign     # France. Elsewhere: --download world
+python3 scripts/place3d.py terrain place3d.json                    # altitudes, gaps, steepest streets
+python3 scripts/place3d.py build place3d.json --terrain -o place.glb
+```
+
+- The height of a thing is that of the ground at its `anchor`. Do not write altitudes by hand.
+- Nearly every building needs nothing. `"ground": {"fit": "level"}` only when the real one stands on a platform, `{"fit": "over"}` for a bridge, with `anchor.altitude` for its deck.
+- `ground.depth` is a fact about the `.glb`: measure it, never guess.
+
+## Decor, architects, doors
+
+- **`"decor": true`** on what you add to fill the scene and that nobody saw there. Never with `sameAs`. When unsure whether a thing is real, it is decor or it is left out.
+- **`design`** on a building or a statue: who drew it, year of death, `rights`. Write `free` only if every author died more than 70 years ago and you found it in a source; otherwise `unknown`. Give no legal advice: say that it depends on the country.
+- **`gateways`**: real stations, ports, airports, roads that go on. `to` is the address of another `place3d.json`, `#`, and the id of its gateway. Never invent one: check with `gateways FILE`.
 
 ## Where mistakes happen
 

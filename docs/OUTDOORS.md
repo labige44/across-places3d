@@ -24,7 +24,7 @@ Each step holds without the next one. Stop where your project needs no more.
 | 6 | **The model** of the few buildings that matter | `buildings[].model` | it stands at its place, with its licence |
 | 7 | **The inside**, only if people can go in | `buildings[].levels` | [sizes](MEASURES.md#plans-of-an-inside) say where they come from |
 
-## Seven rules
+## Eight rules
 
 1. **1 unit = 1 metre.** For every tree and every kerb. East is +X, up is +Y, south is +Z.
 2. **One zero for the whole place**, on the ground. Everything is measured from it.
@@ -33,6 +33,7 @@ Each step holds without the next one. Stop where your project needs no more.
 5. **What nobody measured is marked.** A building without a height is drawn paler, at the usual height of its neighbours, and stays without a height in the file.
 6. **Repeat, do not copy.** One lamp described once, placed forty times.
 7. **Credit the map and the photos.**
+8. **What you add to fill the scene says so.** Passers-by, parked cars, a tree nobody saw: `"decor": true`. They make the street alive, and nobody takes them for facts.
 
 ## Do it
 
@@ -46,6 +47,8 @@ python3 tools/place3d.py build place3d.json --cars -o place.glb # the 3D
 ```
 
 The box is south, west, north, east. Keep it under one kilometre: a square and its streets.
+
+**The place is not flat?** Get its ground, then add `--terrain` when you build: [slopes](SLOPES.md).
 
 ## The usual sizes, when the map says nothing
 
@@ -68,6 +71,7 @@ To draw something believable. **Never write them in the file as if they were mea
 | You need | Look at | You may share it |
 |---|---|---|
 | Outlines, streets, trees | [OpenStreetMap](https://www.openstreetmap.org) | yes, ODbL, with the credit |
-| Heights | the official open data of the country. In France, [BD TOPO](https://geoservices.ign.fr/bdtopo) | read its licence |
+| Heights of buildings | the official open data of the country. In France, [BD TOPO](https://geoservices.ign.fr/bdtopo) | read its licence |
+| Shape of the ground | `terrain --download`: [IGN](https://geoservices.ign.fr/rgealti) in France, public sources elsewhere | yes, with the credit |
 | Photos | [Wikimedia Commons](https://commons.wikimedia.org), or yours | yes, each with its author and licence |
 | A plan, a height | Google Maps, Google Earth, Street View | **no** |

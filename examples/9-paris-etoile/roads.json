@@ -1,5 +1,5 @@
 {
-  "place3d": "0.6",
+  "place3d": "0.7",
   "name": "Place de l'Étoile",
   "origin": {"lat": 48.8738, "lon": 2.29505},
   "axes": "metres from the origin: [east, south]. Speeds in km/h.",

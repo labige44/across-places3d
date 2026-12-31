@@ -71,7 +71,7 @@ Both can show [the beautiful model near and the light one far](QUALITY.md#3-in-a
 1. `adjust` of the model, if there is one: scale, turn, move.
 2. `heading` of the building: turn.
 3. `anchor`: move to its place, in metres from the centre of your world.
-4. `anchor.altitude`, or the height of your own ground.
+4. The height of your own ground there: [on a slope](SLOPES.md#6-in-a-game). A bridge (`ground.fit`: `over`) keeps its `anchor.altitude`.
 
 `place3d.py placements` does the geography for you: it lists every model with its position in metres. Then check your work with [example 8](../examples/8-placement/place3d.json).
 

@@ -1,12 +1,12 @@
-# place3d.json, version 0.6
+# place3d.json, version 0.7
 
 One text file that describes a real place in 3D: where it is, its roads, its ground, its buildings, what stands there, which 3D files show it, who made them and how others may reuse them. It can go down to the rooms and the furniture.
 
 - [Every field](FIELDS.md), with its meaning, its values and an example
 - [Every word](VOCABULARY.md): 1,162 words for things, buildings, rooms, materials
 - [Schema](../schema/place3d.schema.json), for your editor and your checks
-- [Twelve examples](../examples/README.md), from ten lines to a whole district
-- [The rules of the roads](ROADS.md), [sizes and distances](MEASURES.md), [how models get better](IMPROVE.md) and [their qualities](QUALITY.md), explained with pictures
+- [Fourteen examples](../examples/README.md), from ten lines to a whole district
+- [The rules of the roads](ROADS.md), [sizes and distances](MEASURES.md), [how models get better](IMPROVE.md), [their qualities](QUALITY.md), [slopes](SLOPES.md) and [gateways](GATEWAYS.md), explained with pictures
 
 This page gives the rules that tie the fields together. The words **must** and **should** have their plain meaning: a file that breaks a *must* is wrong.
 
@@ -15,7 +15,7 @@ This page gives the rules that tie the fields together. The words **must** and *
 3. [The file](#3-the-file)
 4. [Positions, sizes and directions](#4-positions-sizes-and-directions)
 5. [3D files](#5-3d-files)
-6. [Outdoors](#6-outdoors), with the [roads](#roads)
+6. [Outdoors](#6-outdoors), with the [ground](#the-ground), the [roads](#roads) and the [gateways](#gateways)
 7. [Buildings](#7-buildings)
 8. [Indoors](#8-indoors)
 9. [Words and materials](#9-words-and-materials)
@@ -97,7 +97,7 @@ A shared file **must** follow these rules, so that it falls into place in any wo
 - glTF binary (`.glb`);
 - 1 unit = 1 metre;
 - +Y up, +X east, +Z south;
-- **y = 0 is the ground at the anchor.** Foundations and cellars go below, in negative. On a slope, the ground at the anchor counts, not the lowest corner;
+- **y = 0 is the ground at the anchor.** Foundations and cellars go below, in negative. On a slope, the ground at the anchor counts, not the lowest corner, and [`ground`](#the-ground) says the rest;
 - origin at the `anchor`, usually the centre of the building;
 - a `license`, or nobody can reuse it, and the `credits` that travel with it.
 
@@ -151,7 +151,7 @@ A shared file **must** follow these rules, so that it falls into place in any wo
 
 ## 6. Outdoors
 
-- **`terrain`**: the shape of the ground, as a `.glb`, an image of heights, or one flat `altitude`.
+- **`terrain`**: the shape of the ground, as a `.glb`, an image of heights, or one flat `altitude`. See [the ground](#the-ground).
 - **`areas`**: everything that is a surface: square, park, lawn, water, car park, sports pitch.
 - **`ways`**: everything that is followed: street, path, rail, river, quay. The geometry is the middle line; `width` goes from kerb to kerb, without the sidewalks. `layer` is 1 for a bridge and -1 for a tunnel.
 - **`objects`**: everything else: bench, tree, statue, lamp, car.
@@ -161,6 +161,19 @@ An object stands in one of three ways: one `anchor`, a list in `repeat` when the
 `like` copies another object: only what is written changes. A hundred chairs take one description and one `repeat`.
 
 The front of an object is its +Z side. At `heading` 0 it looks south.
+
+**`decor: true`** marks what was added to fill the scene: passers-by, parked cars, a tree where nobody saw one. It is not a fact. A program must not count it, nor write it on a map, nor take it as proof that something is there.
+
+### The ground
+
+[Slopes](SLOPES.md) explains this part with pictures. Here is what a program **must** respect when it has a ground that is not flat, its own or the one in `terrain`.
+
+- The zero of a thing goes **on the ground at its `anchor`**. Its own `y`, if it has one, is added.
+- `terrain.heightmap`: the first and the last pixels are on the edges of `size`, the centre is the origin of the place, north is at the top. Between the pixels, the height goes evenly.
+- `ground.fit` is `keep` (the ground stays as it is, and what is missing on the low side is filled), `level` (the ground is made flat under the thing, at its zero) or `over` (the ground is not touched and nothing is filled). Without it, do as for `keep`.
+- With `over`, the height is `anchor.altitude` when it is written.
+- `ground.depth` says how far the walls go down below y = 0. When the ground falls less than that, there is nothing to fill.
+- A program that has no ground puts everything at 0 and ignores all this.
 
 ### Roads
 
@@ -177,6 +190,10 @@ A `way` on which cars drive can say more. The [rules of the roads](ROADS.md) exp
 - `traffic.restrictions` lists the turns that are forbidden or compulsory, from one way to another, through a point they share.
 
 A program that needs lanes gets them from `place3d.py roads`: they are worked out, not written in the file.
+
+### Gateways
+
+A [gateway](GATEWAYS.md) is a point where one arrives from another place. `by` says how one travels, `to` gives the gateways on the other side, as an address, `#` and an id. Both sides should name each other. A gateway without `to` is a door that nobody has joined yet. A program may load the other place when someone goes through; it must not do it before.
 
 ## 7. Buildings
 
@@ -200,6 +217,8 @@ A program that needs lanes gets them from `place3d.py roads`: they are worked ou
 `measured` means a survey, a scan or an official record. `illustrated` means drawn to look right. A word in neither list means that the file does not say, not that it is true. Written on the place, the two lists hold for every building that has neither of them. A building that writes one or both answers for itself. They are about the `model` as well as the description: someone who reuses the building keeps them.
 
 `detail` (`volume`, `facades`, `detailed`, `interior`) and `style` (`realistic`, `lowpoly`, `voxel`, `cartoon`, `other`) help to choose between two models of one building.
+
+**`design` is about the real building, not about your file**: who drew it, when they died, and whether its look is `free`, `protected` or `unknown`. A recent building or a statue may be protected, and what one may show depends on the country. The format gives no legal answer: it says what is known. `free` is written only when someone checked.
 
 `replaces` lists the OpenStreetMap elements to hide when the model is shown over a map.
 
@@ -308,9 +327,25 @@ How to write the numbers, and how to decide: [building numbers](BUILDING-NUMBERS
 
 **Why not 1.0.** It will be 1.0 when two programs written by different people read the same files and put things in the same place. From then on, nothing is removed and no meaning changes before 2.0.
 
-**Every file from 0.1 to 0.5 is a valid 0.6 file.** `place3d.py upgrade` rewrites one. The [0.1](../schema/0.1/place3d.schema.json), [0.2](../schema/0.2/place3d.schema.json), [0.3](../schema/0.3/place3d.schema.json), [0.4](../schema/0.4/place3d.schema.json) and [0.5](../schema/0.5/place3d.schema.json) schemas stay available.
+**Every file from 0.1 to 0.6 is a valid 0.7 file.** `place3d.py upgrade` rewrites one. The [0.1](../schema/0.1/place3d.schema.json), [0.2](../schema/0.2/place3d.schema.json), [0.3](../schema/0.3/place3d.schema.json), [0.4](../schema/0.4/place3d.schema.json), [0.5](../schema/0.5/place3d.schema.json) and [0.6](../schema/0.6/place3d.schema.json) schemas stay available.
 
 Until 1.0, a new number can add fields; a removal or a change of meaning is announced here first. New words do not change the number.
+
+### What 0.7 adds to 0.6
+
+A town that is not flat, and that leads to others.
+
+| | 0.6 | 0.7 |
+|---|---|---|
+| On a slope | the zero is at the anchor, nothing more | `ground`: keep the ground, make it level, or pass over it, and how deep the walls go |
+| The tools | everything on flat ground | `terrain` gets the ground and says what is wrong; `--terrain` makes the 3D follow it; plans have contour lines |
+| What is there only to look alive | `illustrated`, for the sides of a building | also `decor`, for a whole thing |
+| The architect | not said | `design`: who, and whether the look is protected |
+| Other places | `partOf`, `hasPart` | also `gateways`: stations, ports, roads that lead to someone else's place |
+
+Nothing was removed. A 0.6 program puts everything on flat ground, as before.
+
+Three of these ideas come from people who met the question first: the ground and the rights from [Offlined Landmarks 3D](https://github.com/Aruvaro-Chulvi/OfflinedLandmarks3D), the gateways from the city cards of [Tyaicoon](https://github.com/shalenchanka/Tyaicoon-cities).
 
 ### What 0.6 adds to 0.5
 

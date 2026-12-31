@@ -1,6 +1,6 @@
-# Twelve examples
+# Fourteen examples
 
-The outdoors first, then the smallest files, then the inside. All are valid, and eight are real places.
+The outdoors first, then the smallest files, then the inside. All are valid, and nine are real places.
 
 ## The outdoors
 
@@ -23,6 +23,16 @@ Traffic on the left, limits in miles per hour, a square with its statues, benche
 | ![From the air](https://thumb.wikimedia.org/wikipedia/commons/thumb/5/5b/Trafalgar_Square_-_panoramio_%281%29.jpg/960px-Trafalgar_Square_-_panoramio_%281%29.jpg) | ![Plan with sizes](10-london-trafalgar/plan.svg) | ![In 3D](../.github/img/world-london.jpg) |
 
 [Sizes](10-london-trafalgar/measures.md) · [Lanes for a game](10-london-trafalgar/roads.json) · [Moving traffic](10-london-trafalgar/traffic.svg) · in French: [plan](10-london-trafalgar/plan.fr.svg), [sizes in metres](10-london-trafalgar/measures.fr.md)
+
+### [Montmartre, Paris](13-paris-montmartre/place3d.json)
+
+A hill: 66 m from the boulevard to the top, stairs at 43 %, houses held by their base. Its métro door leads to the Étoile.
+
+| The place | Its plan, with contour lines | Its 3D |
+|---|---|---|
+| ![The Sacré-Cœur above its stairs](https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c5/Le_sacre_coeur.jpg/960px-Le_sacre_coeur.jpg) | ![Plan with sizes](13-paris-montmartre/plan.svg) | ![In 3D](../.github/img/slope-paris.jpg) |
+
+[Sizes and slopes](13-paris-montmartre/measures.md) · [How slopes work](../docs/SLOPES.md) · in French: [plan](13-paris-montmartre/plan.fr.svg), [sizes in metres](13-paris-montmartre/measures.fr.md)
 
 ### [Place Stanislas, Nancy](4-square/place3d.json)
 
@@ -62,6 +72,8 @@ The recipes are here too: [the Arc](9-paris-etoile/recipes/arc.py), [the trees](
 | [10. A district](10-london-trafalgar/place3d.json) | The same on the left, in miles per hour. Trafalgar Square, London | yes |
 | [11. A collection](11-trees-and-cars/place3d.json) | Three trees and five cars to take, that stand nowhere, each with its versions and a light quality | **no** |
 | [12. Another world](12-another-world/place3d.json) | A game world that took its arch, trees and cars elsewhere, and is not up to date | **no** |
+| [13. A hill](13-paris-montmartre/place3d.json) | The real slope, streets, stairs and contour lines, an architect, a door to example 9. Montmartre, Paris | yes |
+| [14. Three ways to stand](14-slope/place3d.json) | The same house on a slope and on ground made flat, and a bridge that passes over | **no** |
 
 ## The inside: Chenonceau
 
@@ -78,6 +90,7 @@ The other levels: [cellars](5-interior/level-b1.svg), [first floor](5-interior/l
 - Positions, outlines, streets and rooms are those of OpenStreetMap in December 2026. Nobody measured them on site.
 - **Roads**: names, directions and most limits come from the map. The width of the lanes is the usual one, and the plans mark with `≈` what was worked out.
 - **Buildings**: many have a number of floors and no height, which is then worked out. Others have neither: they are drawn paler, at the usual height of their neighbours.
+- **Montmartre**: a point of the ground every 5 m, from IGN. Between two points it goes evenly, so a retaining wall becomes a steep bank. The pond, mapped flat, is dug at its lowest side. Its cars are `decor`.
 - In Chenonceau, the heights of the floors are **estimated**, and there is no furniture.
 - **The Arc de Triomphe**: its outside comes from the map, its two vaults from published sizes ([Wikipedia](https://fr.wikipedia.org/wiki/Arc_de_triomphe_de_l%27%C3%89toile)). Its statues, its reliefs and its stones are drawn to suggest them, not copied.
 - **The trees and the cars** are the same everywhere: the place says where a tree stands, not what this one looks like. The cars have no brand.
@@ -87,8 +100,8 @@ The other levels: [cellars](5-interior/level-b1.svg), [first floor](5-interior/l
 
 | Example | Licence | Credit |
 |---|---|---|
-| 1, 7, 8, 11, 12 | CC0 1.0, except the arch of 12: ODbL 1.0 | none needed; for the arch, © OpenStreetMap contributors |
-| 2, 4, 5, 6, 9, 10 | [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/) | © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) |
+| 1, 7, 8, 11, 12, 14 | CC0 1.0, except the arch of 12: ODbL 1.0 | none needed; for the arch, © OpenStreetMap contributors |
+| 2, 4, 5, 6, 9, 10, 13 | [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/); the ground of 13: [Licence Ouverte 2.0](https://www.etalab.gouv.fr/licence-ouverte-open-licence) | © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright); for the ground, [IGN, RGE ALTI](https://geoservices.ign.fr/rgealti) |
 | 3 | the description: ODbL 1.0; the models: [MIT](https://github.com/orbitaloop/barcelona-3d) | © OpenStreetMap contributors; Simple AI Studio (Barcelona 3D) |
 
 Example 3 only points to the models: none is copied here. Barcelona 3D is not affiliated with this project.
@@ -99,5 +112,6 @@ Example 3 only points to the models: none is copied here. Barcelona 3D is not af
 |---|---|---|
 | [Place de l'Étoile](https://commons.wikimedia.org/wiki/File:Paris_-_Orthophotographie_-_2018_-_Place_Charles-de-Gaulle_01.jpg) | IGN, BD ORTHO 2018 | [Licence Ouverte](https://www.etalab.gouv.fr/licence-ouverte-open-licence) |
 | [Trafalgar Square](https://commons.wikimedia.org/wiki/File:Trafalgar_Square_-_panoramio_(1).jpg) | Ed Parsons | [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/) |
+| [Sacré-Cœur](https://commons.wikimedia.org/wiki/File:Le_sacre_coeur.jpg) | Tonchino | [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/) |
 | [Place Stanislas](https://commons.wikimedia.org/wiki/File:Nancy_Place_Stanislas_BW_2015-07-18_14-00-16.jpg) | Berthold Werner | [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/) |
 | [Chenonceau](https://commons.wikimedia.org/wiki/File:Chateau_de_Chenonceau_-_Long_Exposure.jpg) | Eric Kilby | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) |

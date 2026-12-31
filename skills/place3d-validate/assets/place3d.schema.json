@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "Across Places 3D, place3d.json 0.6",
+  "title": "Across Places 3D, place3d.json 0.7",
   "description": "One file per 3D place: where it is, what stands there, which 3D files show it, and how others may reuse them. The file is a GeoJSON Feature. Every older file is a valid 0.6 file.",
   "type": "object",
   "required": ["type", "geometry", "properties"],
@@ -32,7 +32,7 @@
       "additionalProperties": false,
       "patternProperties": {"^x-": true},
       "properties": {
-        "place3d": {"enum": ["0.1", "0.2", "0.3", "0.4", "0.5", "0.6"], "description": "Version of the format.", "examples": ["0.6"]},
+        "place3d": {"enum": ["0.1", "0.2", "0.3", "0.4", "0.5", "0.6", "0.7"], "description": "Version of the format.", "examples": ["0.7"]},
         "name": {"type": "string", "minLength": 1, "description": "Name of the project or of the place it shows.", "examples": ["Saint-Gingolph in 3D"]},
         "names": {"$ref": "#/$defs/translations", "description": "The name in other languages.", "examples": [{"fr": "Mairie", "de": "Rathaus"}]},
         "alternateNames": {"type": "array", "items": {"type": "string"}, "description": "Other names of the place.", "examples": [["San Gingolfo"]]},
@@ -167,6 +167,7 @@
         "buildings": {"type": "array", "items": {"$ref": "#/$defs/building"}, "description": "Buildings the project knows."},
         "objects": {"type": "array", "items": {"$ref": "#/$defs/object"}, "description": "Things outdoors."},
         "materials": {"type": "array", "items": {"$ref": "#/$defs/material"}, "description": "Materials of your own. Point to one with # and its id."},
+        "gateways": {"type": "array", "items": {"$ref": "#/$defs/gateway"}, "description": "Doors to other places: stations, ports, airports, roads that go on in another file."},
         "viewpoints": {"type": "array", "items": {"$ref": "#/$defs/viewpoint"}, "description": "Places to look from."},
         "routes": {"type": "array", "items": {"$ref": "#/$defs/route"}, "description": "Ways to go through the place."},
         "ambience": {"$ref": "#/$defs/ambience"},
@@ -674,7 +675,7 @@
         "versions": {"$ref": "#/$defs/versions"},
         "contract": {"$ref": "#/$defs/contract"},
         "heightmap": {
-          "description": "The ground as an image of heights, centred on the origin of the place.",
+          "description": "The ground as an image of heights, centred on the origin of the place. The first and the last pixels are on the edges. Between the pixels, the height goes evenly.",
           "type": "object",
           "required": ["url", "size", "min", "max", "license"],
           "additionalProperties": false,
@@ -748,6 +749,7 @@
             "frozen": {"type": "boolean", "description": "Frozen?", "examples": [false]}
           }
         },
+        "decor": {"type": "boolean", "description": "Added to fill the scene. Nobody says that it is really there: never count it, never reuse it as a fact.", "examples": [true]},
         "access": {"enum": ["public", "customers", "staff", "private"], "description": "Who may go in.", "examples": ["public"]},
         "period": {"$ref": "#/$defs/period", "description": "The time shown, when it differs from the place.", "examples": ["1900"]},
         "sameAs": {"$ref": "#/$defs/sameAs", "description": "Which real thing this is, with its public numbers.", "examples": [{"wikidata": "Q48435"}]},
@@ -917,6 +919,7 @@
           },
           "description": "Stops of the line, in order."
         },
+        "decor": {"type": "boolean", "description": "Added to fill the scene. Nobody says that it is really there: never count it, never reuse it as a fact.", "examples": [true]},
         "access": {"enum": ["public", "customers", "staff", "private"], "description": "Who may go in.", "examples": ["public"]},
         "period": {"$ref": "#/$defs/period", "description": "The time shown, when it differs from the place.", "examples": ["1900"]},
         "sameAs": {"$ref": "#/$defs/sameAs", "description": "Which real thing this is, with its public numbers.", "examples": [{"wikidata": "Q48435"}]},
@@ -1189,6 +1192,7 @@
           "description": "Direction in degrees, clockwise seen from above. 0 = as exported. The front of an object is its +Z side, so it looks south at 0.",
           "examples": [90]
         },
+        "ground": {"$ref": "#/$defs/footing"},
         "scale": {"type": "number", "exclusiveMinimum": 0, "description": "Size compared with the file, applied after adjust. Default 1.", "examples": [1.1]},
         "size": {
           "type": "array",
@@ -1221,7 +1225,9 @@
             "on": {"enum": ["always", "night", "never"], "description": "When it is on.", "examples": ["night"]}
           }
         },
+        "design": {"$ref": "#/$defs/design"},
         "period": {"$ref": "#/$defs/period", "description": "The time shown, when it differs from the place.", "examples": ["1900"]},
+        "decor": {"type": "boolean", "description": "Added to fill the scene. Nobody says that it is really there: never count it, never reuse it as a fact.", "examples": [true]},
         "sameAs": {"$ref": "#/$defs/sameAs", "description": "Which real thing this is, with its public numbers.", "examples": [{"wikidata": "Q48435"}]},
         "model": {"$ref": "#/$defs/model", "description": "The shared 3D file."},
         "versions": {"$ref": "#/$defs/versions"},
@@ -1231,6 +1237,81 @@
           "$ref": "#/$defs/itemRef",
           "description": "The version by someone else that this one was made from.",
           "examples": ["https://example.org/place3d.json#town_hall"]
+        }
+      }
+    },
+    "footing": {
+      "description": "How it meets the ground, on a slope above all. Without it, a program does as for keep.",
+      "type": "object",
+      "additionalProperties": false,
+      "minProperties": 1,
+      "properties": {
+        "fit": {
+          "enum": ["keep", "level", "over"],
+          "description": "keep: the ground stays as it is, and what is missing under the low side is filled. level: the ground is made flat under it, at y = 0. over: it passes over the ground, nothing is filled nor made flat, as for a bridge.",
+          "examples": ["keep"]
+        },
+        "depth": {"type": "number", "minimum": 0, "description": "How far its walls go down below y = 0, in metres. Enough depth, and nothing has to be filled.", "examples": [6]},
+        "outline": {"$ref": "#/$defs/localOutline", "description": "What touches the ground, when it is not the outline of the building: with its steps, its terraces. [x, z] in metres from its anchor."}
+      }
+    },
+    "design": {
+      "description": "Who designed the real thing, and whether its look is protected. This is not the licence of the 3D file.",
+      "type": "object",
+      "additionalProperties": false,
+      "minProperties": 1,
+      "properties": {
+        "by": {
+          "type": "array",
+          "minItems": 1,
+          "description": "Its architects or artists.",
+          "items": {
+            "type": "object",
+            "required": ["name"],
+            "additionalProperties": false,
+            "properties": {
+              "name": {"type": "string", "minLength": 1, "description": "Name.", "examples": ["Paul Abadie"]},
+              "died": {"type": "integer", "description": "Year of death, when it is public.", "examples": [1884]},
+              "wikidata": {"type": "string", "pattern": "^Q[1-9][0-9]*$", "description": "Wikidata item.", "examples": ["Q367627"]}
+            }
+          }
+        },
+        "rights": {
+          "enum": ["free", "protected", "unknown"],
+          "description": "free: too old to be protected. protected: the author, or the heirs, may have a say. unknown: nobody looked.",
+          "examples": ["free"]
+        },
+        "note": {"type": "string", "description": "How you know, in one line.", "examples": ["All died more than 70 years ago."]}
+      }
+    },
+    "gateway": {
+      "description": "A door to another place. One arrives and leaves through it.",
+      "type": "object",
+      "required": ["id", "by", "anchor"],
+      "additionalProperties": false,
+      "patternProperties": {"^x-": true},
+      "properties": {
+        "id": {"$ref": "#/$defs/id", "description": "Short name of this thing, unique in the whole file.", "examples": ["north_station"]},
+        "name": {"type": "string", "description": "Name people know it by.", "examples": ["North station"]},
+        "names": {"$ref": "#/$defs/translations", "description": "The name in other languages.", "examples": [{"fr": "Gare du Nord"}]},
+        "by": {
+          "type": "array",
+          "minItems": 1,
+          "items": {"enum": ["foot", "road", "bus", "tram", "metro", "train", "cable", "ship", "plane"]},
+          "description": "How one travels. cable: funicular or cable car.",
+          "examples": [["train"]]
+        },
+        "anchor": {"$ref": "#/$defs/anchor", "description": "Where one arrives, on the ground."},
+        "facing": {"type": "number", "description": "Where one looks when arriving: 0 north, 90 east.", "examples": [180]},
+        "lines": {"type": "array", "items": {"type": "string"}, "description": "Lines or roads, as written on the signs.", "examples": [["2"]]},
+        "code": {"type": "string", "description": "Its public code, such as the three letters of an airport.", "examples": ["CDG"]},
+        "sameAs": {"$ref": "#/$defs/sameAs"},
+        "to": {
+          "type": "array",
+          "minItems": 1,
+          "items": {"$ref": "#/$defs/itemRef"},
+          "description": "The gateways one can reach in other files: address of their place3d.json, # and the id of the gateway.",
+          "examples": [["https://example.org/harbour/place3d.json#ferry"]]
         }
       }
     },
@@ -1267,6 +1348,7 @@
           "description": "Land parcels it stands on. Never a proof that two buildings are the same.",
           "examples": [[{"registry": "CH-EGRID", "id": "CH307766467717"}]]
         },
+        "ground": {"$ref": "#/$defs/footing"},
         "replaces": {
           "type": "array",
           "items": {"type": "string", "pattern": "^(node|way|relation)/[0-9]+$"},
@@ -1297,8 +1379,10 @@
         },
         "roof": {"$ref": "#/$defs/roof"},
         "facade": {"$ref": "#/$defs/facade"},
+        "design": {"$ref": "#/$defs/design"},
         "built": {"$ref": "#/$defs/period", "description": "When it was built.", "examples": ["1897"]},
         "period": {"$ref": "#/$defs/period", "description": "The time shown, when it differs from the place.", "examples": ["1900"]},
+        "decor": {"type": "boolean", "description": "Added to fill the scene. Nobody says that it is really there: never count it, never reuse it as a fact.", "examples": [true]},
         "access": {"enum": ["public", "customers", "staff", "private"], "description": "Who may go in.", "examples": ["public"]},
         "wheelchair": {"enum": ["yes", "limited", "no"], "description": "Can a wheelchair user get in and around?", "examples": ["yes"]},
         "parts": {"type": "array", "items": {"$ref": "#/$defs/buildingPart"}, "description": "Its parts, when one shape is not enough."},

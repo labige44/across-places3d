@@ -4,7 +4,7 @@ description: Roads and traffic of a real place, for 3D, maps and video games (Ac
 license: MIT
 compatibility: Needs Python 3.9 or later. Internet only to download from OpenStreetMap.
 metadata:
-  version: "0.6"
+  version: "0.7"
 ---
 
 # Roads and traffic

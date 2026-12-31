@@ -48,6 +48,19 @@ One line for each model: its file, its position in metres, its heading, its scal
 
 Tried on the Place de l'Étoile, from the same far spot: both engines draw 134,826 triangles instead of 1,268,286. [Explained with pictures](../docs/QUALITY.md).
 
+## On a slope
+
+Your world has hills? Give the height of your ground, and every thing stands on it:
+
+| | |
+|---|---|
+| **three.js** | `loadPlace(address, loader, { groundAt: (x, z) => height })` |
+| **Godot 4** | `loader.ground_at = func(x, z): return height` |
+| **Unity, Unreal** | `placements --terrain`: the heights are in the list, from the ground of the file |
+| **One file** | `assemble --ground --terrain`: the hill, its streets and its stairs are in the `.glb` |
+
+A house on a slope may leave a gap on its low side. `assemble` fills it. Elsewhere, `thing.ground` in three.js, and `ground.falls` in the list, help you to do it. [Slopes](../docs/SLOPES.md).
+
 ## Cars
 
 ```sh

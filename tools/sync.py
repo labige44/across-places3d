@@ -26,14 +26,14 @@ SECTIONS = [
     ("The place", ["file", "place", "anchor", "sameAs", "registerNumber", "credit", "source", "image"]),
     ("3D files", ["model", "quality", "version", "contract", "variant", "download"]),
     ("Roads", ["way", "traffic", "control", "restriction"]),
-    ("Ground", ["terrain", "area", "trees"]),
-    ("Buildings", ["building", "roof", "facade", "buildingPart", "entrance"]),
+    ("Ground", ["terrain", "footing", "area", "trees"]),
+    ("Buildings", ["building", "design", "roof", "facade", "buildingPart", "entrance"]),
     ("Inside", ["level", "room", "wall", "opening", "circulation"]),
     ("Things and materials", ["object", "material"]),
     ("Visiting and mood", ["viewpoint", "route", "ambience", "sound"]),
-    ("Reuse", ["reuse"]),
+    ("Reuse and other places", ["reuse", "gateway"]),
 ]
-TITLES = {"quality": "qualities (of a model)", "version": "versions (of a model)", "contract": "contract (what never changes)", "file": "The file", "place": "properties (the place)", "buildingPart": "parts of a building", "registerNumber": "number in a register", "reuse": "uses", "sameAs": "sameAs"}
+TITLES = {"footing": "ground (how a thing stands)", "design": "design (who drew the real thing)", "gateway": "gateways", "quality": "qualities (of a model)", "version": "versions (of a model)", "contract": "contract (what never changes)", "file": "The file", "place": "properties (the place)", "buildingPart": "parts of a building", "registerNumber": "number in a register", "reuse": "uses", "sameAs": "sameAs"}
 
 
 def read(path):

@@ -15,16 +15,18 @@ https://github.com/labige44/across-places3d
   place3d.py build FILE -o place.glb     plain volumes in 3D, from the numbers
   place3d.py assemble FILE -o all.glb    the shared models in one .glb, all in place, for any 3D engine (--quality light: for a phone)
   place3d.py placements FILE -o list.json  where every model stands, in metres, for an engine
+  place3d.py terrain FILE                what the slope does: gaps to fill, steepest streets (--download: get the ground)
   place3d.py versions FILE [ID]          the versions of each model, and the one in use
   place3d.py add FILE ID --model NEW.glb the next version of a model, checked, under the same id (--from LINK: someone else's)
   place3d.py quality FILE ID light --model LIGHT.glb   the same version, lighter (or detailed: richer)
   place3d.py use FILE ID NUMBER          put a version in use: forward, or back
   place3d.py outdated FILE               ask the authors: is there something newer?
   place3d.py update FILE ID...           take it, checked; the old version stays
+  place3d.py gateways FILE               follow the doors to other places, and see if they lead back
   place3d.py from-osm DATA -o FILE       a first draft from OpenStreetMap
   place3d.py from-geojson MAP -o FILE    a first draft from outlines and heights
   place3d.py to-geojson FILE -o MAP      a layer for any map
-  place3d.py upgrade FILE -o FILE        an older file to 0.6
+  place3d.py upgrade FILE -o FILE        an older file to 0.7
 
 Files come from other people: this program only reads them as data.
 """
@@ -40,11 +42,13 @@ import os
 import re
 import struct
 import sys
+import time
 import urllib.parse
 import urllib.request
 import xml.etree.ElementTree as ET
+import zlib
 
-VERSION = "0.6"
+VERSION = "0.7"
 HERE = os.path.dirname(os.path.abspath(__file__))
 AGENT = "place3d-tool/" + VERSION
 
@@ -1362,6 +1366,7 @@ NEW_IN_02 = {"names", "kind", "authors", "updated", "sameAs", "partOf", "hasPart
              "ways", "objects", "materials", "viewpoints", "routes", "ambience"}
 NEW_IN_03 = {"downloads", "measured", "illustrated"}
 NEW_IN_06 = {"qualities"}
+NEW_IN_07 = {"ground", "decor", "design"}
 NEW_IN_05 = {"versions", "contract", "laneMarkings"}
 NEW_IN_04 = {"ref", "class", "ring", "lanesForward", "lanesBackward", "laneWidth", "maxspeed", "maxspeedFrom", "controls"}
 
@@ -1380,7 +1385,7 @@ def check_ids(place, report):
             ids[name] = (kind, path)
 
     for key, kind in (("areas", "area"), ("ways", "way"), ("buildings", "building"), ("objects", "object"), ("materials", "material"),
-                      ("viewpoints", "viewpoint"), ("routes", "route")):
+                      ("viewpoints", "viewpoint"), ("routes", "route"), ("gateways", "gateway")):
         for i, item in enumerate(place.items(key)):
             path = f"{key}[{i}]"
             add(item, kind, path)
@@ -1444,7 +1449,7 @@ def check_ids(place, report):
                 link(view[key], [key], f"viewpoints[{i}].{key}")
     for i, route in enumerate(place.items("routes")):
         for name in route.get("stops", []):
-            link(name, ["viewpoint", "building", "room", "object", "area", "stop"], f"routes[{i}].stops")
+            link(name, ["viewpoint", "building", "room", "object", "area", "stop", "gateway"], f"routes[{i}].stops")
     for i, use in enumerate(place.items("uses")):
         if "as" in use:
             link(use["as"], ["building", "object", "area"], f"uses[{i}].as")
@@ -1502,7 +1507,7 @@ def check_geometry(place, report):
         report.add("warning", path, f"is {math.hypot(x, z) / 1000:.0f} km from the place.{swapped}")
 
     shape(place.data["geometry"], "geometry")
-    for key in ("areas", "ways", "buildings", "objects", "routes"):
+    for key in ("areas", "ways", "buildings", "objects", "routes", "gateways"):
         for i, item in enumerate(place.items(key)):
             if "geometry" in item:
                 shape(item["geometry"], f"{key}[{i}].geometry")
@@ -1522,6 +1527,86 @@ def check_geometry(place, report):
                     middle = min(math.hypot(*centroid(r)) for r in rings)
                     if middle > size / 2:
                         report.add("warning", f"buildings[{i}].anchor", f"is {middle:.0f} m from the middle of its outline")
+
+
+def check_ground(place, report):
+    """The shape of the ground, and what stands on it."""
+    image = place.props.get("terrain", {}).get("heightmap")
+    if image and not re.match(r"^[a-z]+:", image["url"]):
+        path = "terrain.heightmap"
+        try:
+            with open(beside(place, image["url"]), "rb") as handle:
+                data = handle.read()
+            read_png(data)
+        except OSError:
+            data = b""  # said by check_files
+        except (ValueError, IndexError, struct.error, zlib.error) as error:
+            report.add("error", path, f"{image['url']} {error if isinstance(error, ValueError) else 'cannot be read'}")
+            return
+        if data and data[24] == 8:
+            report.add("warning", path, f"{image['url']} has 8 bits: 256 heights only, the ground will look like stairs. Export 16 bits")
+        if image["min"] >= image["max"]:
+            report.add("error", path, "min must be lower than max")
+            return
+    if not place.data.get("geometry"):
+        return
+    frame = Frame(*place.origin())
+    try:
+        relief = relief_of(place, frame)
+    except (OSError, SystemExit, ValueError, KeyError, IndexError, TypeError, struct.error, zlib.error):
+        return  # said elsewhere: a missing or a compressed file
+    for i, building in enumerate(place.items("buildings")):
+        ground = building.get("ground", {})
+        if ground.get("depth") and "model" in building:
+            real = depth_of(place, {k: v for k, v in building.items() if k != "ground"})
+            if real + 0.3 < ground["depth"] and bytes_of(place, building["model"]):
+                report.add("warning", f"buildings[{i}].ground", f"says that its walls go down {ground['depth']:g} m, its model goes down {real:.1f} m")
+    if not relief:
+        return
+    far = [frame.local(p) for p in positions_of(place.data["geometry"])]
+    if any(not relief.covers(x - math.copysign(min(abs(x) * 0.05, abs(x)), x), z - math.copysign(abs(z) * 0.05, z)) for x, z in far):
+        report.add("warning", "terrain", f"covers {relief.wide:.0f} x {relief.deep:.0f} m, less than the place: beyond it, the streets are cut")
+    if abs(relief.at(0, 0)) > 3 and "heightmap" in place.props["terrain"]:
+        report.add("warning", "origin.altitude", f"says {relief.base:g} m, but the ground is at {relief.at(0, 0) + relief.base:.1f} m there")
+    off = []
+    for key in ("buildings", "objects"):
+        for i, item in enumerate(place.items(key)):
+            if "altitude" in item.get("anchor", {}) and item.get("ground", {}).get("fit") != "over":
+                x, z = frame.local((item["anchor"]["lon"], item["anchor"]["lat"]))
+                if relief.covers(x, z) and abs(relief.at(x, z) + relief.base - item["anchor"]["altitude"]) > 3:
+                    off.append(f"{item['id']} ({item['anchor']['altitude']:g} m, ground at {relief.at(x, z) + relief.base:.1f} m)")
+            if item.get("ground", {}).get("fit") == "level":
+                x, z = frame.local((item["anchor"]["lon"], item["anchor"]["lat"]))
+                rings = [[frame.local(p) for p in ring] for ring in footprint(place, item)]
+                if rings and relief.covers(x, z):
+                    low, high = relief.under(rings)
+                    if high - low > 5:
+                        report.add("warning", f"{key}[{i}].ground", f"makes the ground flat where it falls {high - low:.0f} m: a cliff around it. Is it not keep?")
+    if off:
+        report.add("warning", "anchor.altitude", f"{len(off)} do not agree with the ground: {', '.join(off[:4])}{'…' if len(off) > 4 else ''}")
+
+
+FREEDOM = "https://commons.wikimedia.org/wiki/Commons:Freedom_of_panorama"
+
+
+def check_facts(place, report):
+    """What is only there to fill the scene, and what the author of the real thing may say."""
+    year = datetime.date.today().year
+    for key in ("areas", "ways", "buildings", "objects"):
+        for i, item in enumerate(place.items(key)):
+            path = f"{key}[{i}]"
+            proof = [k for k in ("sameAs", "measured", "design") if k in item] + [f"basis: {item['basis']}" for _ in "1" if item.get("basis") in ("measured", "official")]
+            if item.get("decor") and proof:
+                report.add("warning", path + ".decor", f"says that it is only there to fill the scene, but {', '.join(proof)} speaks of a real thing")
+            design = item.get("design", {})
+            late = [v for v in design.get("by", []) if v.get("died", 0) + 70 >= year and "died" in v]
+            if design.get("rights") == "free" and late:
+                report.add("warning", path + ".design", f"says free, but {late[0]['name']} died in {late[0]['died']}: in many countries the design is protected for 70 years after")
+            if design.get("rights") == "protected" and "model" in item:
+                report.add("note", path + ".design", f"its look is protected: may its 3D be shared? It depends on the country. See {FREEDOM}")
+    for i, gate in enumerate(place.items("gateways")):
+        if len(set(gate.get("to", []))) != len(gate.get("to", [])):
+            report.add("warning", f"gateways[{i}].to", "the same address is written twice")
 
 
 def check_building(building, path, report):
@@ -1755,6 +1840,10 @@ def check_openness(place, report):
         used = {k for _, m, _ in place.models(every=True) for k in NEW_IN_06 & set(m)}
         if used:
             report.add("warning", "place3d", f"says {place.props['place3d']} but uses {', '.join(sorted(used))}: write \"{VERSION}\"")
+    if place.props["place3d"] in ("0.1", "0.2", "0.3", "0.4", "0.5", "0.6"):
+        used = {k for key in ("areas", "ways", "buildings", "objects") for item in place.items(key) for k in NEW_IN_07 & set(item)} | ({"gateways"} & set(place.props))
+        if used:
+            report.add("warning", "place3d", f"says {place.props['place3d']} but uses {', '.join(sorted(used))}: write \"{VERSION}\"")
     for licence in sorted(licences(place.props)):
         if licence.count("(") != licence.count(")"):
             report.add("error", "license", f"\"{licence}\": a bracket is missing")
@@ -1793,7 +1882,7 @@ def validate(path):
             report.add("warning", re.sub(r"^properties\.", "", where),
                        f"\"{word}\" is not in the {name} list" + (f". Close words: {', '.join(near)}" if near else ". It is kept, but other tools will not know it"))
     checks = {"ids and links": check_ids, "materials": check_materials, "positions": check_geometry, "buildings": check_buildings,
-              "register numbers": check_registers, "roads": check_traffic, "3D files": check_models, "versions": check_versions, "other files": check_files, "openness": check_openness}
+              "register numbers": check_registers, "roads": check_traffic, "3D files": check_models, "versions": check_versions, "other files": check_files, "ground": check_ground, "facts": check_facts, "openness": check_openness}
     broken, skipped = report.count("error"), []
     for name, check in checks.items():
         try:
@@ -1915,6 +2004,11 @@ def cmd_read(args):
             tally[word] = tally.get(word, 0) + (len(item["repeat"]) if "repeat" in item else item.get("count", 1))
         ordered = sorted(tally.items(), key=lambda t: -t[1])
         print(f"{key.capitalize()}: " + ", ".join(f"{v} {k}" for k, v in ordered[:14]) + (f" and {len(ordered) - 14} more kinds" if len(ordered) > 14 else ""))
+        added = [item["id"] for item in items if item.get("decor")]
+        if added:
+            print(f"  only there to fill the scene, not facts: {', '.join(added[:8])}{'…' if len(added) > 8 else ''}")
+    for gate in place.items("gateways"):
+        print(f"Gateway {gate['id']}: " + "; ".join(v for v in (gate.get("name"), " and ".join(gate["by"]), f"lines {', '.join(gate['lines'])}" if gate.get("lines") else "", gate.get("code"), f"leads to {', '.join(gate['to'])}" if gate.get("to") else "leads nowhere yet") if v))
     chosen = place.items("buildings")
     for building in chosen[:args.limit]:
         size = f"{building['height']} m" if "height" in building else ""
@@ -1924,6 +2018,9 @@ def cmd_read(args):
         for key in ("measured", "illustrated"):
             if key in building:
                 print(f"    {key}: {', '.join(building[key])}")
+        if "design" in building:
+            one = building["design"]
+            print("    design: " + "; ".join(v for v in (", ".join(a["name"] + (f" (died {a['died']})" if "died" in a else "") for a in one.get("by", [])), {"free": "free to show", "protected": "protected: check what the country allows", "unknown": "rights not looked for"}.get(one.get("rights"))) if v))
         for one in building.get("downloads", []):
             print(f"    to take: {one['url']} ({one['format']}), {one['license']}: {terms(one['license'])}")
         for path, one, owner in place.models():
@@ -1977,7 +2074,7 @@ def cmd_credits(args):
         names = list(dict.fromkeys(owners))
         print(f"{text}  [{licence}: {terms(licence)}]  for {', '.join(names[:6])}{'…' if len(names) > 6 else ''}")
     if not args.ids:
-        for source in place.props.get("sources", []):
+        for source in sources_of(place):
             print("Data of the whole file, to credit when you reuse the file itself: " + credit_text(source))
     return 1 if missing else 0
 
@@ -2021,9 +2118,9 @@ QUIET = "#8b857a"
 INK, GREY, RED = "#2b2a27", "#6b675f", "#c8102e"
 SAY = {
     "en": {"data": "Data: ", "stop": "Stop", "give_way": "Give way", "traffic_light": "Traffic light", "crossing": "Crossing", "way": "Direction of travel", "limit": "Speed limit",
-           "side": {"right": "Traffic drives on the right", "left": "Traffic drives on the left"}, "map": "Drawn from the map, not measured on site", "ring": "outside diameter", "high": "h", "door": "Door", "window": "Window", "entrance": "Entrance"},
+           "side": {"right": "Traffic drives on the right", "left": "Traffic drives on the left"}, "map": "Drawn from the map, not measured on site", "ring": "outside diameter", "high": "h", "door": "Door", "window": "Window", "entrance": "Entrance", "contour": "Same altitude: a line every", "gateway": "Way to another place"},
     "fr": {"data": "Données : ", "stop": "Stop", "give_way": "Cédez le passage", "traffic_light": "Feu", "crossing": "Passage piéton", "way": "Sens de circulation", "limit": "Limite de vitesse",
-           "side": {"right": "On roule à droite", "left": "On roule à gauche"}, "map": "Tracé d'après la carte, non mesuré sur place", "ring": "diamètre extérieur", "high": "h", "door": "Porte", "window": "Fenêtre", "entrance": "Entrée"},
+           "side": {"right": "On roule à droite", "left": "On roule à gauche"}, "map": "Tracé d'après la carte, non mesuré sur place", "ring": "diamètre extérieur", "high": "h", "door": "Porte", "window": "Fenêtre", "entrance": "Entrée", "contour": "Courbes de niveau, une ligne tous les", "gateway": "Vers un autre lieu"},
 }
 
 
@@ -2169,8 +2266,17 @@ class Drawing:
                 '<g clip-path="url(#map)">\n' + "\n".join(self.body) + "\n</g>\n" + "\n".join(self.over) + "\n" + "".join(bars + lines) + arrow + "".join(items) + "</svg>\n")
 
 
+def sources_of(place):
+    """Where the information comes from, the shape of the ground included."""
+    ground, out = place.props.get("terrain", {}), list(place.props.get("sources", []))
+    for one in ground.get("heightmap", {}).get("credits") or ([ground["source"]] if "heightmap" in ground and "source" in ground else []):
+        if (one if isinstance(one, str) else one["name"]) not in [v if isinstance(v, str) else v["name"] for v in out]:
+            out.append(one)
+    return out
+
+
 def credit_line(place, start="Data: "):
-    names = [s if isinstance(s, str) else s["name"] + (f" ({s['license']})" if "license" in s else "") for s in place.props.get("sources", [])]
+    names = [s if isinstance(s, str) else s["name"] + (f" ({s['license']})" if "license" in s else "") for s in sources_of(place)]
     return start + ", ".join(names) if names else ""
 
 
@@ -2329,6 +2435,15 @@ def draw_place(place, units=None, lang="en"):
                     out.line(points, "#cdc5b4" if edge else "#f3ebdc" if group == "paths" else "#efe7da", width + (0.8 if edge else 0), title=name)
     if net.ways:
         draw_roads(out, place, net, lang)
+    relief, heights = ground_of(place, frame), []
+    if relief:
+        rise = max(relief.heights) - min(relief.heights)
+        step = next((v for v in (1, 2, 5, 10, 20, 50, 100, 200) if rise / v <= 16), 500)
+        for altitude, points in relief.contours(step) if rise > 2 else ():
+            out.line(points, "#a9713f", pixels=1.5 if altitude % (5 * step) == 0 else 0.8, title=units.length(altitude))
+            heights.append((altitude, points))
+        if heights:
+            out.notes = [" · ".join([*out.notes, f"{say['contour']} {units.length(step)}"])]
     tags = []
     for item in place.items("buildings"):
         color = item.get("facade", {}).get("color", "#c9b7a3")
@@ -2402,6 +2517,17 @@ def draw_place(place, units=None, lang="en"):
             ring = local(max((g[0] for g in rings_of(item["geometry"])), key=lambda r: abs(signed_area(r))))
             width, depth, _ = box_of(ring)
             out.label(interior_point(ring), title_of(item, lang), max(p[0] for p in ring) - min(p[0] for p in ring), 11, units.size(width, depth))
+    for altitude, points in sorted(heights, key=lambda h: -long(h[1])):  # an altitude on the longest lines, where there is room
+        for share in (0.5, 0.3, 0.7, 0.15, 0.85) if long(points) > 60 else ():
+            p, (dx, dz) = along(points, long(points) * share)
+            if out.label(p, units.length(altitude), None, 9, angle=math.degrees(math.atan2(dz, dx))):
+                break
+    for gate in place.items("gateways"):
+        spot = frame.local((gate["anchor"]["lon"], gate["anchor"]["lat"]))
+        out.dot(spot, "#1f5fbf", 2, title_of(gate, lang) or gate["id"], 5)
+        out.label((spot[0], spot[1] - 9 / out.k), title_of(gate, lang) or gate["id"], None, 10)
+    if place.items("gateways"):
+        out.legend.append(('<circle cx="12" r="5" fill="#1f5fbf" fill-opacity=".8"/>', say["gateway"]))
     out.frame()
     return out.svg()
 
@@ -2499,8 +2625,16 @@ def draw_level(place, name, units=None, lang="en", north_up=False):
     return out.svg(building.get("heading", 0) * -1 - angle)
 
 
+def facts_only(place):
+    """Take away what only fills the scene: neither a map nor a figure may show it as true."""
+    for key in ("areas", "ways", "buildings", "objects"):
+        if key in place.props:
+            place.props[key] = [item for item in place.items(key) if not item.get("decor")]
+
+
 def cmd_draw(args):
     place = Place(args.file)
+    facts_only(place)
     save(args.output, draw_level(place, args.level, args.units, args.lang, args.north_up) if args.level else draw_place(place, args.units, args.lang))
     return 0
 
@@ -2510,6 +2644,7 @@ def cmd_draw(args):
 def cmd_measure(args):
     """The state of the place in figures, for people: sizes of the roads, the buildings, the grounds and the rooms."""
     place, words, lang = Place(args.file), Words(), args.lang
+    facts_only(place)
     net = RoadNet(place)
     rules, units, fr = net.rules, Units(args.units, lang, net.rules.unit(place)), lang == "fr"
     t = lambda en, french: french if fr else en
@@ -2551,6 +2686,19 @@ def cmd_measure(args):
         out += [t("Width is from kerb to kerb, without the sidewalks. ≈ and ? : not in the file, usual value for this type of road. * : limit that applies without a sign.",
                   "La largeur va de bordure à bordure, sans les trottoirs. ≈ et ? : absent du fichier, valeur habituelle pour ce type de route. * : limite qui s'applique sans panneau."), ""]
     rings = [[ways[0].get("name", ways[0]["id"]), *(units.length(v) for v in net.across(ways, ring)), t("has priority", "prioritaire") if ways[0]["ring"] == "roundabout" else t("no priority of its own", "sans priorité propre")] for ways, ring in net.rings()]
+    relief = ground_of(place, net.frame)
+    if relief:
+        low, high = (v + relief.base for v in (min(relief.heights), max(relief.heights)))
+        out += [f"## {t('The slope', 'La pente')}", "", t(f"The ground goes from {units.length(low)} to {units.length(high)} above the sea: {units.length(high - low)} between the lowest and the highest point.",
+                                                          f"Le sol va de {units.length(low)} à {units.length(high)} au-dessus de la mer : {units.length(high - low)} entre le point le plus bas et le plus haut."), ""]
+        rows, seen = [], set()
+        for grade, _, way in grades(place, net.frame, relief):
+            name = title_of(way, lang)
+            if name and grade >= 3 and (name, way["kind"]) not in seen:
+                seen.add((name, way["kind"]))
+                rows.append([name, word("way", way["kind"]), f"{units.number(grade)} %"])
+        shown = rows if args.all else rows[:15]
+        table(t("The steepest streets and stairs, over 20 m", "Les rues et escaliers les plus raides, sur 20 m"), [t("Name", "Nom"), t("Type", "Type"), t("Slope", "Pente")], shown, len(rows) - len(shown))
     table(t("Roundabouts and circles", "Ronds-points et anneaux"), [t("Name", "Nom"), t("Outside diameter", "Diamètre extérieur"), t("Width of the ring", "Largeur de l'anneau"), t("Ring", "Anneau")], rings)
     counts = {}
     for control in net.controls:
@@ -2590,6 +2738,548 @@ def cmd_measure(args):
     credit = credit_line(place, SAY[lang]["data"])
     save(args.output, "\n".join(out + ([credit] if credit else [])).rstrip() + "\n")
     return 0
+
+
+# ---------------------------------------------------------------- the ground, when it is not flat
+
+def read_png(data):
+    """Columns, rows and one height per pixel, from 0 to 1. Grey, or red, green, blue as (r, g, b)."""
+    if data[:8] != b"\x89PNG\r\n\x1a\n":
+        raise ValueError("is not a PNG image")
+    at, packed, head = 8, [], None
+    while at + 8 <= len(data):
+        size, kind = struct.unpack(">I4s", data[at:at + 8])
+        if kind == b"IHDR":
+            head = struct.unpack(">IIBBBBB", data[at + 8:at + 21])
+        elif kind == b"IDAT":
+            packed.append(data[at + 8:at + 8 + size])
+        at += size + 12
+    if not head:
+        raise ValueError("is a PNG without a head")
+    columns, rows, bits, color, _, _, laced = head
+    if color not in (0, 2) or bits not in (8, 16) or color == 2 and bits != 8 or laced:
+        raise ValueError("must be a grey PNG of 16 bits, not interlaced")
+    if columns * rows > 1 << 24:
+        raise ValueError(f"has {columns} x {rows} pixels: cut it, 4096 x 4096 is the most")
+    step = bits // 8 * (3 if color == 2 else 1)
+    wide, raw = columns * step, zlib.decompress(b"".join(packed))
+    if len(raw) < (wide + 1) * rows:
+        raise ValueError("is cut")
+    above, out = bytearray(wide), []
+    for r in range(rows):
+        way, line = raw[r * (wide + 1)], bytearray(raw[r * (wide + 1) + 1:(r + 1) * (wide + 1)])
+        if way == 1:
+            for i in range(step, wide):
+                line[i] = line[i] + line[i - step] & 255
+        elif way == 2:
+            line = bytearray(a + b & 255 for a, b in zip(line, above))
+        elif way == 3:
+            for i in range(wide):
+                line[i] = line[i] + ((line[i - step] if i >= step else 0) + above[i] >> 1) & 255
+        elif way == 4:
+            for i in range(wide):
+                a, b, c = line[i - step] if i >= step else 0, above[i], above[i - step] if i >= step else 0
+                p, q, s = abs(b - c), abs(a - c), abs(a + b - c - c)
+                line[i] = line[i] + (a if p <= q and p <= s else b if q <= s else c) & 255
+        if color == 2:
+            out += [tuple(line[i:i + 3]) for i in range(0, wide, 3)]
+        elif bits == 16:
+            out += [v / 65535 for v in struct.unpack(f">{columns}H", line)]
+        else:
+            out += [v / 255 for v in line]
+        above = line
+    return columns, rows, out
+
+
+def write_png(columns, rows, values):
+    """A grey PNG of 16 bits. values: from 0 to 1, row by row from the north."""
+    lines, wide = [], columns * 2
+    for r in range(rows):  # each line says what changes from the one above: far smaller for a ground
+        line = struct.pack(f">{columns}H", *(max(0, min(65535, round(v * 65535))) for v in values[r * columns:(r + 1) * columns]))
+        lines.append(b"\2" + bytes(a - b & 255 for a, b in zip(line, lines[-1][1] if lines else bytes(wide))))
+        lines[-1] = (lines[-1], line)
+    chunk = lambda kind, data: struct.pack(">I", len(data)) + kind + data + struct.pack(">I", zlib.crc32(kind + data))
+    return b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", columns, rows, 16, 0, 0, 0, 0)) + chunk(b"IDAT", zlib.compress(b"".join(a for a, _ in lines), 9)) + chunk(b"IEND", b"")
+
+
+class Relief:
+    """The ground as a grid. Metres from the origin of the place; heights above the ground at the origin, or above `base`."""
+    MOST = 160  # points on the longest side of the grid that is drawn
+
+    def __init__(self, x0, z0, wide, deep, columns, rows, heights, base=None):
+        self.x0, self.z0, self.columns, self.rows = x0, z0, columns, rows
+        self.sx, self.sz = wide / (columns - 1), deep / (rows - 1)
+        self.wide, self.deep, self.heights = wide, deep, heights
+        self.base = 0
+        self.base = self.at(0, 0) if base is None else base  # altitude of y = 0
+        self.heights = [h - self.base for h in heights]
+
+    def covers(self, x, z):
+        return 0 <= x - self.x0 <= self.wide and 0 <= z - self.z0 <= self.deep
+
+    def at(self, x, z):
+        """Height of the ground, on the very triangles that are drawn. Outside, that of the nearest edge."""
+        u, v = min(max((x - self.x0) / self.sx, 0), self.columns - 1), min(max((z - self.z0) / self.sz, 0), self.rows - 1)
+        i, j = min(int(u), self.columns - 2), min(int(v), self.rows - 2)
+        u, v, k = u - i, v - j, j * self.columns + i
+        a, b, c, d = self.heights[k], self.heights[k + 1], self.heights[k + self.columns], self.heights[k + self.columns + 1]
+        return a + (b - a) * u + (d - b) * v if u >= v else a + (d - c) * u + (c - a) * v
+
+    def spots(self, ring, step=2):
+        """Points along an outline and inside it."""
+        for a, b in zip(ring, ring[1:] + ring[:1]):
+            n = max(1, math.ceil(math.dist(a, b) / step))
+            for i in range(n):
+                yield a[0] + (b[0] - a[0]) * i / n, a[1] + (b[1] - a[1]) * i / n
+        for j in range(math.floor((min(p[1] for p in ring) - self.z0) / self.sz), math.ceil((max(p[1] for p in ring) - self.z0) / self.sz) + 1):
+            for i in range(math.floor((min(p[0] for p in ring) - self.x0) / self.sx), math.ceil((max(p[0] for p in ring) - self.x0) / self.sx) + 1):
+                p = self.x0 + i * self.sx, self.z0 + j * self.sz
+                if inside(p, ring):
+                    yield p
+
+    def under(self, rings):
+        """Lowest and highest ground under outlines."""
+        found = [self.at(*p) for ring in rings for p in self.spots(ring)]
+        return min(found), max(found)
+
+    def flatten(self, ring, height, bank=0.5):
+        """Make the ground flat under an outline. Around it, it comes back to what it was: `bank` metres up for one metre along, more on a steep hill."""
+        edge = math.hypot(self.sx, self.sz)  # the triangles that touch the outline are flat too
+        low, high = self.under([ring])
+        bank = max(bank, 1.5 * (high - low) / max(math.dist(p, q) for p in ring for q in ring))  # steeper than the hill, to join it
+        far = edge + max(max(self.heights) - height, height - min(self.heights)) / bank
+        x, z = [p[0] for p in ring], [p[1] for p in ring]
+        for j in range(self.rows):
+            pz = self.z0 + j * self.sz
+            if not min(z) - far <= pz <= max(z) + far:
+                continue
+            for i in range(self.columns):
+                p = self.x0 + i * self.sx, pz
+                if min(x) - far <= p[0] <= max(x) + far:
+                    away = 0 if inside(p, ring) else max(0, to_ring(p, ring) - edge)
+                    k = j * self.columns + i
+                    self.heights[k] = min(max(self.heights[k], height - away * bank), height + away * bank)
+
+    def faces(self, depth=None):
+        """The ground as triangles, with its edges down to `depth` below the lowest point."""
+        spot = lambda i, j: (self.x0 + i * self.sx, self.heights[j * self.columns + i], self.z0 + j * self.sz)
+        out = []
+        for j in range(self.rows - 1):
+            for i in range(self.columns - 1):
+                a, b, c, d = spot(i, j), spot(i + 1, j), spot(i, j + 1), spot(i + 1, j + 1)
+                out += [(a, d, b), (a, c, d)]
+        if depth is not None:
+            low = min(self.heights) - depth
+            tour = ([spot(i, 0) for i in range(self.columns - 1)] + [spot(self.columns - 1, j) for j in range(self.rows - 1)]
+                    + [spot(i, self.rows - 1) for i in range(self.columns - 1, 0, -1)] + [spot(0, j) for j in range(self.rows - 1, 0, -1)])
+            for a, b in zip(tour, tour[1:] + tour[:1]):
+                out += [(a, b, (b[0], low, b[2])), (a, (b[0], low, b[2]), (a[0], low, a[2]))]
+        return out
+
+    def contours(self, step):
+        """Lines of the same altitude, every `step` metres: (altitude, points)."""
+        for n in range(math.floor((min(self.heights) + self.base) / step + 1e-6) + 1, math.floor((max(self.heights) + self.base) / step) + 1):
+            level, ends = n * step - self.base + 1e-6, {}
+            for j in range(self.rows - 1):
+                for i in range(self.columns - 1):
+                    k = j * self.columns + i
+                    for tri in ((k, k + 1, k + self.columns + 1), (k, k + self.columns + 1, k + self.columns)):
+                        cut = []
+                        for a, b in zip(tri, tri[1:] + tri[:1]):
+                            a, b = min(a, b), max(a, b)
+                            if (self.heights[a] < level) != (self.heights[b] < level):
+                                cut.append((a, b))
+                        if cut:
+                            ends.setdefault(cut[0], []).append(cut[1])
+                            ends.setdefault(cut[1], []).append(cut[0])
+            spot = {}
+            for a, b in ends:
+                t = (level - self.heights[a]) / (self.heights[b] - self.heights[a])
+                p, q = divmod(a, self.columns), divmod(b, self.columns)
+                spot[a, b] = (self.x0 + (p[1] + (q[1] - p[1]) * t) * self.sx, self.z0 + (p[0] + (q[0] - p[0]) * t) * self.sz)
+            left = set(ends)
+            for start in sorted(ends, key=lambda e: (len(ends[e]) > 1, e)):  # the open lines first
+                if start not in left:
+                    continue
+                line, here = [], start
+                while here:
+                    left.discard(here)
+                    line.append(spot[here])
+                    here = next((e for e in ends[here] if e in left), None)
+                if len(ends[start]) > 1:
+                    line.append(line[0])
+                if len(clean(line)) > 1:
+                    yield n * step, clean(line)
+
+    def drape(self, faces):
+        """Lay things on the ground: each face is cut along the triangles of the ground, then goes up with them. Beyond its edges, nothing is kept."""
+        out = []
+
+        def keep(points, side):
+            """The part of a shape where `side` is not negative."""
+            kept = []
+            for p, q in zip(points, points[1:] + points[:1]):
+                a, b = side(p), side(q)
+                if a >= 0:
+                    kept.append(p)
+                if a * b < 0:
+                    t = a / (a - b)
+                    kept.append(tuple(m + (n - m) * t for m, n in zip(p, q)))
+            return kept
+        for face in faces:
+            flat = [((p[0] - self.x0) / self.sx, p[1], (p[2] - self.z0) / self.sz) for p in face]
+            u, v = [p[0] for p in flat], [p[2] for p in flat]
+            for i in range(max(0, math.floor(min(u))), min(self.columns - 2, math.floor(max(u))) + 1):
+                band = keep(keep(flat, lambda p: p[0] - i), lambda p: i + 1 - p[0])
+                for j in range(max(0, math.floor(min(v))), min(self.rows - 2, math.floor(max(v))) + 1) if len(band) > 2 else ():
+                    cell = keep(keep(band, lambda p: p[2] - j), lambda p: j + 1 - p[2])
+                    k = j * self.columns + i
+                    a, b, c, d = self.heights[k], self.heights[k + 1], self.heights[k + self.columns], self.heights[k + self.columns + 1]
+                    for sign in (1, -1) if len(cell) > 2 else ():
+                        shape = keep(cell, lambda p: sign * ((p[0] - i) - (p[2] - j)))
+                        up = [(self.x0 + p[0] * self.sx, p[1] + (a + (b - a) * (p[0] - i) + (d - b) * (p[2] - j) if sign > 0 else a + (d - c) * (p[0] - i) + (c - a) * (p[2] - j)), self.z0 + p[2] * self.sz) for p in shape]
+                        for n in range(1, len(up) - 1):
+                            e, f = [up[n][m] - up[0][m] for m in range(3)], [up[n + 1][m] - up[0][m] for m in range(3)]
+                            if math.hypot(e[1] * f[2] - e[2] * f[1], e[2] * f[0] - e[0] * f[2], e[0] * f[1] - e[1] * f[0]) > 1e-6:
+                                out.append((up[0], up[n], up[n + 1]))
+        return out
+
+    def over(self, points, layer=0):
+        """Heights of a bridge: straight from one end to the other. Where the ground does not leave room below, it goes up."""
+        size, (a, b) = long(points) or 1, (self.at(*points[0]), self.at(*points[-1]))
+        room = (a + b) / 2 - self.at(*along(points, size / 2)[0])
+        more = 5 * max(layer, 1) if room < 4 else 0
+        return lambda x, z: a + (b - a) * where_on(points, (x, z))[0] / size + more
+
+    def stand(self, spot, faces, way=None):
+        """Put a thing on the ground, upright. With `way`, it leans with the slope in that direction, as a car does."""
+        if not self.covers(*spot):
+            return []
+        y, lean = self.at(*spot), self.lean(spot, way) if way else 0
+        ux, uz = way or (0, 0)
+        return [tuple((p[0], p[1] + y + lean * ((p[0] - spot[0]) * ux + (p[2] - spot[1]) * uz), p[2]) for p in face) for face in faces]
+
+    def lean(self, spot, way, reach=1.4):
+        ends = [self.at(spot[0] + way[0] * d, spot[1] + way[1] * d) for d in (reach, -reach)]
+        return (ends[0] - ends[1]) / reach / 2
+
+    def treads(self, points, half):
+        """Real steps along a line: each one is flat, just above the ground."""
+        size, faces = long(points), []
+        count = max(1, round(size / 0.4))
+        for n in range(count):
+            piece = [along(points, size * n / count)[0], along(points, size * (n + 1) / count)[0]]
+            if math.dist(*piece) < 0.02:
+                continue
+            (ax, az), (bx, bz) = piece
+            k = half / math.dist(*piece)
+            nx, nz = -(bz - az) * k, (bx - ax) * k
+            ring = [(ax - nx, az - nz), (bx - nx, bz - nz), (bx + nx, bz + nz), (ax + nx, az + nz)]
+            if all(self.covers(*p) for p in ring):
+                found = [self.at(*p) for p in ring]
+                faces += prism([ring], min(found) - 0.3, max(found) + 0.06)
+        return faces
+
+
+def relief_of(place, frame, most=Relief.MOST):
+    """The ground of a place, or nothing when the file has none that can be read."""
+    ground = place.props.get("terrain", {})
+    known = place.props.get("origin", {}).get("altitude")
+    if "heightmap" in ground:
+        one = ground["heightmap"]
+        columns, rows, values = read_png(bytes_at(beside(place, one["url"])))
+        if isinstance(values[0], tuple):
+            raise ValueError("must be a grey PNG of 16 bits")
+        wide, deep = one["size"]
+        low, more = one["min"], one["max"] - one["min"]
+        full = Relief(-wide / 2, -deep / 2, wide, deep, columns, rows, [low + more * v for v in values], known)
+        if max(columns, rows) <= most:
+            return full
+        nx, nz = (max(2, min(n, round(most * n / max(columns, rows)))) for n in (columns, rows))
+        thin = [full.at(-wide / 2 + wide * i / (nx - 1), -deep / 2 + deep * j / (nz - 1)) + full.base for j in range(nz) for i in range(nx)]
+        return Relief(-wide / 2, -deep / 2, wide, deep, nx, nz, thin, full.base)
+    if "model" in ground:
+        model = ground["model"]
+        faces = list(faces_of(Glb(beside(place, model["url"])), model))
+        if not faces:
+            return None
+        x, z = [p[0] for f in faces for p in f], [p[2] for f in faces for p in f]
+        x0, z0, wide, deep = min(x), min(z), max(x) - min(x), max(z) - min(z)
+        step = max(wide, deep) / most
+        nx, nz = max(2, round(wide / step) + 1), max(2, round(deep / step) + 1)
+        sx, sz, tops = wide / (nx - 1), deep / (nz - 1), {}
+        for a, b, c in faces:  # what is seen from the sky
+            flat = (b[2] - c[2]) * (a[0] - c[0]) + (c[0] - b[0]) * (a[2] - c[2])
+            if abs(flat) < 1e-9:
+                continue
+            for j in range(max(0, math.ceil((min(a[2], b[2], c[2]) - z0) / sz - 1e-6)), min(nz - 1, math.floor((max(a[2], b[2], c[2]) - z0) / sz + 1e-6)) + 1):
+                for i in range(max(0, math.ceil((min(a[0], b[0], c[0]) - x0) / sx - 1e-6)), min(nx - 1, math.floor((max(a[0], b[0], c[0]) - x0) / sx + 1e-6)) + 1):
+                    px, pz = x0 + i * sx, z0 + j * sz
+                    u = ((b[2] - c[2]) * (px - c[0]) + (c[0] - b[0]) * (pz - c[2])) / flat
+                    v = ((c[2] - a[2]) * (px - c[0]) + (a[0] - c[0]) * (pz - c[2])) / flat
+                    if u >= -1e-6 and v >= -1e-6 and u + v <= 1 + 1e-6:
+                        k = j * nx + i
+                        tops[k] = max(tops.get(k, -math.inf), u * a[1] + v * b[1] + (1 - u - v) * c[1])
+        if not tops:
+            return None
+        usual, base = min(tops.values()), known if known is not None else ground.get("altitude", 0)
+        return Relief(x0, z0, wide, deep, nx, nz, [tops.get(k, usual) + base for k in range(nx * nz)], base)
+    return None
+
+
+def footprint(place, thing):
+    """What touches the ground, as positions: outer edges only."""
+    own_frame = Frame(thing["anchor"]["lon"], thing["anchor"]["lat"])
+    put = lambda ring: [own_frame.world(*turn(p, thing.get("heading") or 0)) for p in ring]
+    own = thing.get("ground", {}).get("outline")
+    if own:
+        return [put(own)]
+    shape = thing.get("geometry", {})
+    if shape.get("type") in ("Polygon", "MultiPolygon"):
+        return [clean_ring(group[0]) for group in rings_of(shape)]
+    if "model" in thing:
+        size = thing["model"].get("size")
+        if size:
+            return [put([(size[0] / 2 * a, size[2] / 2 * b) for a, b in ((-1, -1), (1, -1), (1, 1), (-1, 1))])]
+        if not re.match(r"^[a-z]+://", thing["model"]["url"]):
+            try:
+                low, high = box_here(Glb(beside(place, thing["model"]["url"])), thing["model"])
+                return [put([(low[0], low[2]), (high[0], low[2]), (high[0], high[2]), (low[0], high[2])])]
+            except (OSError, ValueError, KeyError, IndexError, TypeError, struct.error):
+                pass
+    return []
+
+
+def clean_ring(ring):
+    return [p[:2] for p in (ring[:-1] if ring[0][:2] == ring[-1][:2] else ring)]
+
+
+def depth_of(place, thing):
+    """How far a thing goes down below y = 0: what the file says, or what its model shows."""
+    said = thing.get("ground", {}).get("depth")
+    if said is None and "model" in thing and not re.match(r"^[a-z]+://", thing["model"]["url"]):
+        try:
+            return max(0, -box_here(Glb(beside(place, thing["model"]["url"])), thing["model"])[0][1])
+        except (OSError, ValueError, KeyError, IndexError, TypeError, struct.error):
+            return 0
+    return said or 0
+
+
+class Stands:
+    """How each thing meets the ground: the same answer for the report, the list and the assembled file."""
+
+    def __init__(self, place, frame, relief):
+        self.relief, self.of = relief, {}
+        standing = [(t, k == "buildings") for k in ("buildings", "objects") for t in map(place.filled, place.items(k)) if "anchor" in t]
+        spot = lambda t: frame.local((t["anchor"]["lon"], t["anchor"]["lat"]))
+        words = Words().lists["area"]
+        for area in place.items("areas"):  # still water is flat, at the height of its lowest bank. A river that comes down keeps its slope
+            if words.get(area["kind"], {}).get("group") == "water_areas":
+                for group in rings_of(area["geometry"]):
+                    ring = [frame.local(p) for p in clean_ring(group[0])]
+                    low, high = relief.under([ring])
+                    if high - low < 10 and all(relief.covers(*p) for p in ring):
+                        relief.flatten(ring, low, 2)
+        for thing, _ in standing:  # first what makes the ground flat, for the others stand on the result
+            if thing.get("ground", {}).get("fit") == "level":
+                height = relief.at(*spot(thing))
+                for ring in footprint(place, thing):
+                    relief.flatten([frame.local(p) for p in ring], height)
+        for thing, built in standing:
+            fit, y = thing.get("ground", {}).get("fit", "keep"), relief.at(*spot(thing))
+            if fit == "over" and "altitude" in thing["anchor"]:
+                y = thing["anchor"]["altitude"] - relief.base
+            told = built or "ground" in thing  # a tree or a bench needs no base
+            rings = [[frame.local(p) for p in ring] for ring in footprint(place, thing)] if told and relief.covers(*spot(thing)) else []
+            low, high = relief.under(rings) if rings else (y, y)
+            need, deep = max(0, y - low), depth_of(place, thing) if told else 0
+            self.of[thing["id"]] = {"fit": fit, "y": y, "told": told, "need": need, "buried": max(0, high - y), "depth": deep, "rings": rings,
+                                    "gap": fit != "over" and need > deep + 0.05 and not thing.get("y"),
+                                    "fill": need + 0.3 if fit != "over" and need > (deep if "model" in thing else 0) + 0.05 and not thing.get("y") else 0}  # a plain volume has no depth
+
+    def bases(self, mesh):
+        """The base that closes the gap under the low side of each thing."""
+        for name, one in self.of.items():
+            if one["fill"]:
+                mesh.add(name + "_base", [f for ring in one["rings"] for f in prism([ring], one["y"] - one["fill"], one["y"], cap=False)], STONE)
+
+
+STONE = "#a8a092"
+
+
+def ground_for(args, place, frame):
+    """The relief and how things stand on it, when --terrain asks for it."""
+    if not getattr(args, "terrain", False):
+        return None, None
+    try:
+        relief = relief_of(place, frame)
+    except (OSError, ValueError, KeyError, IndexError, TypeError, struct.error, zlib.error) as error:
+        raise SystemExit(f"The ground cannot be read: {error}")
+    if not relief:
+        raise SystemExit("No shape of the ground in this file: `terrain FILE --download` gets one, or write terrain.heightmap")
+    return relief, Stands(place, frame, relief)
+
+
+def ground_of(place, frame):
+    """The relief when the file has one that can be read, or nothing: for a plan or a list, that do without."""
+    try:
+        return relief_of(place, frame)
+    except (OSError, SystemExit, ValueError, KeyError, IndexError, TypeError, struct.error, zlib.error):
+        return None
+
+
+def grades(place, frame, relief):
+    """The steepest part of each street, path and stair, the steepest first: (percent, where, way)."""
+    out = []
+    for way in place.items("ways"):
+        if way.get("tunnel") or way.get("bridge") or way["kind"] in ("subway", "river", "canal", "stream"):
+            continue
+        grade, spot = max((grade_of(relief, clean([frame.local(p) for p in line])) for line in lines_of(way["geometry"]) if len(line) > 1), key=lambda v: v[0], default=(0, None))
+        if spot and relief.covers(*spot):
+            out.append((grade, spot, way))
+    return sorted(out, key=lambda v: -v[0])
+
+
+def grade_of(relief, points, window=20):
+    """The steepest part of a line, over 20 metres: in percent, and where."""
+    size, best = long(points), (0, None)
+    if size < 8:
+        return best
+    span = min(window, size)
+    for n in range(int((size - span) / 5) + 1):
+        a, b = along(points, n * 5)[0], along(points, n * 5 + span)[0]
+        best = max(best, (abs(relief.at(*a) - relief.at(*b)) / span * 100, along(points, n * 5 + span / 2)[0]), key=lambda v: v[0])
+    return best
+
+
+def cmd_terrain(args):
+    """What the slope does to a place, or the shape of its ground from a public service."""
+    place = Place(args.file)
+    frame = Frame(*place.origin())
+    if args.download:
+        return get_ground(args, place, frame)
+    args.terrain = True
+    streets = grades(place, frame, ground_of(place, frame)) if ground_of(place, frame) else []  # on the ground as it is
+    relief, stands = ground_for(args, place, frame)
+    heights = [h + relief.base for h in relief.heights]
+    named = {t["id"]: t.get("name", t["id"]) for k in ("buildings", "objects") for t in place.items(k)}
+    out = {"origin": round(relief.base, 2), "low": round(min(heights), 1), "high": round(max(heights), 1), "things": [], "roads": []}
+    for name, one in stands.of.items():
+        if not one["told"]:
+            continue
+        out["things"].append({"id": name, "fit": one["fit"], "altitude": round(one["y"] + relief.base, 2), "falls": round(one["need"], 2), "rises": round(one["buried"], 2),
+                              "depth": round(one["depth"], 2), "gap": one["gap"]})
+    for grade, spot, way in streets:
+        lon, lat = frame.world(*spot)
+        out["roads"].append({"id": way["id"], "name": way.get("name"), "kind": way["kind"], "grade": round(grade, 1), "at": [round(lon, 6), round(lat, 6)]})
+    if args.json or args.output:
+        save(args.output or "-", pretty(out, width=160) + "\n")
+        return 0
+    print(f"The ground goes from {out['low']:g} to {out['high']:g} m above the sea. y = 0 is at {relief.base:.1f} m, a point every {max(relief.sx, relief.sz):.1f} m.")
+    held = [t for t in out["things"] if t["gap"]]
+    print(f"\n{len(out['things'])} things stand on it. {len(held)} would leave a gap on their low side: a base fills it.")
+    for t in sorted(held, key=lambda t: -t["falls"])[:args.limit]:
+        print(f"  {named[t['id']]}: the ground falls {t['falls']:.1f} m" + (f", its walls go down {t['depth']:.1f} m" if t["depth"] else "") + (f"; on the other side it rises {t['rises']:.1f} m" if t["rises"] >= 0.5 else ""))
+    for fit, text in (("level", "The ground is made flat under"), ("over", "Passing over the ground")):
+        some = [named[t["id"]] for t in out["things"] if t["fit"] == fit]
+        if some:
+            print(f"\n{text}: {', '.join(some[:8])}{'…' if len(some) > 8 else ''}")
+    steps = ("steps", "stairs")
+    for title, some in (("Steepest streets, over 20 m", [r for r in out["roads"] if r["kind"] not in steps]), ("Steepest stairs", [r for r in out["roads"] if r["kind"] in steps])):
+        if some and some[0]["grade"] >= 3:
+            print(f"\n{title}:")
+            seen = set()
+            for r in some:
+                if (r["name"] or r["id"]) not in seen and len(seen) < 6:
+                    seen.add(r["name"] or r["id"])
+                    print(f"  {r['grade']:4.1f} %  {r['name'] or r['id']}")
+    return 0
+
+
+def get_ground(args, place, frame):
+    """Heights from a public service, written as an image beside the file."""
+    if args.size:
+        wide, deep = args.size
+    else:
+        spots = [frame.local(p) for p in positions_of(place.data["geometry"])]
+        wide, deep = (2 * max(abs(p[k]) for p in spots) for k in (0, 1))
+    wide, deep = (math.ceil(v / args.step) * args.step for v in (wide, deep))
+    if min(wide, deep) < 10:
+        raise SystemExit("How big? The place is only a point: add --size WIDTH DEPTH, in metres")
+    columns, rows = (round(v / args.step) + 1 for v in (wide, deep))
+    if columns * rows > 60000:
+        raise SystemExit(f"{columns} x {rows} points are too many for a free service: a bigger --step, or a smaller --size")
+    spots = [frame.world(-wide / 2 + wide * i / (columns - 1), -deep / 2 + deep * j / (rows - 1)) for j in range(rows) for i in range(columns)]
+    heights = (heights_ign if args.download == "ign" else heights_world)(spots)
+    low, high = min(heights), max(heights)
+    high = max(high, low + 1)
+    folder = os.path.dirname(os.path.abspath(args.output or args.file))
+    url = "terrain/height.png"
+    os.makedirs(os.path.join(folder, "terrain"), exist_ok=True)
+    save(os.path.join(folder, url), write_png(columns, rows, [(h - low) / (high - low) for h in heights]))
+    source = SERVICES[args.download]
+    place.props["terrain"] = {**{k: v for k, v in place.props.get("terrain", {}).items() if k not in ("model", "versions", "contract")},
+                              "heightmap": {"url": url, "size": [wide, deep], "min": round(low, 2), "max": round(high, 2), "license": source["license"], "credits": [{k: source[k] for k in ("name", "url", "license")}]},
+                              "source": {k: source[k] for k in ("name", "url", "license")}}
+    if "origin" not in place.props:
+        lon, lat = place.origin()
+        place.props["origin"] = {"lat": round(lat, 7), "lon": round(lon, 7)}
+    place.props["origin"]["altitude"] = round(relief_of(Place(os.path.join(folder, "place3d.json"), {**place.data, "properties": {**place.props, "origin": {k: v for k, v in place.props["origin"].items() if k != "altitude"}}}), frame).base, 2)
+    place.props["place3d"] = VERSION
+    save(args.output or args.file, pretty(place.data) + "\n")
+    print(f"{columns} x {rows} heights, a point every {args.step:g} m, from {low:.1f} to {high:.1f} m above the sea. Written in {url}. Credit: {source['name']}", file=sys.stderr)
+    return 0
+
+
+SERVICES = {
+    "ign": {"name": "IGN, RGE ALTI", "url": "https://geoservices.ign.fr/rgealti", "license": "etalab-2.0"},
+    "world": {"name": "Terrain Tiles, Mapzen and its sources", "url": "https://github.com/tilezen/joerd/blob/master/docs/attribution.md", "license": "LicenseRef-Terrain-Tiles"},
+}
+
+
+def heights_ign(spots):
+    """France: the national model, one metre or five."""
+    out = []
+    for n in range(0, len(spots), 3000):
+        some = spots[n:n + 3000]
+        body = json.dumps({"lon": "|".join(f"{p[0]:.7f}" for p in some), "lat": "|".join(f"{p[1]:.7f}" for p in some), "resource": "ign_rge_alti_wld", "delimiter": "|", "zonly": "true"}).encode()
+        request = urllib.request.Request("https://data.geopf.fr/altimetrie/1.0/calcul/alti/rest/elevation.json", body, {"User-Agent": AGENT, "Content-Type": "application/json"})
+        try:
+            with urllib.request.urlopen(request, timeout=60) as answer:
+                out += json.load(answer)["elevations"]
+        except (OSError, ValueError, KeyError) as error:
+            raise SystemExit(f"The service did not answer: {error}")
+        time.sleep(0.3)
+    if len(out) != len(spots) or min(out) < -1000:
+        raise SystemExit("The service does not know this ground: it covers France only. Try --download world")
+    return out
+
+
+def heights_world(spots, zoom=14):
+    """Everywhere, less sharp: the open tiles of the Terrain Tiles project."""
+    tiles, out = {}, []
+    size = 256 << zoom
+
+    def pixel(i, j):
+        key = i >> 8, j >> 8
+        if key not in tiles:
+            if len(tiles) > 64:
+                raise SystemExit("Too wide for this command: a smaller --size")
+            address = f"https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{zoom}/{key[0]}/{key[1]}.png"
+            try:
+                with urllib.request.urlopen(urllib.request.Request(address, headers={"User-Agent": AGENT}), timeout=30) as answer:
+                    tiles[key] = read_png(answer.read())[2]
+            except (OSError, ValueError, zlib.error) as error:
+                raise SystemExit(f"The service did not answer: {error}")
+        r, g, b = tiles[key][(j & 255) * 256 + (i & 255)]
+        return r * 256 + g + b / 256 - 32768
+    for lon, lat in spots:
+        u = (lon + 180) / 360 * size - 0.5
+        v = (1 - math.asinh(math.tan(math.radians(lat))) / math.pi) / 2 * size - 0.5
+        i, j = math.floor(u), math.floor(v)
+        u, v = u - i, v - j
+        out.append((pixel(i, j) * (1 - u) + pixel(i + 1, j) * u) * (1 - v) + (pixel(i, j + 1) * (1 - u) + pixel(i + 1, j + 1) * u) * v)
+    return out
 
 
 # ---------------------------------------------------------------- build
@@ -2840,10 +3530,13 @@ def cmd_build(args):
     centre = (chosen[0]["anchor"]["lon"], chosen[0]["anchor"]["lat"]) if args.building else place.origin()
     frame = Frame(*centre)
     usual, guessed = None if args.building else middle_height(place), []
-    skipped = raise_buildings(mesh, place, chosen, frame, args.building, args.inside, args.cut, usual, guessed)
+    _, stands = (None, None) if args.building else ground_for(args, place, frame)
+    skipped = raise_buildings(mesh, place, chosen, frame, args.building, args.inside, args.cut, usual, guessed, stands)
     tell_guessed(guessed, usual)
     if not args.building:
-        raise_ground(mesh, place, frame, cars=args.cars)
+        raise_ground(mesh, place, frame, cars=args.cars, stands=stands)
+        if stands:
+            stands.bases(mesh)
     if skipped:
         print(f"No outline or no height, not built: {', '.join(skipped[:8])}{'…' if len(skipped) > 8 else ''}", file=sys.stderr)
     save(args.output, mesh.glb(place.props["name"], credit_line(place)))
@@ -2861,7 +3554,7 @@ def tell_guessed(guessed, usual):
         print(f"Height not in the file: {len(guessed)} buildings raised at {usual:g} m, the middle height around, in a paler colour ({', '.join(guessed[:4])}{'…' if len(guessed) > 4 else ''})", file=sys.stderr)
 
 
-def raise_buildings(mesh, place, chosen, frame, alone=False, inside=False, cut=None, usual=None, guessed=None):
+def raise_buildings(mesh, place, chosen, frame, alone=False, inside=False, cut=None, usual=None, guessed=None, stands=None):
     """Plain volumes. Returns the ids of those that cannot be raised. With `usual`, a building without a height gets that one and is listed in `guessed`."""
     skipped = []
     for building in chosen:
@@ -2889,7 +3582,7 @@ def raise_buildings(mesh, place, chosen, frame, alone=False, inside=False, cut=N
             elif not parts:
                 skipped.append(building["id"])
         for name, faces, color in inner.nodes:
-            mesh.add(name, shifted(faces, spot[0], 0, spot[1], angle), color)
+            mesh.add(name, shifted(faces, spot[0], stands.of[building["id"]]["y"] if stands else 0, spot[1], angle), color)
     return skipped
 
 
@@ -2933,7 +3626,7 @@ def block(spot, size, heading, low, faces=None):
 
 
 def cars_on(net):
-    """Where cars stand on the lanes, to see at a glance how one drives: (spot, direction, heading)."""
+    """Where cars stand on the lanes, to see at a glance how one drives: (spot, direction, heading, piece of road)."""
     n = 0
     for lane in net.lanes:
         size = long(lane["line"])
@@ -2942,20 +3635,34 @@ def cars_on(net):
         at = 6 + (lane["index"] * 7 + len(lane["id"]) * 3) % 9
         while at < size - 4:
             spot, (ux, uz) = along(lane["line"], at)
-            yield spot, (ux, uz), math.degrees(math.atan2(-ux, uz))
+            yield spot, (ux, uz), math.degrees(math.atan2(-ux, uz)), lane["piece"]
             n += 1
             at += 17 + (n * 11) % 23
 
 
-def raise_roads(mesh, net, cars=False):
+def bridged(way):
+    return bool(way.get("bridge")) and not way.get("tunnel")
+
+
+def raise_roads(mesh, net, cars=False, relief=None):
     """Roads at their real width: asphalt, lane lines, crossings, stop lines, lights and signs, and cars on the right side of the road."""
     asphalt, white, sign_red, posts, lamps = [], [], [], [], []
     shown = [p for p in net.pieces if not p["way"].get("tunnel")]
+
+    def lay(piece, faces):
+        """Follow the ground, or pass over it."""
+        if not relief:
+            return faces
+        if piece and bridged(piece["way"]):
+            deck = relief.over(piece["points"], piece["way"].get("layer", 0))
+            return [tuple((p[0], p[1] + deck(p[0], p[2]), p[2]) for p in face) for face in faces]
+        return relief.drape(faces)
+    stand = relief.stand if relief else lambda spot, faces, way=None: faces
     for piece in shown:
-        lift = ROAD + 5 * max(piece["way"].get("layer", 0), 0) * bool(piece["way"].get("bridge"))
+        lift = ROAD + (0 if relief else 5 * max(piece["way"].get("layer", 0), 0) * bool(piece["way"].get("bridge")))
         half = piece["width"] / 2
         soft = piece["way"].get("surface") in ("gravel", "dirt", "grass", "sand")
-        mesh_faces = [] if piece.get("outlined") else ribbon(piece["points"], -half, half, lift, lift - 0.3)  # drawn by its own outline
+        mesh_faces = [] if piece.get("outlined") else lay(piece, ribbon(piece["points"], -half, half, lift, lift - 0.3))  # drawn by its own outline
         if soft:
             mesh.add(piece["id"], mesh_faces, "#b9a888")
         else:
@@ -2964,22 +3671,22 @@ def raise_roads(mesh, net, cars=False):
         for side, sign in (("left", -1), ("right", 1)):
             if walk.get(side):
                 a, b = sorted((sign * half, sign * (half + walk[side])))
-                mesh.add(f"{piece['id']}_sidewalk_{side}", ribbon(piece["points"], a, b, KERB, 0), "#cfc8ba")
+                mesh.add(f"{piece['id']}_sidewalk_{side}", lay(piece, ribbon(piece["points"], a, b, KERB, 0)), "#cfc8ba")
         inner = cut_line(piece["points"], piece["gapFrom"] + 1, piece["length"] - piece["gapTo"] - 1) if piece["length"] > piece["gapFrom"] + piece["gapTo"] + 6 else []
         edge, paint = piece["lane"] * (piece["ahead"] + piece["back"]) / 2, lift + PAINT - ROAD
         for i in range(1, piece["ahead"] + piece["back"]) if inner and not soft and piece["way"].get("laneMarkings", True) else ():
             offset = (edge - i * piece["lane"]) * net.hand
             if i == piece["ahead"]:  # between the two directions
-                white += ribbon(inner, offset - 0.08, offset + 0.08, paint)
+                white += lay(piece, ribbon(inner, offset - 0.08, offset + 0.08, paint))
                 continue
             size, at = long(inner), 0
             while at < size - 1:
-                white += ribbon(cut_line(inner, at, min(at + 3, size)), offset - 0.07, offset + 0.07, paint)
+                white += lay(piece, ribbon(cut_line(inner, at, min(at + 3, size)), offset - 0.07, offset + 0.07, paint))
                 at += 8
     for node, ends in net.nodes.items():  # round the joints
         widths = sorted((p["width"] / 2 for p, _ in ends if not p["way"].get("tunnel") and not p.get("outlined")), reverse=True)
         if len(widths) > 1 and not any(p["way"].get("bridge") for p, _ in ends):
-            asphalt += disc(net.frame.local(node), widths[1], ROAD)
+            asphalt += lay(None, disc(net.frame.local(node), widths[1], ROAD))
     mesh.add("roads", asphalt, "#5b5d63")
     for control in net.controls:
         piece, one = control["piece"], control["one"]
@@ -2991,10 +3698,10 @@ def raise_roads(mesh, net, cars=False):
             for i in range(int(piece["width"]) if one.get("marked", True) else 0):
                 s = -half + 0.5 + i
                 centre = (spot[0] - dz * s, spot[1] + dx * s)
-                white += ribbon([(centre[0] - dx * 1.5, centre[1] - dz * 1.5), (centre[0] + dx * 1.5, centre[1] + dz * 1.5)], -0.25, 0.25, PAINT + 0.005)
+                white += lay(piece, ribbon([(centre[0] - dx * 1.5, centre[1] - dz * 1.5), (centre[0] + dx * 1.5, centre[1] + dz * 1.5)], -0.25, 0.25, PAINT + 0.005))
             continue
         if one["kind"] == "speed_bump":
-            white += ribbon([(spot[0] - dx * 0.6, spot[1] - dz * 0.6), (spot[0] + dx * 0.6, spot[1] + dz * 0.6)], -half, half, PAINT + 0.06)
+            white += lay(piece, ribbon([(spot[0] - dx * 0.6, spot[1] - dz * 0.6), (spot[0] + dx * 0.6, spot[1] + dz * 0.6)], -half, half, PAINT + 0.06))
             continue
         for lane in piece["lanes"]:
             if lane["reserved"] or one.get("direction", "both") not in ("both", "forward" if lane["forward"] else "backward"):
@@ -3005,23 +3712,23 @@ def raise_roads(mesh, net, cars=False):
                 for s in range(int(piece["lane"])):
                     o = -h + 0.5 + s
                     c = (at[0] - uz * o, at[1] + ux * o)
-                    white += ribbon([(c[0] - ux * back, c[1] - uz * back), (c[0] + ux * back, c[1] + uz * back)], -0.25, 0.25, PAINT)
+                    white += lay(piece, ribbon([(c[0] - ux * back, c[1] - uz * back), (c[0] + ux * back, c[1] + uz * back)], -0.25, 0.25, PAINT))
             else:
-                white += ribbon([(at[0] - ux * back, at[1] - uz * back), (at[0] + ux * back, at[1] + uz * back)], -h, h, PAINT)
+                white += lay(piece, ribbon([(at[0] - ux * back, at[1] - uz * back), (at[0] + ux * back, at[1] + uz * back)], -h, h, PAINT))
             if lane["index"] == 1:
                 side = net.hand * (h + 0.7)
                 foot = (at[0] - uz * side, at[1] + ux * side)
                 heading = math.degrees(math.atan2(-ux, uz))  # its face looks at the driver
-                posts += block(foot, (0.1, 3 if one["kind"] == "traffic_light" else 2.2, 0.1), heading, 0)
+                posts += stand(foot, block(foot, (0.1, 3 if one["kind"] == "traffic_light" else 2.2, 0.1), heading, 0))
                 front = (foot[0] - ux * 0.08, foot[1] - uz * 0.08)
                 if one["kind"] == "traffic_light":
-                    posts += block(foot, (0.32, 0.95, 0.26), heading, 2.6)
+                    posts += stand(foot, block(foot, (0.32, 0.95, 0.26), heading, 2.6))
                     for n, color in enumerate(("#2fb344", "#f5b301", "#e5383b")):
-                        lamps.append((color, block((foot[0] - ux * 0.14, foot[1] - uz * 0.14), (0.2, 0.2, 0.04), heading, 2.7 + n * 0.28)))
+                        lamps.append((color, stand(foot, block((foot[0] - ux * 0.14, foot[1] - uz * 0.14), (0.2, 0.2, 0.04), heading, 2.7 + n * 0.28))))
                 elif one["kind"] == "stop":
-                    sign_red += block(front, (0.75, 0.75, 0.04), heading, 2.1)
+                    sign_red += stand(foot, block(front, (0.75, 0.75, 0.04), heading, 2.1))
                 elif one["kind"] == "give_way":
-                    sign_red += block(front, (0.8, 0.18, 0.04), heading, 2.6) + block(front, (0.4, 0.3, 0.04), heading, 2.3)
+                    sign_red += stand(foot, block(front, (0.8, 0.18, 0.04), heading, 2.6) + block(front, (0.4, 0.3, 0.04), heading, 2.3))
     mesh.add("markings", white, "#f4f3ee")
     mesh.add("signal_posts", posts, "#33363a")
     mesh.add("signs", sign_red, "#c8102e")
@@ -3030,13 +3737,14 @@ def raise_roads(mesh, net, cars=False):
     if cars:
         paints = ("#e9e9ea", "#2f3338", "#8c9196", "#b3352b", "#2f5d8c", "#d9c9a3")
         bodies, glass, front, rear = {}, [], [], []
-        for n, (spot, (ux, uz), heading) in enumerate(cars_on(net)):
+        for n, (spot, (ux, uz), heading, piece) in enumerate(cars_on(net)):
             ahead = lambda d, s=0: (spot[0] + ux * d - uz * s, spot[1] + uz * d + ux * s)
-            bodies.setdefault(paints[n * 5 % 6], []).extend(block(spot, (1.8, 0.75, 4.3), heading, ROAD + 0.25))
-            glass += block(ahead(-0.25), (1.6, 0.55, 2.3), heading, ROAD + 1)
+            rest = lambda faces: lay(piece, faces) if bridged(piece["way"]) else stand(spot, faces, (ux, uz))
+            bodies.setdefault(paints[n * 5 % 6], []).extend(rest(block(spot, (1.8, 0.75, 4.3), heading, ROAD + 0.25)))
+            glass += rest(block(ahead(-0.25), (1.6, 0.55, 2.3), heading, ROAD + 1))
             for s in (-0.6, 0.6):
-                front += block(ahead(2.17, s), (0.4, 0.18, 0.06), heading, ROAD + 0.65)
-                rear += block(ahead(-2.17, s), (0.4, 0.18, 0.06), heading, ROAD + 0.65)
+                front += rest(block(ahead(2.17, s), (0.4, 0.18, 0.06), heading, ROAD + 0.65))
+                rear += rest(block(ahead(-2.17, s), (0.4, 0.18, 0.06), heading, ROAD + 0.65))
         for color, faces in bodies.items():
             mesh.add("cars_" + color[1:], faces, color)
         mesh.add("cars_glass", glass, "#1f2830")
@@ -3044,23 +3752,27 @@ def raise_roads(mesh, net, cars=False):
         mesh.add("cars_rear", rear, "#d3201f")
 
 
-def raise_ground(mesh, place, frame, modelled=(), cars=False):
-    """Ground, streets and things outdoors, as plain volumes."""
-    words = Words()
-    for n, group in enumerate(rings_of(place.data["geometry"])):  # a plain ground under everything, where the place has an outline
+def raise_ground(mesh, place, frame, modelled=(), cars=False, stands=None):
+    """Ground, streets and things outdoors, as plain volumes. With `stands`, they follow the slope."""
+    words, relief = Words(), stands.relief if stands else None
+    drape = relief.drape if relief else lambda faces: faces
+    stand = relief.stand if relief else lambda spot, faces: faces
+    if relief:
+        mesh.add("ground", relief.faces(3), "#d5cfc2")
+    for n, group in enumerate(rings_of(place.data["geometry"]) if not relief else ()):  # a plain ground under everything, where the place has an outline
         mesh.add("ground" + (f"_{n + 1}" if n else ""), prism([[frame.local(p) for p in ring] for ring in group], -0.8, -0.02), "#d5cfc2")
     for n, item in enumerate(sorted(place.items("areas"), key=lambda a: -sum(abs(signed_area(g[0])) for g in rings_of(a["geometry"])))):
         group_name = words.lists["area"].get(item["kind"], {}).get("group")
         color = item.get("color") or AREA_WORDS.get(item["kind"]) or AREA_COLORS.get(group_name, "#e4e0d8")
-        step = 0.008 * min(n, 18)
+        step = 0.008 * min(n, 18) + (0.04 if relief else 0)
         for group in rings_of(item["geometry"]):
             top = item.get("y", 0) + step + (0.02 if group_name == "water_areas" else 0)
             if item["kind"] == "road":
                 top, color = item.get("y", 0) + ROAD, item.get("color", "#5b5d63")
-            mesh.add(item["id"], prism([[frame.local(p) for p in ring] for ring in group], top - 0.4, top), color)
+            mesh.add(item["id"], drape(prism([[frame.local(p) for p in ring] for ring in group], top - 0.4, top)), color)
     net = RoadNet(place, frame)
     if net.ways:
-        raise_roads(mesh, net, cars)
+        raise_roads(mesh, net, cars, relief)
     for item in place.items("ways"):
         group = words.lists["way"].get(item["kind"], {}).get("group")
         if item.get("tunnel") or group == "rails" or item["kind"] == "crosswalk" or item in net.ways:
@@ -3071,7 +3783,15 @@ def raise_ground(mesh, place, frame, modelled=(), cars=False):
         for line in lines_of(item["geometry"]):
             points = clean([frame.local(p) for p in line])
             if len(points) > 1:
-                faces += ribbon(points, -width, width, top, 0)
+                strip = ribbon(points, -width, width, top, 0)
+                if relief and bridged(item):
+                    deck = relief.over(points, item.get("layer", 0))
+                    strip = [tuple((p[0], p[1] + deck(p[0], p[2]), p[2]) for p in face) for face in strip]
+                elif relief and item["kind"] == "steps":
+                    strip = relief.treads(points, width)
+                else:
+                    strip = drape(strip)
+                faces += strip
         mesh.add(item["id"], faces, "#7fb3d1" if group == "water_ways" else "#cfc8ba" if item["kind"] == "sidewalk" else "#d9cfba")
     for raw in place.items("objects"):
         item = place.filled(raw)
@@ -3088,10 +3808,10 @@ def raise_ground(mesh, place, frame, modelled=(), cars=False):
             if kind == "tree":
                 tall = item.get("size") or [5 + n * 7 % 5 * 0.3, 8 + n * 5 % 7 * 0.35, 5]
                 circle = lambda r, y=0: [(x + r * math.cos(i * math.pi / 4 + y), z + r * math.sin(i * math.pi / 4 + y)) for i in range(8)]
-                trunk += prism([circle(0.18)], 0, tall[1] * 0.4)
-                faces += prism([circle(tall[0] / 2, n)], tall[1] * 0.35, tall[1] * 0.75, cap=False, floor=True) + roof_faces(circle(tall[0] / 2, n), tall[1] * 0.75, tall[1], "dome")
+                trunk += stand((x, z), prism([circle(0.18)], -0.3 if relief else 0, tall[1] * 0.4))
+                faces += stand((x, z), prism([circle(tall[0] / 2, n)], tall[1] * 0.35, tall[1] * 0.75, cap=False, floor=True) + roof_faces(circle(tall[0] / 2, n), tall[1] * 0.75, tall[1], "dome"))
             else:
-                faces += block((x, z), size, item.get("heading", 0), item.get("y", 0))
+                faces += stand((x, z), block((x, z), size, item.get("heading", 0), item.get("y", 0)))
         if "geometry" in item and kind in LOW_WALLS:
             thick, tall = LOW_WALLS[kind]
             shape = item["geometry"]
@@ -3100,11 +3820,12 @@ def raise_ground(mesh, place, frame, modelled=(), cars=False):
                 top = item.get("size", [0, tall])[1]
                 if len(points) > 1 and kind in ("fence", "railing"):  # one sees through a fence: two rails and posts
                     for y in (top, top * 0.45):
-                        faces += ribbon(points, -0.03, 0.03, y, y - 0.06)
+                        faces += drape(ribbon(points, -0.03, 0.03, y, y - 0.06))
                     for n in range(int(long(points) / 2.5) + 1):
-                        faces += block(along(points, n * 2.5)[0], (0.06, top, 0.06), 0, 0)
+                        post = along(points, n * 2.5)[0]
+                        faces += stand(post, block(post, (0.06, top, 0.06), 0, 0))
                 elif len(points) > 1:
-                    faces += ribbon(points, -thick / 2, thick / 2, top, 0)
+                    faces += drape(ribbon(points, -thick / 2, thick / 2, top, 0))
             color = item.get("color", "#6f9a55" if kind == "hedge" else "#bdb6a8" if kind in ("kerb", "wall", "retaining_wall") else "#4a4d52")
         mesh.add(item["id"], faces, "#6f9a55" if kind == "tree" else color)
         mesh.add(item["id"] + "_trunks", trunk, "#7a5b3f")
@@ -3543,12 +4264,13 @@ def quarter(heading):
     return [0, round(math.sin(half), 9), 0, round(math.cos(half), 9)]
 
 
-def placements(place, inside=False, altitudes=False, quality="normal"):
+def placements(place, inside=False, altitudes=False, quality="normal", stands=None):
     """Where every model stands, for any engine. Yields (thing, model, position [east, up, south], heading, scale).
 
     Metres from the origin of the place. What has no point of its own keeps the zero of what holds it:
     a part, a level, a room or a stair stands at the anchor of its building; an area, a way or the terrain at the origin of the place.
     quality: light, normal or detailed. What does not exist in it comes in normal.
+    stands: how things meet the ground, to follow the slope.
     """
     frame = Frame(*place.origin())
     base = place.props.get("origin", {}).get("altitude")
@@ -3561,15 +4283,16 @@ def placements(place, inside=False, altitudes=False, quality="normal"):
             x = z = up = heading = 0
         return thing, model, [x, up, z], heading or 0, scale
 
-    def up(anchor):
-        return anchor.get("altitude", base) - base if altitudes else 0
+    def up(thing):
+        return stands.of[thing["id"]]["y"] if stands else thing["anchor"].get("altitude", base) - base if altitudes else 0
+    low = stands.relief.at if stands else lambda x, z: 0
     found = False
     for thing in [{"id": "terrain", **place.props.get("terrain", {})}] + place.items("areas") + place.items("ways"):
         if "model" in thing:
             yield one(thing, thing["model"], 0, 0)
     for building in place.items("buildings"):
         x, z = frame.local((building["anchor"]["lon"], building["anchor"]["lat"]))
-        ground, heading = up(building["anchor"]), building.get("heading", 0)
+        ground, heading = up(building), building.get("heading", 0)
         shown = [building] if "model" in building else [t for t in building.get("parts", []) + building.get("circulation", []) if "model" in t]
         if "model" not in building:
             for level in building.get("levels", []):
@@ -3593,12 +4316,12 @@ def placements(place, inside=False, altitudes=False, quality="normal"):
         found = True
         if "anchor" in item:
             x, z = frame.local((item["anchor"]["lon"], item["anchor"]["lat"]))
-            yield one(item, item["model"], x, z, up(item["anchor"]) + item.get("y", 0), item.get("heading", 0), item.get("scale", 1))
+            yield one(item, item["model"], x, z, up(item) + item.get("y", 0), item.get("heading", 0), item.get("scale", 1))
         elif item["model"].get("origin") == "place":
             yield one(item, item["model"], 0, 0)
         for spot in item.get("repeat", []):
             x, z = frame.local(spot)
-            yield one(item, item["model"], x, z, item.get("y", 0), spot[2] if len(spot) > 2 else item.get("heading", 0), item.get("scale", 1))
+            yield one(item, item["model"], x, z, low(x, z) + item.get("y", 0), spot[2] if len(spot) > 2 else item.get("heading", 0), item.get("scale", 1))
     if not found and "model" in place.props:  # the whole place in one file: one or the other, never both
         yield one({"id": "place"}, place.props["model"], 0, 0)
 
@@ -3607,7 +4330,8 @@ def cmd_placements(args):
     place = Place(args.file)
     lon, lat = place.origin()
     out, closed = [], []
-    for thing, model, position, heading, scale in placements(place, args.inside, args.altitudes, args.quality):
+    _, stands = ground_for(args, place, Frame(lon, lat))
+    for thing, model, position, heading, scale in placements(place, args.inside, args.altitudes, args.quality, stands):
         if not model.get("license"):
             closed.append(thing["id"])
             continue
@@ -3615,6 +4339,9 @@ def cmd_placements(args):
         out.append({"id": thing["id"], "url": model["url"], "quality": in_quality(thing, args.quality)[1], **{k: model[k] for k in ("version", "sha256") if k in model}, "node": model.get("node", ""), "position": [round(v, 4) for v in position], "heading": heading, "scale": scale,
                     "adjustScale": adjust.get("scale", 1), "adjustHeading": adjust.get("heading", 0), "adjustOffset": adjust.get("offset", [0, 0, 0]),
                     "requires": model.get("requires", []), "license": model["license"], "credits": [credit_text(c) for c in model.get("credits", [])]})
+        if stands and stands.of.get(thing["id"], {}).get("told"):  # to close the gap on the low side
+            one = stands.of[thing["id"]]
+            out[-1]["ground"] = {"fit": one["fit"], "falls": round(one["need"], 2), "depth": round(one["depth"], 2)}
     head = {"name": place.props["name"], "lat": lat, "lon": lon, "axes": "position and adjustOffset: metres to the east, up, to the south. Angles: degrees, clockwise seen from above."}
     save(args.output, json.dumps(head, ensure_ascii=False)[:-1] + ', "things": [\n' + ",\n".join(json.dumps(o, ensure_ascii=False) for o in out) + "\n]}\n")
     if closed:
@@ -3641,7 +4368,9 @@ def cmd_assemble(args):
             raise ValueError("is not there")
         return file
 
-    def put(item, model, position, heading, size):
+    _, stands = ground_for(args, place, frame)
+
+    def put(item, model, position, heading, size, lean=0):
         if not model.get("license"):
             raise ValueError("has no licence, so it may not be reused")
         file = find(model)
@@ -3662,6 +4391,9 @@ def cmd_assemble(args):
                      "extras": {"license": model["license"], "credits": [credit_text(c) for c in model.get("credits", [])]}}
             if heading:
                 outer["rotation"] = quarter(heading)
+            if lean:  # first nose up, then turned
+                (_, sy, _, cy), half = quarter(heading), -math.atan(lean) / 2
+                outer["rotation"] = [round(v, 9) for v in (cy * math.sin(half), sy * math.cos(half), -sy * math.sin(half), cy * math.cos(half))]
             whole.roots.append(whole.add("nodes", outer))
         except (ValueError, KeyError, IndexError, TypeError, struct.error):
             for kind, count in before.items():  # nothing half copied is left behind
@@ -3679,8 +4411,8 @@ def cmd_assemble(args):
             credits[credit_text(credit)] = True
     owner = {t["id"]: b["id"] for b in place.items("buildings") for t in [b] + b.get("parts", []) + b.get("circulation", []) + b.get("levels", []) + [r for v in b.get("levels", []) for r in v.get("rooms", [])]}
     failed = set()
-    for item, model, position, heading, size in placements(place, args.inside, args.altitudes, args.quality):
-        if item["id"] in failed:
+    for item, model, position, heading, size in placements(place, args.inside, args.altitudes, args.quality, stands):
+        if item["id"] in failed or stands and item["id"] == "terrain":  # its shape is drawn below, made flat where it must be
             continue
         try:
             put(item, model, position, heading, size)
@@ -3692,21 +4424,32 @@ def cmd_assemble(args):
     if args.cars:
         objects = {o["id"]: place.filled(o) for o, _, _ in place.objects()}
         fleet = [objects[v] for v in place.props.get("traffic", {}).get("vehicles", []) if "model" in objects.get(v, {})]
-        for n, (spot, _, heading) in enumerate(cars_on(RoadNet(place, frame)) if fleet else ()):
+        for n, (spot, way, heading, piece) in enumerate(cars_on(RoadNet(place, frame)) if fleet else ()):
             car = fleet[int(n * 0.618034 % 1 * len(fleet))]
-            put(car, in_quality(car, args.quality)[0], [spot[0], ROAD if args.ground else 0, spot[1]], heading, car.get("scale", 1))
+            high, lean = ROAD if args.ground else 0, 0
+            if stands:
+                if not stands.relief.covers(*spot):
+                    continue
+                over = bridged(piece["way"])
+                high += stands.relief.over(piece["points"], piece["way"].get("layer", 0))(*spot) if over else stands.relief.at(*spot)
+                lean = 0 if over else stands.relief.lean(spot, way)
+            put(car, in_quality(car, args.quality)[0], [spot[0], high, spot[1]], heading, car.get("scale", 1), lean)
             driven = True
     volumes, flat = Mesh(), []
     if not args.only_models and "place" not in taken:
         usual, guessed = middle_height(place) if args.ground else None, []
-        flat = raise_buildings(volumes, place, [b for b in place.items("buildings") if b["id"] not in modelled], frame, usual=usual, guessed=guessed)
+        flat = raise_buildings(volumes, place, [b for b in place.items("buildings") if b["id"] not in modelled], frame, usual=usual, guessed=guessed, stands=stands)
         tell_guessed(guessed, usual)
     if args.ground:
-        raise_ground(volumes, place, frame, modelled, args.cars and not driven)
+        raise_ground(volumes, place, frame, modelled, args.cars and not driven, stands)
+    elif stands:
+        volumes.add("ground", stands.relief.faces(3), "#d5cfc2")
+    if stands:
+        stands.bases(volumes)
     if volumes.nodes:
         plain = Source(Glb(volumes.glb(place.props["name"])), whole)
         heights = {}
-        if args.altitudes:
+        if args.altitudes and not stands:
             known = [b["anchor"]["altitude"] for k in ("buildings", "objects") for b in place.items(k) if "altitude" in b.get("anchor", {})]
             base = place.props.get("origin", {}).get("altitude", min(known, default=0))
             heights = {b["id"]: b["anchor"].get("altitude", base) - base for b in place.items("buildings")}
@@ -3717,7 +4460,7 @@ def cmd_assemble(args):
                 node["translation"] = [0, high, 0]
             whole.roots.append(root)
         licences_met.setdefault(place.props.get("license", {}).get("data") or "no licence", []).append("the plain volumes")
-        for source in place.props.get("sources", []):
+        for source in sources_of(place):
             credits[credit_text(source)] = True
     if not whole.roots:
         raise SystemExit("Nothing to put together" + ("".join("\n  " + m for m in missing) if missing else ": no model and no outline with a height"))
@@ -4423,6 +5166,34 @@ def cmd_outdated(args):
     if late_or_more:
         print(f"{len(late_or_more)} to look at. To take one: update {args.file} {late_or_more[0]['id']}")
     return 1 if args.strict and late else 0
+
+
+def cmd_gateways(args):
+    """Where one can go from here, and whether the other side knows this place."""
+    place, web, wrong = Place(args.file), Web(args.mirror), 0
+    if not place.items("gateways"):
+        print("No gateway in this file")
+        return 0
+    for gate in place.items("gateways"):
+        print(f"{gate['id']}: {gate.get('name', 'no name')}, by {' and '.join(gate['by'])}" + ("" if gate.get("to") else "   leads nowhere yet"))
+        for link in gate.get("to", []):
+            address, _, name = link.partition("#")
+            try:
+                there = web.place(address)
+                other = next((g for g in there.items("gateways") if g.get("id") == name), None)
+                if not other:
+                    names = [g["id"] for g in there.items("gateways")]
+                    raise ValueError(f"has no gateway \"{name}\"" + (f". It has {', '.join(names)}" if names else ""))
+                back = any(v.endswith("#" + gate["id"]) for v in other.get("to", []))
+                same = set(gate["by"]) & set(other["by"])
+                away = math.hypot(*Frame(gate["anchor"]["lon"], gate["anchor"]["lat"]).local((other["anchor"]["lon"], other["anchor"]["lat"]))) / 1000
+                text = f"{there.props['name']}, {other.get('name', name)}, {away:,.1f} km as the crow flies" + ("" if back else ". It does not lead back here") + ("" if same else f". One arrives there by {' and '.join(other['by'])}")
+                wrong += not back or not same
+                print(f"  {'OK  ' if back and same else 'LOOK'}  {text}")
+            except (ValueError, KeyError, TypeError) as error:
+                wrong += 1
+                print(f"  LOST  {link}: {str(error).removeprefix(address + ': ')}")
+    return 1 if args.strict and wrong else 0
 
 
 def cmd_update(args):
@@ -5257,9 +6028,11 @@ def cmd_to_geojson(args):
     def add(item, layer, geometry, **more):
         flat = {k: v for k, v in item.items() if isinstance(v, (str, int, float, bool)) and k != "id"}
         out.append({"type": "Feature", "id": item["id"], "geometry": geometry, "properties": {"layer": layer, **flat, **more}})
-    for key in ("areas", "ways", "buildings", "objects", "routes", "viewpoints"):
+    for key in ("areas", "ways", "buildings", "objects", "routes", "viewpoints", "gateways"):
         for raw in place.items(key):
             item = place.filled(raw) if key == "objects" else raw
+            if item.get("decor") and not args.decor:  # a map shows facts
+                continue
             point = {"type": "Point", "coordinates": [item["anchor"]["lon"], item["anchor"]["lat"]]} if "anchor" in item else None
             geometry = item.get("geometry") or point
             if "repeat" in item:
@@ -5283,7 +6056,7 @@ def cmd_to_geojson(args):
 
 
 def cmd_upgrade(args):
-    """Older files to 0.6: same content, clearer credits, registers as a list."""
+    """Older files to 0.7: same content, clearer credits, registers as a list."""
     place = Place(args.file)
     place.props["place3d"] = VERSION
 
@@ -5358,12 +6131,14 @@ def main(argv=None):
     c.add_argument("--cut", type=float, help="cut the walls at this height, in metres, to look inside")
     c.add_argument("--cars", action="store_true", help="put cars on the lanes, to see at a glance that they drive on the right side")
     c.add_argument("-o", "--output", required=True)
+    c.add_argument("--terrain", action="store_true", help="follow the slope of the ground that the file describes (terrain): streets, trees and buildings go up with it")
     c = command("assemble", cmd_assemble, "Put every shared model in one .glb, at its place, without compression: any 3D engine opens it.")
     c.add_argument("file")
     c.add_argument("--models", help="folder where you put the models that the file keeps online")
     c.add_argument("--inside", action="store_true", help="add the furniture and the things indoors that have a model")
     c.add_argument("--ground", action="store_true", help="add the ground, the streets and the things outdoors, as plain volumes")
     c.add_argument("--cars", action="store_true", help="put the vehicles of the file (traffic.vehicles) on the lanes, or plain cars when it names none")
+    c.add_argument("--terrain", action="store_true", help="follow the slope of the ground that the file describes (terrain): streets, trees and buildings go up with it")
     c.add_argument("--only-models", action="store_true", help="leave out the buildings that have no model, instead of raising plain volumes")
     c.add_argument("--quality", choices=QUALITIES, default="normal", help="light: for a phone or from far. detailed: for a picture or from near. What does not exist in it comes in normal")
     c.add_argument("--altitudes", action="store_true", help="place each thing at its altitude above the origin of the place, instead of on flat ground")
@@ -5374,6 +6149,15 @@ def main(argv=None):
     c.add_argument("--quality", choices=QUALITIES, default="normal", help="the files of this quality, where they exist")
     c.add_argument("--altitudes", action="store_true", help="with the altitudes, instead of flat ground")
     c.add_argument("-o", "--output", default="-")
+    c.add_argument("--terrain", action="store_true", help="with the height of the ground under each thing (terrain)")
+    c = command("terrain", cmd_terrain, "Say what the slope does: altitude of each building, gaps to fill under the low side, steepest streets. With --download, get the shape of the ground first.")
+    c.add_argument("file")
+    c.add_argument("--download", choices=list(SERVICES), help="ign: France, sharp. world: everywhere, less sharp. Written beside the file, with its licence and its credit")
+    c.add_argument("--size", type=float, nargs=2, metavar=("WIDTH", "DEPTH"), help="with --download: metres covered. By default the whole place")
+    c.add_argument("--step", type=float, default=5, help="with --download: metres between two points (5)")
+    c.add_argument("--limit", type=int, default=12, help="number of buildings listed")
+    c.add_argument("--json", action="store_true", help="answer in JSON")
+    c.add_argument("-o", "--output", help="write here: the answer, or with --download the file")
     c = command("versions", cmd_versions, "List the versions of each model, the one in use (>), and what never changes.")
     c.add_argument("file")
     c.add_argument("id", nargs="?", help="only this thing. The whole place is called place")
@@ -5426,6 +6210,10 @@ def main(argv=None):
     c.add_argument("--strict", action="store_true", help="fail when something newer exists, for an automatic check")
     c.add_argument("--json", action="store_true", help="answer in JSON")
     asks(c)
+    c = command("gateways", cmd_gateways, "Follow the doors to other places, and check that they lead back. Changes nothing.")
+    c.add_argument("file")
+    c.add_argument("--strict", action="store_true", help="fail when a door leads nowhere or does not lead back")
+    asks(c)
     c = command("update", cmd_update, "Take what is newer, once checked. The version you had stays, one command away.")
     c.add_argument("file")
     c.add_argument("ids", nargs="*")
@@ -5461,8 +6249,9 @@ def main(argv=None):
     c = command("to-geojson", cmd_to_geojson, "Write everything as a GeoJSON layer for a map.")
     c.add_argument("file")
     c.add_argument("--rooms", action="store_true", help="with the rooms")
+    c.add_argument("--decor", action="store_true", help="with what is only there to fill the scene")
     c.add_argument("-o", "--output", default="-")
-    c = command("upgrade", cmd_upgrade, "Rewrite an older file as 0.6.")
+    c = command("upgrade", cmd_upgrade, "Rewrite an older file as 0.7.")
     c.add_argument("file")
     c.add_argument("-o", "--output", required=True)
     args = parser.parse_args(argv)

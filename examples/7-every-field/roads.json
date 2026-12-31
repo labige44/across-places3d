@@ -1,5 +1,5 @@
 {
-  "place3d": "0.6",
+  "place3d": "0.7",
   "name": "Example hamlet",
   "origin": {"lat": 40.0, "lon": -30.0},
   "axes": "metres from the origin: [east, south]. Speeds in km/h.",
@@ -8,7 +8,7 @@
   "roundabouts": "anticlockwise",
   "signsIn": "km/h",
   "unsigned": "right",
-  "credits": "Data: Invented survey (CC0-1.0)",
+  "credits": "Data: Invented survey (CC0-1.0), Example Studio (CC0-1.0)",
   "roads": [
     {
       "id": "main_street.1",

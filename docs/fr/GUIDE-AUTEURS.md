@@ -26,6 +26,14 @@ Vous gardez tous vos droits, et vous décidez bâtiment par bâtiment de ce qui 
 
 **Plusieurs sources ?** Écrivez-les toutes : `CC-BY-4.0 AND ODbL-1.0`, et citez chacune dans `credits`.
 
+**Et l'architecte ?** Votre licence couvre votre fichier 3D. L'aspect d'un bâtiment récent, ou d'une statue, peut appartenir à la personne qui l'a dessiné. Dites ce que vous savez :
+
+```json
+"design": { "by": [{ "name": "Paul Abadie", "died": 1884 }], "rights": "unknown", "note": "D'autres l'ont terminé : personne n'a regardé leurs droits." }
+```
+
+`free` libre, `protected` protégé, `unknown` on ne sait pas. Ce qu'on peut montrer dépend du pays : [Wikimedia Commons tient une liste](https://commons.wikimedia.org/wiki/Commons:Freedom_of_panorama). Ce n'est pas un avis juridique ; dans le doute, demandez.
+
 ## Exporter un bâtiment
 
 1. Seul, sans le sol ni les voisins.
@@ -33,6 +41,7 @@ Vous gardez tous vos droits, et vous décidez bâtiment par bâtiment de ce qui 
 3. Le nord vers -Z. Dans Blender, le nord est +Y : l'export glTF avec « +Y Up » fait le reste.
 4. En mètres, échelle et rotation appliquées.
 5. En `.glb`, images incluses.
+6. Des murs qui descendent de 2 à 6 m sous zéro, pour tenir sur [une pente](PENTES.md#5-exporter-un-bâtiment-pour-une-pente).
 
 Donnez ensuite son `anchor` : le point sur Terre où se trouve le zéro du fichier. Prenez-le sur la carte, avec sept décimales.
 

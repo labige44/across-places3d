@@ -4,7 +4,7 @@ description: Improve the 3D models of a place3d.json (Across Places 3D) version 
 license: MIT
 compatibility: Needs Python 3.9 or later. Internet only to ask the origin of a model. A program that shows .glb files is needed to compare.
 metadata:
-  version: "0.6"
+  version: "0.7"
 ---
 
 # Improve a model, version after version

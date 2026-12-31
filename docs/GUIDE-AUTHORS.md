@@ -28,6 +28,14 @@ You keep all your rights, and you decide building by building what is shared.
 
 **No 3D file, only outlines and heights?** Share that data: put its address in [`downloads`](SPEC.md#11-licences-credits-and-reuse), and others can raise the same buildings.
 
+**And the architect?** Your licence covers your 3D file. The look of a recent building, or of a statue, may belong to the person who designed it. Say what you know:
+
+```json
+"design": { "by": [{ "name": "Paul Abadie", "died": 1884 }], "rights": "unknown", "note": "Others finished it: nobody looked into their rights." }
+```
+
+`free`, `protected` or `unknown`. What one may show depends on the country: [Wikimedia Commons keeps a list](https://commons.wikimedia.org/wiki/Commons:Freedom_of_panorama). This is not legal advice; when in doubt, ask.
+
 ## Export a building
 
 1. Alone, without the ground or the neighbours.
@@ -35,6 +43,7 @@ You keep all your rights, and you decide building by building what is shared.
 3. North at -Z. In Blender, north is +Y: the glTF export with "+Y Up" does the rest.
 4. In metres, with scale and rotation applied.
 5. As `.glb`, images inside.
+6. Walls that go down 2 to 6 m below zero, so that it fits on [a slope](SLOPES.md#5-export-a-building-for-a-slope).
 
 Then give its `anchor`: the point on Earth where the zero of the file stands. Take it from the map, seven decimals.
 

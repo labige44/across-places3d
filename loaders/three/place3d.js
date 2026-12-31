@@ -6,6 +6,7 @@
 //   const { world, credits, missing } = await loadPlace('https://…/place3d.json', new GLTFLoader());
 //   scene.add(world);
 //
+// groundAt: (x, z) => height of your ground there, in metres, to stand things on a slope.
 // quality: 'light', 'normal' (default), 'detailed', or 'auto': detailed from near, light from far.
 //
 // 1 unit = 1 metre, +X east, +Y up, +Z south.
@@ -45,7 +46,8 @@ function middle(geometry) {
 // Where every model stands: { thing, model, position: [east, up, south], heading, scale }.
 // What has no point of its own keeps the zero of what holds it: a part, a level, a room or a stair
 // stands at the anchor of its building; an area, a way or the terrain at the origin of the place.
-export function placements(file, { centre, inside = false, altitudes = false } = {}) {
+// groundAt: the height of your own ground at a point. A bridge (ground.fit: over) keeps the altitude of its file.
+export function placements(file, { centre, inside = false, altitudes = false, groundAt } = {}) {
   const place = file.properties;
   if (!place.origin && !file.geometry) return []; // a collection: things to take, that stand nowhere
   const origin = place.origin ?? middle(file.geometry);
@@ -67,7 +69,11 @@ export function placements(file, { centre, inside = false, altitudes = false } =
   };
   const known = [...buildings, ...outdoors].map((t) => t.anchor?.altitude).filter(Number.isFinite);
   const base = origin.altitude ?? (known.length ? Math.min(...known) : 0);
-  const lift = (anchor) => (altitudes ? (anchor.altitude ?? base) - base : 0);
+  const lift = ({ anchor, ground }, x, z) => {
+    const known = Number.isFinite(anchor.altitude) ? anchor.altitude - base : undefined;
+    if (groundAt) return ground?.fit === 'over' && known !== undefined ? known : groundAt(x, z);
+    return altitudes ? (known ?? 0) : 0;
+  };
 
   for (const thing of [{ id: 'terrain', ...place.terrain }, ...list(place.areas), ...list(place.ways)]) {
     if (thing.model) add(thing, thing.model, ox, oz);
@@ -75,7 +81,7 @@ export function placements(file, { centre, inside = false, altitudes = false } =
   let found = false;
   for (const building of buildings) {
     const [x, z] = toMetres(building.anchor, from);
-    const ground = lift(building.anchor);
+    const ground = lift(building, x, z);
     const heading = building.heading ?? 0;
     const pieces = building.model
       ? [building]
@@ -103,11 +109,11 @@ export function placements(file, { centre, inside = false, altitudes = false } =
     found = true;
     if (item.anchor) {
       const [x, z] = toMetres(item.anchor, from);
-      add(item, item.model, x, z, lift(item.anchor) + (item.y ?? 0), item.heading, item.scale);
+      add(item, item.model, x, z, lift(item, x, z) + (item.y ?? 0), item.heading, item.scale);
     } else if (item.model.origin === 'place') add(item, item.model, ox, oz);
     for (const [lon, lat, own] of list(item.repeat)) {
       const [x, z] = toMetres({ lon, lat }, from);
-      add(item, item.model, x, z, item.y ?? 0, own ?? item.heading, item.scale);
+      add(item, item.model, x, z, (groundAt ? groundAt(x, z) : 0) + (item.y ?? 0), own ?? item.heading, item.scale);
     }
   }
   // The whole place in one file: one or the other, never both.

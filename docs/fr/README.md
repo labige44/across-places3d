@@ -66,6 +66,14 @@ python3 tools/place3d.py update place3d.json --all
 
 [Améliorer, remplacer un arbre ou une voiture, revenir en arrière, rester à jour](AMELIORER.md)
 
+## Une vraie ville n'est pas plate
+
+| Montmartre, sur un sol plat | Le même fichier, avec sa pente |
+|---|---|
+| ![Montmartre à plat](../../.github/img/slope-paris-flat.jpg) | ![Montmartre et sa butte](../../.github/img/slope-paris.jpg) |
+
+Une commande va chercher la forme du sol. Les rues montent, les escaliers ont de vraies marches, un socle bouche le vide sous les maisons. [Comment ça marche](PENTES.md)
+
 ## Léger pour un téléphone, riche pour une belle image
 
 | Légère : 200 triangles | Normale : 1 874 | Détaillée : 8 352 |
@@ -91,6 +99,8 @@ Ici, les arbres et l'Arc demandent 108 632 triangles au lieu de 656 004. [Commen
 | [Tailles et distances](MESURES.md) | mètres et pieds, plans, état des lieux |
 | [Améliorer la 3D](AMELIORER.md) | une version après l'autre, remplacer un arbre, savoir si on est à jour |
 | [Une 3D, plusieurs qualités](QUALITE.md) | légère pour un téléphone, belle de près et légère de loin dans un jeu |
+| [Les pentes](PENTES.md) | obtenir la forme du sol, et y poser bâtiments, rues et escaliers |
+| [Les portes](PORTES.md) | un train, un bateau ou une route qui mène au lieu de quelqu'un d'autre |
 | [Guide des auteurs](GUIDE-AUTEURS.md) | partager ses bâtiments |
 | [Guide des utilisateurs](GUIDE-UTILISATEURS.md) | reprendre ceux des autres |
 | [Contribuer](CONTRIBUER.md) | ajouter un projet, un mot, un pays |
@@ -107,4 +117,4 @@ Il vient en dernier, quand on peut entrer. Le format descend jusqu'aux pièces e
 
 Créé par [Kévin Bigeard](https://github.com/labige44), fondateur d'**[Across The Line](https://www.acrosstheline.fr/)**, une plateforme de sport pour les clubs, les courses et les athlètes.
 
-Version 0.6, un brouillon : [dites-nous ce qui manque](CONTRIBUER.md#changer-le-format).
+Version 0.7, un brouillon : [dites-nous ce qui manque](CONTRIBUER.md#changer-le-format).

@@ -1,0 +1,175 @@
+{
+  "type": "Feature",
+  "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+      [
+        [-30.000539, 0.000407], [-29.999461, 0.000407], [-29.999461, -0.000407], [-30.000539, -0.000407],
+        [-30.000539, 0.000407]
+      ]
+    ]
+  },
+  "properties": {
+    "place3d": "0.7",
+    "name": "Slope",
+    "names": {"en": "Slope", "fr": "La pente"},
+    "description": "An invented hillside: the same house on the slope as it is, then on ground made flat, and a bridge that passes over. To see what each word of ground.fit does.",
+    "level": "street",
+    "kind": "village",
+    "image": {
+      "url": "https://raw.githubusercontent.com/labige44/across-places3d/master/.github/img/slope-three.jpg",
+      "license": "CC0-1.0",
+      "credit": "Across Places 3D",
+      "alt": "Two houses and a covered bridge on a hillside"
+    },
+    "traffic": {"side": "right"},
+    "repository": "https://github.com/labige44/across-places3d",
+    "license": {"data": "CC0-1.0"},
+    "updated": "2026-12-31",
+    "origin": {"lat": 0.0, "lon": -30.0, "altitude": 107.12},
+    "terrain": {
+      "heightmap": {"url": "terrain/height.png", "size": [120, 90], "min": 94.5, "max": 117.0, "license": "CC0-1.0"}
+    },
+    "areas": [
+      {
+        "id": "meadow",
+        "kind": "meadow",
+        "geometry": {
+          "type": "Polygon",
+          "coordinates": [
+            [
+              [-30.000539, 0.000407], [-29.999461, 0.000407], [-29.999461, -0.000407], [-30.000539, -0.000407],
+              [-30.000539, 0.000407]
+            ]
+          ]
+        }
+      }
+    ],
+    "ways": [
+      {
+        "id": "low_road",
+        "name": "Low Road",
+        "kind": "street",
+        "class": "local",
+        "width": 6,
+        "geometry": {"type": "LineString", "coordinates": [[-30.000539, -0.0002984], [-29.9997485, -0.0002984]]}
+      },
+      {
+        "id": "low_bridge",
+        "name": "Low Road",
+        "kind": "street",
+        "class": "local",
+        "width": 6,
+        "bridge": true,
+        "geometry": {"type": "LineString", "coordinates": [[-29.9997485, -0.0002984], [-29.9995688, -0.0002984]]}
+      },
+      {
+        "id": "low_road_2",
+        "name": "Low Road",
+        "kind": "street",
+        "class": "local",
+        "width": 6,
+        "geometry": {"type": "LineString", "coordinates": [[-29.9995688, -0.0002984], [-29.999461, -0.0002984]]}
+      },
+      {
+        "id": "steps",
+        "name": "Hill Steps",
+        "kind": "steps",
+        "width": 2.4,
+        "geometry": {
+          "type": "LineString",
+          "coordinates": [
+            [-30.0001617, -0.0002623], [-30.0001617, -4.52e-05], [-30.0001437, 0.0001809],
+            [-30.0001437, 0.0003437]
+          ]
+        }
+      }
+    ],
+    "buildings": [
+      {
+        "id": "house_keep",
+        "name": "Keep",
+        "description": "The slope stays as it is. A base fills the gap on the low side.",
+        "kind": "house",
+        "anchor": {"lat": 0.0, "lon": -30.0003234},
+        "geometry": {
+          "type": "Polygon",
+          "coordinates": [
+            [
+              [-30.0003818, 4.97e-05], [-30.000265, 4.97e-05], [-30.000265, -4.97e-05],
+              [-30.0003818, -4.97e-05], [-30.0003818, 4.97e-05]
+            ]
+          ]
+        },
+        "ground": {"fit": "keep"},
+        "height": 9,
+        "floorsAbove": 2,
+        "basis": "estimated",
+        "roof": {"shape": "gabled", "height": 3, "color": "#a5553c"},
+        "facade": {"color": "#e8d9b8"}
+      },
+      {
+        "id": "house_level",
+        "name": "Level",
+        "description": "The ground is made flat under the house, and comes back to the slope around it.",
+        "kind": "house",
+        "anchor": {"lat": 0.0, "lon": -29.9999641},
+        "geometry": {
+          "type": "Polygon",
+          "coordinates": [
+            [
+              [-30.0000225, 4.97e-05], [-29.9999057, 4.97e-05], [-29.9999057, -4.97e-05],
+              [-30.0000225, -4.97e-05], [-30.0000225, 4.97e-05]
+            ]
+          ]
+        },
+        "ground": {"fit": "level"},
+        "height": 9,
+        "floorsAbove": 2,
+        "basis": "estimated",
+        "roof": {"shape": "gabled", "height": 3, "color": "#a5553c"},
+        "facade": {"color": "#d9b7a0"}
+      },
+      {
+        "id": "bridge_over",
+        "name": "Over",
+        "description": "A covered bridge. It stands on the two banks, nothing is filled below.",
+        "anchor": {"lat": -5.43e-05, "lon": -29.9996586, "altitude": 104.69},
+        "geometry": {
+          "type": "Polygon",
+          "coordinates": [
+            [
+              [-29.9997754, -3.62e-05], [-29.9995419, -3.62e-05], [-29.9995419, -7.23e-05],
+              [-29.9997754, -7.23e-05], [-29.9997754, -3.62e-05]
+            ]
+          ]
+        },
+        "ground": {"fit": "over"},
+        "height": 3.4,
+        "basis": "estimated",
+        "roof": {"shape": "gabled", "height": 1, "color": "#6b4c33"},
+        "facade": {"color": "#9c7850"}
+      }
+    ],
+    "objects": [
+      {
+        "id": "orchard",
+        "object": "tree",
+        "repeat": [
+          [-30.0004492, -0.0001628], [-30.0000898, -0.0001809], [-29.9998742, -0.0001628],
+          [-29.9998024, 0.0001266], [-30.0002515, 0.000199], [-30.0004132, 0.0002351], [-30.0, 0.0002713],
+          [-29.9995329, 0.0001809], [-29.9995149, -0.0001809]
+        ],
+        "size": [5, 7, 5]
+      },
+      {
+        "id": "hay",
+        "object": "hay_bale",
+        "decor": true,
+        "repeat": [[-30.0004671, -0.0001447], [-30.0004402, -0.000217]],
+        "size": [2, 1.6, 2],
+        "color": "#d8b95a"
+      }
+    ]
+  }
+}

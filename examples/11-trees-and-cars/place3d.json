@@ -2,7 +2,7 @@
   "type": "Feature",
   "geometry": null,
   "properties": {
-    "place3d": "0.6",
+    "place3d": "0.7",
     "name": "Trees and cars to take",
     "names": {"fr": "Des arbres et des voitures à prendre"},
     "description": "Not a place: a collection. Each thing keeps its id for ever, and gets better version after version. Take one, and ask later whether there is a newer one.",

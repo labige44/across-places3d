@@ -8,7 +8,7 @@
 
 *Place de l'Étoile, Paris. Everything comes from [one file](../examples/9-paris-etoile/place3d.json), itself made from the map in one command. The Arc, the trees and the cars are models, in [versions that get better](../docs/IMPROVE.md). Data © OpenStreetMap contributors, ODbL 1.0.*
 
-[Get started](../docs/GETTING-STARTED.md) · [Outdoors](../docs/OUTDOORS.md) · [Roads](../docs/ROADS.md) · [Sizes](../docs/MEASURES.md) · [Better versions](../docs/IMPROVE.md) · [Qualities](../docs/QUALITY.md) · [Examples](../examples/README.md) · [Add your project](#add-your-project)
+[Get started](../docs/GETTING-STARTED.md) · [Outdoors](../docs/OUTDOORS.md) · [Roads](../docs/ROADS.md) · [Sizes](../docs/MEASURES.md) · [Better versions](../docs/IMPROVE.md) · [Qualities](../docs/QUALITY.md) · [Slopes](../docs/SLOPES.md) · [Examples](../examples/README.md) · [Add your project](#add-your-project)
 
 ## From the real place to your world
 
@@ -66,6 +66,16 @@ python3 tools/place3d.py update place3d.json --all
 
 [How to improve, replace a tree or a car, go back, stay up to date](../docs/IMPROVE.md)
 
+## A real town is not flat
+
+| Montmartre, on flat ground | The same file, with its slope |
+|---|---|
+| ![Montmartre, flat](img/slope-paris-flat.jpg) | ![Montmartre with its hill](img/slope-paris.jpg) |
+
+One command gets the shape of the ground. Streets climb, stairs get real steps, a base fills the gap under the houses. [How it works](../docs/SLOPES.md)
+
+*Map © OpenStreetMap contributors, ODbL 1.0. Heights: IGN, RGE ALTI.*
+
 ## Light for a phone, rich for a picture
 
 | Light: 200 triangles | Normal: 1,874 | Detailed: 8,352 |
@@ -89,6 +99,7 @@ Here, the trees and the Arc take 108,632 triangles instead of 656,004. [How it w
 | **Use what others made** | Find a place, see what you may take, load it in a few lines. [Guide for users](../docs/GUIDE-USERS.md) |
 | **Make it better, little by little** | A new version of a building, a tree or a car, under the same id. [Better versions](../docs/IMPROVE.md) |
 | **Make cars drive** | Lanes, lights, stops and priorities, ready for a game. [Roads in a game](../docs/ROADS.md#11-in-a-game) |
+| **Join your place to others** | A train, a boat or a road leads to the place someone else made. [Gateways](../docs/GATEWAYS.md) |
 | **Any engine** | three.js, Godot and Blender, tried; Unity and Unreal, written but not tried yet. Or one `.glb` with everything in place. [Loaders](../loaders/README.md) |
 
 ## The sharing rules
@@ -111,7 +122,7 @@ Put a `place3d.json` at the root of your repository:
   "type": "Feature",
   "geometry": { "type": "Point", "coordinates": [6.931, 46.99] },
   "properties": {
-    "place3d": "0.6",
+    "place3d": "0.7",
     "name": "My town in 3D",
     "level": "city",
     "url": "https://example.org"
@@ -130,7 +141,7 @@ Then open an "Add a project" issue. Your project gets its point on the map and i
 | | |
 |---|---|
 | [docs](../docs/README.md) | guides and rules, in [English](../docs/README.md) and in [French](../docs/fr/README.md) |
-| [examples](../examples/README.md) | twelve files, from ten lines to a whole district, and trees and cars to take |
+| [examples](../examples/README.md) | fourteen files, from ten lines to a whole district, and trees and cars to take |
 
 **For AI assistants**
 
@@ -163,4 +174,4 @@ It comes last, when people can go in. The format goes down to the rooms and the 
 
 Created by [Kévin Bigeard](https://github.com/labige44), founder of **[Across The Line](https://www.acrosstheline.fr/)**, a sports platform for clubs, races and athletes.
 
-Version 0.6, a draft: [tell us what is missing](../docs/CONTRIBUTING.md#change-the-format).
+Version 0.7, a draft: [tell us what is missing](../docs/CONTRIBUTING.md#change-the-format).

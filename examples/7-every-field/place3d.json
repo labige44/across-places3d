@@ -12,7 +12,7 @@
     ]
   },
   "properties": {
-    "place3d": "0.6",
+    "place3d": "0.7",
     "name": "Example hamlet",
     "names": {"fr": "Hameau d’exemple"},
     "alternateNames": ["Nowhere"],
@@ -334,6 +334,20 @@
           ]
         },
         "water": {"edge": "reeds", "depth": 1.5, "altitude": 11.4, "salt": false, "frozen": false}
+      },
+      {
+        "id": "fair_lawn",
+        "kind": "grass",
+        "decor": true,
+        "geometry": {
+          "type": "Polygon",
+          "coordinates": [
+            [
+              [-29.9996136, 40.0001171], [-29.9994496, 40.0001171], [-29.9994496, 40.000027],
+              [-29.9996136, 40.000027], [-29.9996136, 40.0001171]
+            ]
+          ]
+        }
       }
     ],
     "ways": [
@@ -475,6 +489,13 @@
         "kind": "tram_line",
         "geometry": {"type": "LineString", "coordinates": [[-30.0007026, 39.9998109], [-29.9992974, 39.9998109]]},
         "stops": [{"id": "tram_stop", "name": "Village hall", "anchor": {"lat": 39.9998109, "lon": -29.9999414}}]
+      },
+      {
+        "id": "fair_path",
+        "kind": "footway",
+        "decor": true,
+        "geometry": {"type": "LineString", "coordinates": [[-29.9995316, 40.000027], [-29.9995316, 39.999928]]},
+        "width": 2
       }
     ],
     "buildings": [
@@ -512,6 +533,11 @@
         },
         "facade": {"material": "#warm_plaster", "color": "#e8d6b8", "description": "Plaster with stone corners"},
         "built": "1897",
+        "design": {
+          "by": [{"name": "Ada Example", "died": 1901, "wikidata": "Q1"}],
+          "rights": "free",
+          "note": "She died more than 70 years ago."
+        },
         "period": "present",
         "access": "public",
         "wheelchair": "limited",
@@ -650,6 +676,7 @@
             ]
           ]
         },
+        "ground": {"fit": "keep", "depth": 2, "outline": [[-8, -6], [8, -6], [8, 6], [-8, 6]]},
         "replaces": ["way/2"],
         "parts": [
           {
@@ -942,6 +969,23 @@
             "contract": {"maxBytes": 5000000}
           }
         ]
+      },
+      {
+        "id": "fair_kiosk",
+        "name": "Fair kiosk",
+        "kind": "kiosk",
+        "decor": true,
+        "anchor": {"lat": 40.000072, "lon": -29.9995316},
+        "geometry": {
+          "type": "Polygon",
+          "coordinates": [
+            [
+              [-29.9995667, 40.0000946], [-29.9994965, 40.0000946], [-29.9994965, 40.0000495],
+              [-29.9995667, 40.0000495], [-29.9995667, 40.0000946]
+            ]
+          ]
+        },
+        "height": 3
       }
     ],
     "objects": [
@@ -960,6 +1004,7 @@
         "description": "Dry in winter.",
         "anchor": {"lat": 39.999955, "lon": -30.0001757},
         "y": 0,
+        "ground": {"fit": "level"},
         "heading": 45,
         "scale": 1,
         "size": [2, 1.4, 2],
@@ -967,6 +1012,7 @@
         "color": "#cfc7b4",
         "text": "1902",
         "period": "1902/present",
+        "design": {"by": [{"name": "Ada Example", "died": 1901}], "rights": "free"},
         "sameAs": {"osm": "node/6"},
         "model": {
           "url": "https://example.org/models/fountain.glb",
@@ -1015,7 +1061,8 @@
         "object": "street_lamp",
         "anchor": {"lat": 39.9999009, "lon": -30.0000586},
         "size": [0.4, 4, 0.4],
-        "light": {"color": "#ffd9a0", "lumens": 3000, "range": 15, "angle": 120, "on": "night"}
+        "light": {"color": "#ffd9a0", "lumens": 3000, "range": 15, "angle": 120, "on": "night"},
+        "decor": true
       },
       {
         "id": "fence",
@@ -1034,6 +1081,20 @@
           "license": "CC0-1.0",
           "credits": [{"name": "Example Studio", "url": "https://example.org/", "license": "CC0-1.0", "role": "models"}]
         }
+      }
+    ],
+    "gateways": [
+      {
+        "id": "ferry",
+        "name": "Ferry",
+        "names": {"fr": "Bac"},
+        "by": ["ship"],
+        "anchor": {"lat": 39.9996037, "lon": -29.9995},
+        "facing": 90,
+        "lines": ["F1"],
+        "code": "EXF",
+        "sameAs": {"osm": "node/1"},
+        "to": ["https://example.org/harbour/place3d.json#ferry"]
       }
     ],
     "x-game": {"spawn": "arrival"},

@@ -7,12 +7,12 @@ Lengths are in metres, angles in degrees clockwise. `geometry` and `anchor` are 
 - **The place**: [The file](#file), [properties (the place)](#place), [anchor](#anchor), [sameAs](#sameas), [number in a register](#registernumber), [credit](#credit), [source](#source), [image](#image)
 - **3D files**: [model](#model), [qualities (of a model)](#quality), [versions (of a model)](#version), [contract (what never changes)](#contract), [variant](#variant), [download](#download)
 - **Roads**: [way](#way), [traffic](#traffic), [control](#control), [restriction](#restriction)
-- **Ground**: [terrain](#terrain), [area](#area), [trees](#trees)
-- **Buildings**: [building](#building), [roof](#roof), [facade](#facade), [parts of a building](#buildingpart), [entrance](#entrance)
+- **Ground**: [terrain](#terrain), [ground (how a thing stands)](#footing), [area](#area), [trees](#trees)
+- **Buildings**: [building](#building), [design (who drew the real thing)](#design), [roof](#roof), [facade](#facade), [parts of a building](#buildingpart), [entrance](#entrance)
 - **Inside**: [level](#level), [room](#room), [wall](#wall), [opening](#opening), [circulation](#circulation)
 - **Things and materials**: [object](#object), [material](#material)
 - **Visiting and mood**: [viewpoint](#viewpoint), [route](#route), [ambience](#ambience), [sound](#sound)
-- **Reuse**: [uses](#reuse)
+- **Reuse and other places**: [uses](#reuse), [gateways](#gateway)
 
 ## The place
 
@@ -40,7 +40,7 @@ At least one of: `url`, `repository`.
 
 | Field | Required | Value | Meaning | Example |
 |---|---|---|---|---|
-| `place3d` | yes | `0.1` \| `0.2` \| `0.3` \| `0.4` \| `0.5` \| `0.6` | Version of the format. | `"0.6"` |
+| `place3d` | yes | `0.1` \| `0.2` \| `0.3` \| `0.4` \| `0.5` \| `0.6` \| `0.7` | Version of the format. | `"0.7"` |
 | `name` | yes | text | Name of the project or of the place it shows. | `"Saint-Gingolph in 3D"` |
 | `names` |  | language: text | The name in other languages. | `{"fr": "Mairie", "de": "Rathaus"}` |
 | `alternateNames` |  | list of text | Other names of the place. | `["San Gingolfo"]` |
@@ -86,6 +86,7 @@ At least one of: `url`, `repository`.
 | `buildings` |  | list of [building](#building) | Buildings the project knows. |  |
 | `objects` |  | list of [object](#object) | Things outdoors. |  |
 | `materials` |  | list of [material](#material) | Materials of your own. Point to one with # and its id. |  |
+| `gateways` |  | list of [gateways](#gateway) | Doors to other places: stations, ports, airports, roads that go on in another file. |  |
 | `viewpoints` |  | list of [viewpoint](#viewpoint) | Places to look from. |  |
 | `routes` |  | list of [route](#route) | Ways to go through the place. |  |
 | `ambience` |  | [ambience](#ambience) | How the place feels when you arrive. A world may ignore it. |  |
@@ -324,6 +325,7 @@ Something long that is followed: street, path, rail, river.
 | `stops[].id` |  | id | Short name of this thing, unique in the whole file. | `"town_hall"` |
 | `stops[].name` | yes | text | Name people know it by. | `"Town hall"` |
 | `stops[].anchor` | yes | [anchor](#anchor) | A point on the ground. It is the origin of the model file. |  |
+| `decor` |  | yes/no | Added to fill the scene. Nobody says that it is really there: never count it, never reuse it as a fact. | `true` |
 | `access` |  | `public` \| `customers` \| `staff` \| `private` | Who may go in. | `"public"` |
 | `period` |  | years | The time shown, when it differs from the place. | `"1900"` |
 | `sameAs` |  | [sameAs](#sameas) | Which real thing this is, with its public numbers. | `{"wikidata": "Q48435"}` |
@@ -385,7 +387,7 @@ Shape of the ground.
 | `model` |  | [model](#model) | The ground as a 3D file. Its origin is the origin of the place. |  |
 | `versions` |  | list of [versions (of a model)](#version) | Every version of the model, the one in use included. The id of the thing stays the same. model is a copy of the version in use, so that one goes forward or back by changing nothing else. |  |
 | `contract` |  | [contract (what never changes)](#contract) | What no version may change. A new file that breaks it is refused. |  |
-| `heightmap` |  | object | The ground as an image of heights, centred on the origin of the place. |  |
+| `heightmap` |  | object | The ground as an image of heights, centred on the origin of the place. The first and the last pixels are on the edges. Between the pixels, the height goes evenly. |  |
 | `heightmap.url` | yes | text | Grey PNG image, 16 bits, north at the top. | `"terrain/height.png"` |
 | `heightmap.size` | yes | list of number | Width (west to east) and depth (north to south) covered, in metres. | `[2000, 2000]` |
 | `heightmap.min` | yes | number | Altitude of black, in metres. | `372` |
@@ -394,6 +396,18 @@ Shape of the ground.
 | `heightmap.credits` |  | list of [credit](#credit) | Credits that travel with the file (author, data providers). |  |
 | `altitude` |  | number | Usual altitude in metres, for flat ground. | `12` |
 | `source` |  | [source](#source) | Where the heights come from. |  |
+
+<a id="footing"></a>
+
+### ground (how a thing stands)
+
+How it meets the ground, on a slope above all. Without it, a program does as for keep.
+
+| Field | Required | Value | Meaning | Example |
+|---|---|---|---|---|
+| `fit` |  | `keep` \| `level` \| `over` | keep: the ground stays as it is, and what is missing under the low side is filled. level: the ground is made flat under it, at y = 0. over: it passes over the ground, nothing is filled nor made flat, as for a bridge. | `"keep"` |
+| `depth` |  | number (≥ 0) | How far its walls go down below y = 0, in metres. Enough depth, and nothing has to be filled. | `6` |
+| `outline` |  | list of `[x, z]` metres | What touches the ground, when it is not the outline of the building: with its steps, its terraces. [x, z] in metres from its anchor. |  |
 
 <a id="area"></a>
 
@@ -422,6 +436,7 @@ A piece of ground seen from above: square, park, water, field, car park.
 | `water.altitude` |  | number | Altitude of the surface in metres. | `0.4` |
 | `water.salt` |  | yes/no | Sea water? | `true` |
 | `water.frozen` |  | yes/no | Frozen? | `false` |
+| `decor` |  | yes/no | Added to fill the scene. Nobody says that it is really there: never count it, never reuse it as a fact. | `true` |
 | `access` |  | `public` \| `customers` \| `staff` \| `private` | Who may go in. | `"public"` |
 | `period` |  | years | The time shown, when it differs from the place. | `"1900"` |
 | `sameAs` |  | [sameAs](#sameas) | Which real thing this is, with its public numbers. | `{"wikidata": "Q48435"}` |
@@ -463,6 +478,7 @@ A building.
 | `geometry` |  | GeoJSON Polygon or GeoJSON MultiPolygon | Outline on the ground, longitude first. |  |
 | `sameAs` |  | [sameAs](#sameas) | Which real building this is. Two entries sharing one of these numbers are the same building. |  |
 | `parcels` |  | list of [number in a register](#registernumber) | Land parcels it stands on. Never a proof that two buildings are the same. | `[{"registry": "CH-EGRID", "id": "CH307766467717"}]` |
+| `ground` |  | [ground (how a thing stands)](#footing) | How it meets the ground, on a slope above all. Without it, a program does as for keep. |  |
 | `replaces` |  | list of text | OpenStreetMap elements to hide when this model is shown on a map. | `["way/409525865"]` |
 | `height` |  | number (> 0) | Height of its highest point above the ground, in metres. | `21.5` |
 | `y` |  | number | Height of its underside above the ground, in metres. Default 0. For a building over a street. | `4` |
@@ -474,8 +490,10 @@ A building.
 | `form` |  | [form word](VOCABULARY.md#form) | How it is laid out. | `"courtyard"` |
 | `roof` |  | [roof](#roof) | The roof. |  |
 | `facade` |  | [facade](#facade) | The outside walls. |  |
+| `design` |  | [design (who drew the real thing)](#design) | Who designed the real thing, and whether its look is protected. This is not the licence of the 3D file. |  |
 | `built` |  | years | When it was built. | `"1897"` |
 | `period` |  | years | The time shown, when it differs from the place. | `"1900"` |
+| `decor` |  | yes/no | Added to fill the scene. Nobody says that it is really there: never count it, never reuse it as a fact. | `true` |
 | `access` |  | `public` \| `customers` \| `staff` \| `private` | Who may go in. | `"public"` |
 | `wheelchair` |  | `yes` \| `limited` \| `no` | Can a wheelchair user get in and around? | `"yes"` |
 | `parts` |  | list of [parts of a building](#buildingpart) | Its parts, when one shape is not enough. |  |
@@ -490,6 +508,21 @@ A building.
 | `variants` |  | list of [variant](#variant) | Other files of the same building. |  |
 | `downloads` |  | list of [download](#download) | The same building in other formats, or the data it is drawn from. |  |
 | `derivedFrom` |  | address`#id` | The version by someone else that this one was made from. | `"https://example.org/place3d.json#town_hall"` |
+
+<a id="design"></a>
+
+### design (who drew the real thing)
+
+Who designed the real thing, and whether its look is protected. This is not the licence of the 3D file.
+
+| Field | Required | Value | Meaning | Example |
+|---|---|---|---|---|
+| `by` |  | list of object | Its architects or artists. |  |
+| `by[].name` | yes | text | Name. | `"Paul Abadie"` |
+| `by[].died` |  | whole number | Year of death, when it is public. | `1884` |
+| `by[].wikidata` |  | text | Wikidata item. | `"Q367627"` |
+| `rights` |  | `free` \| `protected` \| `unknown` | free: too old to be protected. protected: the author, or the heirs, may have a say. unknown: nobody looked. | `"free"` |
+| `note` |  | text | How you know, in one line. | `"All died more than 70 years ago."` |
 
 <a id="roof"></a>
 
@@ -692,6 +725,7 @@ A thing: bench, tree, statue, car, table. Say what it is with object, or copy an
 | `room` |  | id | Id of the room it is in. | `"living"` |
 | `y` |  | number | Height in metres above the ground outdoors, above the floor indoors. Default 0. | `2.4` |
 | `heading` |  | number | Direction in degrees, clockwise seen from above. 0 = as exported. The front of an object is its +Z side, so it looks south at 0. | `90` |
+| `ground` |  | [ground (how a thing stands)](#footing) | How it meets the ground, on a slope above all. Without it, a program does as for keep. |  |
 | `scale` |  | number (> 0) | Size compared with the file, applied after adjust. Default 1. | `1.1` |
 | `size` |  | list of number | Width (x), height (y) and depth (z) in metres. | `[1.8, 0.85, 0.6]` |
 | `count` |  | whole number (≥ 1) | How many there are, when their places are not known. | `40` |
@@ -705,7 +739,9 @@ A thing: bench, tree, statue, car, table. Say what it is with object, or copy an
 | `light.range` |  | number (> 0) | How far it lights, in metres. | `12` |
 | `light.angle` |  | number (> 0, ≤ 360) | Width of the beam in degrees. 360 = all around. | `120` |
 | `light.on` |  | `always` \| `night` \| `never` | When it is on. | `"night"` |
+| `design` |  | [design (who drew the real thing)](#design) | Who designed the real thing, and whether its look is protected. This is not the licence of the 3D file. |  |
 | `period` |  | years | The time shown, when it differs from the place. | `"1900"` |
+| `decor` |  | yes/no | Added to fill the scene. Nobody says that it is really there: never count it, never reuse it as a fact. | `true` |
 | `sameAs` |  | [sameAs](#sameas) | Which real thing this is, with its public numbers. | `{"wikidata": "Q48435"}` |
 | `model` |  | [model](#model) | The shared 3D file. |  |
 | `versions` |  | list of [versions (of a model)](#version) | Every version of the model, the one in use included. The id of the thing stays the same. model is a copy of the version in use, so that one goes forward or back by changing nothing else. |  |
@@ -820,7 +856,7 @@ A sound of the place.
 | `radius` |  | number (> 0) | Distance at which it is no longer heard, in metres. | `120` |
 | `loop` |  | yes/no | Does it repeat? | `true` |
 
-## Reuse
+## Reuse and other places
 
 <a id="reuse"></a>
 
@@ -837,3 +873,22 @@ At least one of: `building`, `object`, `area`.
 | `area` |  | address`#id` | A piece of ground taken from another project. | `"https://example.org/place3d.json#market_square"` |
 | `as` |  | id | Id it has in this file, if it is described here too. | `"town_hall"` |
 | `changed` |  | yes/no | Did you change the file? | `false` |
+
+<a id="gateway"></a>
+
+### gateways
+
+A door to another place. One arrives and leaves through it.
+
+| Field | Required | Value | Meaning | Example |
+|---|---|---|---|---|
+| `id` | yes | id | Short name of this thing, unique in the whole file. | `"north_station"` |
+| `name` |  | text | Name people know it by. | `"North station"` |
+| `names` |  | language: text | The name in other languages. | `{"fr": "Gare du Nord"}` |
+| `by` | yes | list of `foot` \| `road` \| `bus` \| `tram` \| `metro` \| `train` \| `cable` \| `ship` \| `plane` | How one travels. cable: funicular or cable car. | `["train"]` |
+| `anchor` | yes | [anchor](#anchor) | Where one arrives, on the ground. |  |
+| `facing` |  | number | Where one looks when arriving: 0 north, 90 east. | `180` |
+| `lines` |  | list of text | Lines or roads, as written on the signs. | `["2"]` |
+| `code` |  | text | Its public code, such as the three letters of an airport. | `"CDG"` |
+| `sameAs` |  | [sameAs](#sameas) | Which real thing this is. Two entries sharing one of these numbers are the same thing. |  |
+| `to` |  | list of address`#id` | The gateways one can reach in other files: address of their place3d.json, # and the id of the gateway. | `["https://example.org/harbour/place3d.json#ferry"]` |

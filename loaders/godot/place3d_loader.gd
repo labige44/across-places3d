@@ -20,6 +20,8 @@ var models_folder: String = ""
 var inside: bool = false
 ## With the altitudes, instead of flat ground.
 var altitudes: bool = false
+## Height of your own ground, to stand things on a slope: func(x: float, z: float) -> float.
+var ground_at: Callable
 ## "light", "normal", "detailed", or "auto": detailed from near, light from far.
 var quality: String = "normal"
 ## With "auto": detailed within `near` times the biggest side of a thing, light beyond `far` times.
@@ -89,7 +91,7 @@ func placements(file: Dictionary) -> Array[Dictionary]:
 	var found := false
 	for building: Dictionary in buildings:
 		var at := to_metres(building.anchor.lat, building.anchor.lon, from)
-		var ground: float = building.anchor.get("altitude", base) - base if altitudes else 0.0
+		var ground := _lift(building, base, at)
 		var heading: float = building.get("heading", 0.0)
 		for piece in _pieces(building):
 			found = true
@@ -114,17 +116,28 @@ func placements(file: Dictionary) -> Array[Dictionary]:
 		found = true
 		var high: float = item.get("y", 0.0)
 		if item.has("anchor"):
-			var lift: float = item.anchor.get("altitude", base) - base if altitudes else 0.0
 			var at := to_metres(item.anchor.lat, item.anchor.lon, from)
+			var lift := _lift(item, base, at)
 			_add(out, item, item.model, zero, at, high + lift, item.get("heading", 0.0), item.get("scale", 1.0))
 		elif item.model.get("origin") == "place":
 			_add(out, item, item.model, zero, zero)
 		for spot: Array in item.get("repeat", []):
 			var own: float = spot[2] if spot.size() > 2 else item.get("heading", 0.0)
-			_add(out, item, item.model, zero, to_metres(spot[1], spot[0], from), high, own, item.get("scale", 1.0))
+			var at := to_metres(spot[1], spot[0], from)
+			var low: float = ground_at.call(at.x, at.y) if ground_at.is_valid() else 0.0
+			_add(out, item, item.model, zero, at, high + low, own, item.get("scale", 1.0))
 	if not found and place.has("model"):  # the whole place in one file: one or the other, never both
 		_add(out, {"id": "place"}, place.model, zero, zero)
 	return out
+
+
+## Height of the zero of a thing. A bridge (ground.fit: over) keeps the altitude of its file.
+func _lift(thing: Dictionary, base: float, at: Vector2) -> float:
+	var known: bool = thing.anchor.has("altitude")
+	var over: bool = thing.get("ground", {}).get("fit", "") == "over"
+	if ground_at.is_valid() and not (over and known):
+		return ground_at.call(at.x, at.y)
+	return thing.anchor.altitude - base if known and (altitudes or ground_at.is_valid()) else 0.0
 
 
 func _add(out: Array[Dictionary], thing: Dictionary, model: Dictionary, zero: Vector2, at: Vector2, up := 0.0, heading := 0.0, scale := 1.0) -> void:

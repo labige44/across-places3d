@@ -73,7 +73,7 @@ def gate(path, wide=10, high=8, gap=4, up=0, aside=0, color="#cccccc", lamp=(0, 
 def world(folder, thing, **more):
     path = os.path.join(folder, "place3d.json")
     write(path, {"type": "Feature", "geometry": {"type": "Point", "coordinates": [2, 48]}, "properties": {
-        "place3d": "0.6", "name": "Test", "level": "street", "url": "https://example.org", "license": {"data": "CC0-1.0"}, "updated": "2026-01-01", **more,
+        "place3d": "0.7", "name": "Test", "level": "street", "url": "https://example.org", "license": {"data": "CC0-1.0"}, "updated": "2026-01-01", **more,
         "objects": [{"id": "gate", "object": "gate", "anchor": {"lat": 48, "lon": 2}, **thing}]}})
     return path
 

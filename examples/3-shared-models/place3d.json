@@ -2,7 +2,7 @@
   "type": "Feature",
   "geometry": {"type": "Point", "coordinates": [2.1744, 41.4036]},
   "properties": {
-    "place3d": "0.6",
+    "place3d": "0.7",
     "name": "Barcelona 3D, seven landmarks",
     "description": "Seven files of a public project, described where they are: nothing is copied and nothing is exported again. adjust says how to turn them.",
     "country": "ES",

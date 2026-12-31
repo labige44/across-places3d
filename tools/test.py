@@ -310,9 +310,9 @@ with tempfile.TemporaryDirectory() as folder:
     still = run("validate", path)[0] == 0
     code, text = run("upgrade", path, "-o", path)
     after = json.load(open(path, encoding="utf-8"))["properties"]
-    check("0.1 is still read, and becomes 0.6", was and still and code == 0 and after["place3d"] == "0.6" and isinstance(after["buildings"][0]["sameAs"]["national"], list) and run("validate", path)[0] == 0, text)
+    check("0.1 is still read, and becomes 0.7", was and still and code == 0 and after["place3d"] == "0.7" and isinstance(after["buildings"][0]["sameAs"]["national"], list) and run("validate", path)[0] == 0, text)
     base = {"id": "a", "anchor": {"lat": 45, "lon": 6}, "height": 9, "basis": "official", "measured": ["outline", "height"], "illustrated": ["windows", "colors"]}
-    city = {"type": "Feature", "geometry": {"type": "Point", "coordinates": [6, 45]}, "properties": {"place3d": "0.6", "name": "City", "level": "city", "url": "https://example.org", "license": {"data": "CC-BY-4.0 AND ODbL-1.0"},
+    city = {"type": "Feature", "geometry": {"type": "Point", "coordinates": [6, 45]}, "properties": {"place3d": "0.7", "name": "City", "level": "city", "url": "https://example.org", "license": {"data": "CC-BY-4.0 AND ODbL-1.0"},
             "downloads": [{"url": "https://example.org/b.geojson", "format": "geojson", "license": "CC-BY-4.0 AND ODbL-1.0"}], "measured": ["outline"], "buildings": [base]}}
 
     def says(change=None):

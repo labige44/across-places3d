@@ -5,7 +5,7 @@
     "coordinates": [[[-0.1312, 51.5062], [-0.1252, 51.5062], [-0.1252, 51.5097], [-0.1312, 51.5097], [-0.1312, 51.5062]]]
   },
   "properties": {
-    "place3d": "0.6",
+    "place3d": "0.7",
     "name": "Trafalgar Square",
     "description": "Trafalgar Square and the Charing Cross roundabout, where traffic keeps left and signs are in miles per hour. Roads with their lanes, lights, crossings and forbidden turns. Made in one command from OpenStreetMap.",
     "country": "GB",
@@ -12930,6 +12930,7 @@
         "id": "car_white",
         "object": "car",
         "name": "White car",
+        "decor": true,
         "contract": {
           "nodes": ["wheel_front_left", "wheel_front_right", "wheel_back_left", "wheel_back_right", "headlights"],
           "maxTriangles": 4000
@@ -12991,6 +12992,7 @@
         "id": "car_dark",
         "object": "car",
         "name": "Dark grey car",
+        "decor": true,
         "contract": {
           "nodes": ["wheel_front_left", "wheel_front_right", "wheel_back_left", "wheel_back_right", "headlights"],
           "maxTriangles": 4000
@@ -13052,6 +13054,7 @@
         "id": "car_red",
         "object": "car",
         "name": "Red car",
+        "decor": true,
         "contract": {
           "nodes": ["wheel_front_left", "wheel_front_right", "wheel_back_left", "wheel_back_right", "headlights"],
           "maxTriangles": 4000
@@ -13113,6 +13116,7 @@
         "id": "car_blue",
         "object": "car",
         "name": "Blue car",
+        "decor": true,
         "contract": {
           "nodes": ["wheel_front_left", "wheel_front_right", "wheel_back_left", "wheel_back_right", "headlights"],
           "maxTriangles": 4000
@@ -13174,6 +13178,7 @@
         "id": "taxi",
         "object": "car",
         "name": "Taxi",
+        "decor": true,
         "contract": {
           "nodes": ["wheel_front_left", "wheel_front_right", "wheel_back_left", "wheel_back_right", "headlights"],
           "maxTriangles": 4000

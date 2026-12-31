@@ -24,7 +24,7 @@ Chaque étape tient sans la suivante. On s'arrête là où le projet n'a pas bes
 | 6 | **Le modèle 3D** des quelques bâtiments qui comptent | `buildings[].model` | il est à sa place, avec sa licence |
 | 7 | **L'intérieur**, seulement si on peut y entrer | `buildings[].levels` | on dit d'où viennent [les mesures](MESURES.md#les-plans-dintérieur) |
 
-## Sept règles
+## Huit règles
 
 1. **1 unité = 1 mètre.** Pour chaque arbre et chaque bordure. L'est est +X, le haut +Y, le sud +Z.
 2. **Un seul zéro pour tout le lieu**, au sol. Tout se mesure à partir de lui.
@@ -33,6 +33,7 @@ Chaque étape tient sans la suivante. On s'arrête là où le projet n'a pas bes
 5. **Ce que personne n'a mesuré est signalé.** Un bâtiment sans hauteur est dessiné plus pâle, à la hauteur habituelle de ses voisins, et reste sans hauteur dans le fichier.
 6. **On répète, on ne recopie pas.** Un lampadaire décrit une fois, posé quarante fois.
 7. **On cite la carte et les photos.**
+8. **Ce qu'on ajoute pour remplir la scène le dit.** Des passants, des voitures garées, un arbre que personne n'a vu : `"decor": true`. La rue est vivante, et personne ne les prend pour des faits.
 
 ## Le faire
 
@@ -46,6 +47,8 @@ python3 tools/place3d.py build place3d.json --cars -o lieu.glb              # la
 ```
 
 Le cadre est sud, ouest, nord, est. Moins d'un kilomètre : une place et ses rues.
+
+**Le lieu n'est pas plat ?** Allez chercher son sol, puis ajoutez `--terrain` à la construction : [les pentes](PENTES.md).
 
 ## Les tailles habituelles, quand la carte ne dit rien
 
@@ -68,6 +71,7 @@ Pour dessiner quelque chose de crédible. **Ne jamais les écrire dans le fichie
 | Il vous faut | Regardez | On peut le partager |
 |---|---|---|
 | Contours, rues, arbres | [OpenStreetMap](https://www.openstreetmap.org) | oui, ODbL, avec le crédit |
-| Hauteurs | les données publiques du pays. En France, la [BD TOPO](https://geoservices.ign.fr/bdtopo) | lire sa licence |
+| Hauteurs des bâtiments | les données publiques du pays. En France, la [BD TOPO](https://geoservices.ign.fr/bdtopo) | lire sa licence |
+| Forme du sol | `terrain --download` : l'[IGN](https://geoservices.ign.fr/rgealti) en France, des sources publiques ailleurs | oui, avec le crédit |
 | Photos | [Wikimedia Commons](https://commons.wikimedia.org), ou les vôtres | oui, chacune avec son auteur et sa licence |
 | Un plan, une hauteur | Google Maps, Google Earth, Street View | **non** |
