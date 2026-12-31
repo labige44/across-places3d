@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Tests of the format and its tool. Run: python3 tools/test.py
+The roads, the units and the plans are in test_roads.py, the cars in test_traffic.mjs: the three can run at the same time.
 
 1. every example is valid, without a warning;
 2. every field of the schema is used by at least one example;
@@ -309,9 +310,9 @@ with tempfile.TemporaryDirectory() as folder:
     still = run("validate", path)[0] == 0
     code, text = run("upgrade", path, "-o", path)
     after = json.load(open(path, encoding="utf-8"))["properties"]
-    check("0.1 is still read, and becomes 0.3", was and still and code == 0 and after["place3d"] == "0.3" and isinstance(after["buildings"][0]["sameAs"]["national"], list) and run("validate", path)[0] == 0, text)
+    check("0.1 is still read, and becomes 0.4", was and still and code == 0 and after["place3d"] == "0.4" and isinstance(after["buildings"][0]["sameAs"]["national"], list) and run("validate", path)[0] == 0, text)
     base = {"id": "a", "anchor": {"lat": 45, "lon": 6}, "height": 9, "basis": "official", "measured": ["outline", "height"], "illustrated": ["windows", "colors"]}
-    city = {"type": "Feature", "geometry": {"type": "Point", "coordinates": [6, 45]}, "properties": {"place3d": "0.3", "name": "City", "level": "city", "url": "https://example.org", "license": {"data": "CC-BY-4.0 AND ODbL-1.0"},
+    city = {"type": "Feature", "geometry": {"type": "Point", "coordinates": [6, 45]}, "properties": {"place3d": "0.4", "name": "City", "level": "city", "url": "https://example.org", "license": {"data": "CC-BY-4.0 AND ODbL-1.0"},
             "downloads": [{"url": "https://example.org/b.geojson", "format": "geojson", "license": "CC-BY-4.0 AND ODbL-1.0"}], "measured": ["outline"], "buildings": [base]}}
 
     def says(change=None):
@@ -331,11 +332,13 @@ with tempfile.TemporaryDirectory() as folder:
     refused = [w for w in ("CC BY 4.0", "CC-BY-4.0 and ODbL-1.0", "MIT AND", "(MIT OR CC0-1.0", "MIT, CC0-1.0") if says(lambda p: p["license"].update(data=w))[0] == 0]
     taken = [w for w in ("MIT", "(MIT OR CC0-1.0) AND ODbL-1.0", "GPL-3.0-only WITH Classpath-exception-2.0", "LicenseRef-mine") if says(lambda p: p["license"].update(data=w))[0]]
     check("how licences are written", not refused and not taken, f"{refused} {taken}")
-    earlier = json.load(open(os.path.join(ROOT, "schema", "0.2", "place3d.schema.json"), encoding="utf-8"))
-    card = copy.deepcopy(examples["1-card"])
-    card["properties"]["place3d"] = "0.2"
-    json.dump(card, open(path, "w", encoding="utf-8"))
-    check("0.2 is still read", not tool.Schema(earlier).check(card, earlier) and run("validate", path)[0] == 0)
+    for number in ("0.2", "0.3"):
+        earlier = json.load(open(os.path.join(ROOT, "schema", number, "place3d.schema.json"), encoding="utf-8"))
+        card = copy.deepcopy(examples["1-card"])
+        card["properties"].pop("image", None)
+        card["properties"]["place3d"] = number
+        json.dump(card, open(path, "w", encoding="utf-8"))
+        check(number + " is still read", not tool.Schema(earlier).check(card, earlier) and run("validate", path)[0] == 0)
 
 # 6
 try:

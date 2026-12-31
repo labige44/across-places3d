@@ -1,6 +1,6 @@
 # Every word
 
-Written by `tools/sync.py` from [vocabulary.json](../vocabulary/vocabulary.json): do not edit by hand. 1161 words in 14 lists, in English and French.
+Written by `tools/sync.py` from [vocabulary.json](../vocabulary/vocabulary.json): do not edit by hand. 1162 words in 14 lists, in English and French.
 
 **The lists are open.** Use the closest word. If none fits, write your own in the same style (`lower_case_with_underscores`): the file stays valid, the checker only says that other tools may not know it. Then [open an issue](CONTRIBUTING.md#add-a-word) so that it joins the list.
 
@@ -13,7 +13,7 @@ The last column is the OpenStreetMap tag with the same meaning, when there is on
 - [object](#object): what a thing is (`objects[].object`), 498 words
 - [building](#building): what a building is (`buildings[].kind`), 140 words
 - [area](#area): what a piece of ground is (`areas[].kind`), 77 words
-- [way](#way): what a way is (`ways[].kind`), 41 words
+- [way](#way): what a way is (`ways[].kind`), 42 words
 - [surface](#surface): what the ground is made of (`surface`), 26 words
 - [room](#room): what a room is (`rooms[].kind`), 85 words
 - [material](#material): what something is made of (`material`), 67 words
@@ -1004,6 +1004,7 @@ What a way is. Field: `ways[].kind`.
 | `path` | Path | Chemin | `highway=path` |
 | `footway` | Footway | Allée piétonne | `highway=footway` |
 | `sidewalk` | Sidewalk | Trottoir | `footway=sidewalk` |
+| `crosswalk` | Crosswalk | Traversée piétonne | `footway=crossing` |
 | `cycle_path` | Cycle path | Piste cyclable | `highway=cycleway` |
 | `bridleway` | Bridleway | Piste cavalière | `highway=bridleway` |
 | `steps` | Steps | Marches | `highway=steps` |

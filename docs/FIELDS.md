@@ -6,7 +6,8 @@ Lengths are in metres, angles in degrees clockwise. `geometry` and `anchor` are 
 
 - **The place**: [The file](#file), [properties (the place)](#place), [anchor](#anchor), [sameAs](#sameas), [number in a register](#registernumber), [credit](#credit), [source](#source), [image](#image)
 - **3D files**: [model](#model), [variant](#variant), [download](#download)
-- **Ground and ways**: [terrain](#terrain), [area](#area), [way](#way), [trees](#trees)
+- **Roads**: [way](#way), [traffic](#traffic), [control](#control), [restriction](#restriction)
+- **Ground**: [terrain](#terrain), [area](#area), [trees](#trees)
 - **Buildings**: [building](#building), [roof](#roof), [facade](#facade), [parts of a building](#buildingpart), [entrance](#entrance)
 - **Inside**: [level](#level), [room](#room), [wall](#wall), [opening](#opening), [circulation](#circulation)
 - **Things and materials**: [object](#object), [material](#material)
@@ -39,7 +40,7 @@ At least one of: `url`, `repository`.
 
 | Field | Required | Value | Meaning | Example |
 |---|---|---|---|---|
-| `place3d` | yes | `0.1` \| `0.2` \| `0.3` | Version of the format. | `"0.3"` |
+| `place3d` | yes | `0.1` \| `0.2` \| `0.3` \| `0.4` | Version of the format. | `"0.4"` |
 | `name` | yes | text | Name of the project or of the place it shows. | `"Saint-Gingolph in 3D"` |
 | `names` |  | language: text | The name in other languages. | `{"fr": "Mairie", "de": "Rathaus"}` |
 | `alternateNames` |  | list of text | Other names of the place. | `["San Gingolfo"]` |
@@ -77,6 +78,7 @@ At least one of: `url`, `repository`.
 | `tiles.credits` |  | list of [credit](#credit) | Credits that travel with the file (author, data providers). |  |
 | `terrain` |  | [terrain](#terrain) | Shape of the ground. |  |
 | `areas` |  | list of [area](#area) | Pieces of ground, seen from above. |  |
+| `traffic` |  | [traffic](#traffic) | Side of the road, and turns that are forbidden. |  |
 | `ways` |  | list of [way](#way) | Streets, paths, rails and rivers. |  |
 | `buildings` |  | list of [building](#building) | Buildings the project knows. |  |
 | `objects` |  | list of [object](#object) | Things outdoors. |  |
@@ -221,7 +223,96 @@ The same thing in another format, or the data it is drawn from.
 | `license` | yes | SPDX licence | Its licence. | `"CC-BY-4.0"` |
 | `description` |  | text | What is in it. | `"Source file with the modifiers kept"` |
 
-## Ground and ways
+## Roads
+
+<a id="way"></a>
+
+### way
+
+Something long that is followed: street, path, rail, river.
+
+| Field | Required | Value | Meaning | Example |
+|---|---|---|---|---|
+| `id` | yes | id | Short name of this thing, unique in the whole file. | `"town_hall"` |
+| `name` |  | text | Name people know it by. | `"Town hall"` |
+| `names` |  | language: text | The name in other languages. | `{"fr": "Mairie", "de": "Rathaus"}` |
+| `description` |  | text | One or two sentences of plain text. | `"Built in 1897, rebuilt after the fire of 1954."` |
+| `kind` | yes | [way word](VOCABULARY.md#way) | What this way is. | `"street"` |
+| `ref` |  | text | Number of the road, as on its signs. | `"D 723"` |
+| `class` |  | `motorway` \| `express` \| `main` \| `secondary` \| `collector` \| `local` \| `shared` \| `service` \| `track` | How important the road is, from the biggest to the smallest. See the rules of the roads. | `"main"` |
+| `ring` |  | `roundabout` \| `circle` | A loop where everyone turns the same way. roundabout: whoever is on it goes first. circle: the ring has no priority of its own. The points follow the traffic. | `"roundabout"` |
+| `geometry` | yes | GeoJSON LineString or GeoJSON MultiLineString | Line in the middle of the way, longitude first. A third number is the altitude. |  |
+| `width` |  | number (> 0) | Width in metres from kerb to kerb, sidewalks not included. | `12` |
+| `lanes` |  | whole number (≥ 0) | Number of traffic lanes, both directions together. | `2` |
+| `lanesForward` |  | whole number (≥ 0) | Lanes in the order of the points. | `2` |
+| `lanesBackward` |  | whole number (≥ 0) | Lanes against the order of the points. On a one-way road: a lane kept for buses or bikes. | `1` |
+| `laneWidth` |  | number (> 0) | Width of one lane, in metres. | `3.25` |
+| `oneway` |  | yes/no | One way, in the order of the points? | `false` |
+| `maxspeed` |  | number (> 0) | Speed limit, always in km/h. 20 mph is 32.19, 30 mph is 48.28. | `50` |
+| `maxspeedFrom` |  | `sign` \| `default` | sign: read on a sign or a map that read it. default: the rule of the country where there is no sign. | `"sign"` |
+| `controls` |  | list of [control](#control) | What stops or slows a driver on this road: stops, lights, crossings. |  |
+| `surface` |  | [surface word](VOCABULARY.md#surface) | What covers it. | `"asphalt"` |
+| `material` |  | word or `#id` | Exact material. | `"#cobble_beige"` |
+| `sidewalk` |  | object | Sidewalks. |  |
+| `sidewalk.left` |  | number (≥ 0) | Width on the left, in metres, looking along the points. 0 = none. | `2.5` |
+| `sidewalk.right` |  | number (≥ 0) | Width on the right. | `2.5` |
+| `sidewalk.surface` |  | [surface word](VOCABULARY.md#surface) | What covers them. | `"paving_stones"` |
+| `cycleway` |  | `none` \| `lane` \| `track` \| `shared` | none, lane (painted), track (separated), shared (with walkers or buses). | `"track"` |
+| `bridge` |  | yes/no | On a bridge? | `false` |
+| `tunnel` |  | yes/no | In a tunnel? | `false` |
+| `layer` |  | whole number | Order when ways cross: 0 on the ground, 1 above, -1 below. | `1` |
+| `trees` |  | [trees](#trees) | Trees standing on this ground or along this way. |  |
+| `color` |  | `#rrggbb` | Colour of the line, for a metro, tram or bus line. | `"#0055a4"` |
+| `stops` |  | list of object | Stops of the line, in order. |  |
+| `stops[].id` |  | id | Short name of this thing, unique in the whole file. | `"town_hall"` |
+| `stops[].name` | yes | text | Name people know it by. | `"Town hall"` |
+| `stops[].anchor` | yes | [anchor](#anchor) | A point on the ground. It is the origin of the model file. |  |
+| `access` |  | `public` \| `customers` \| `staff` \| `private` | Who may go in. | `"public"` |
+| `period` |  | years | The time shown, when it differs from the place. | `"1900"` |
+| `sameAs` |  | [sameAs](#sameas) | Which real thing this is, with its public numbers. | `{"wikidata": "Q48435"}` |
+| `model` |  | [model](#model) | The shared 3D file. |  |
+| `derivedFrom` |  | address`#id` | The version by someone else that this one was made from. | `"https://example.org/place3d.json#town_hall"` |
+
+<a id="traffic"></a>
+
+### traffic
+
+The rules of the road here. The country gives most of them.
+
+| Field | Required | Value | Meaning | Example |
+|---|---|---|---|---|
+| `side` |  | `right` \| `left` | Side one drives on. Only needed without a country, or where it differs from the country. | `"right"` |
+| `builtUp` |  | yes/no | Inside a town, for the speed limit? Gives the limit where there is no sign. | `true` |
+| `restrictions` |  | list of [restriction](#restriction) | Forbidden and compulsory turns. |  |
+
+<a id="control"></a>
+
+### control
+
+A point of a road where a driver has something to do.
+
+| Field | Required | Value | Meaning | Example |
+|---|---|---|---|---|
+| `kind` | yes | `stop` \| `give_way` \| `traffic_light` \| `crossing` \| `speed_bump` \| `level_crossing` | What is there. | `"stop"` |
+| `anchor` | yes | [anchor](#anchor) | Where the driver stops, on the line of the road. |  |
+| `direction` |  | `forward` \| `backward` \| `both` | For whom: who follows the order of the points, who goes against it, or both. Default both. | `"forward"` |
+| `inferred` |  | yes/no | The direction was worked out from the nearest junction, nobody mapped it. | `true` |
+| `marked` |  | yes/no | For a crossing: are there stripes on the ground? Default yes. | `true` |
+
+<a id="restriction"></a>
+
+### restriction
+
+A turn that is forbidden, or the only one allowed.
+
+| Field | Required | Value | Meaning | Example |
+|---|---|---|---|---|
+| `kind` | yes | `no_left_turn` \| `no_right_turn` \| `no_straight_on` \| `no_u_turn` \| `only_left_turn` \| `only_right_turn` \| `only_straight_on` | What the sign says. | `"no_left_turn"` |
+| `from` | yes | id | Id of the road one comes from. | `"main_street"` |
+| `via` | yes | [anchor](#anchor) | The junction. |  |
+| `to` | yes | id | Id of the road one would take. | `"church_lane"` |
+
+## Ground
 
 <a id="terrain"></a>
 
@@ -269,45 +360,6 @@ A piece of ground seen from above: square, park, water, field, car park.
 | `water.altitude` |  | number | Altitude of the surface in metres. | `0.4` |
 | `water.salt` |  | yes/no | Sea water? | `true` |
 | `water.frozen` |  | yes/no | Frozen? | `false` |
-| `access` |  | `public` \| `customers` \| `staff` \| `private` | Who may go in. | `"public"` |
-| `period` |  | years | The time shown, when it differs from the place. | `"1900"` |
-| `sameAs` |  | [sameAs](#sameas) | Which real thing this is, with its public numbers. | `{"wikidata": "Q48435"}` |
-| `model` |  | [model](#model) | The shared 3D file. |  |
-| `derivedFrom` |  | address`#id` | The version by someone else that this one was made from. | `"https://example.org/place3d.json#town_hall"` |
-
-<a id="way"></a>
-
-### way
-
-Something long that is followed: street, path, rail, river.
-
-| Field | Required | Value | Meaning | Example |
-|---|---|---|---|---|
-| `id` | yes | id | Short name of this thing, unique in the whole file. | `"town_hall"` |
-| `name` |  | text | Name people know it by. | `"Town hall"` |
-| `names` |  | language: text | The name in other languages. | `{"fr": "Mairie", "de": "Rathaus"}` |
-| `description` |  | text | One or two sentences of plain text. | `"Built in 1897, rebuilt after the fire of 1954."` |
-| `kind` | yes | [way word](VOCABULARY.md#way) | What this way is. | `"street"` |
-| `geometry` | yes | GeoJSON LineString or GeoJSON MultiLineString | Line in the middle of the way, longitude first. A third number is the altitude. |  |
-| `width` |  | number (> 0) | Total width in metres, sidewalks included. | `12` |
-| `lanes` |  | whole number (≥ 0) | Number of traffic lanes. | `2` |
-| `oneway` |  | yes/no | One way, in the order of the points? | `false` |
-| `surface` |  | [surface word](VOCABULARY.md#surface) | What covers it. | `"asphalt"` |
-| `material` |  | word or `#id` | Exact material. | `"#cobble_beige"` |
-| `sidewalk` |  | object | Sidewalks. |  |
-| `sidewalk.left` |  | number (≥ 0) | Width on the left, in metres, looking along the points. 0 = none. | `2.5` |
-| `sidewalk.right` |  | number (≥ 0) | Width on the right. | `2.5` |
-| `sidewalk.surface` |  | [surface word](VOCABULARY.md#surface) | What covers them. | `"paving_stones"` |
-| `cycleway` |  | `none` \| `lane` \| `track` \| `shared` | none, lane (painted), track (separated), shared (with walkers or buses). | `"track"` |
-| `bridge` |  | yes/no | On a bridge? | `false` |
-| `tunnel` |  | yes/no | In a tunnel? | `false` |
-| `layer` |  | whole number | Order when ways cross: 0 on the ground, 1 above, -1 below. | `1` |
-| `trees` |  | [trees](#trees) | Trees standing on this ground or along this way. |  |
-| `color` |  | `#rrggbb` | Colour of the line, for a metro, tram or bus line. | `"#0055a4"` |
-| `stops` |  | list of object | Stops of the line, in order. |  |
-| `stops[].id` |  | id | Short name of this thing, unique in the whole file. | `"town_hall"` |
-| `stops[].name` | yes | text | Name people know it by. | `"Town hall"` |
-| `stops[].anchor` | yes | [anchor](#anchor) | A point on the ground. It is the origin of the model file. |  |
 | `access` |  | `public` \| `customers` \| `staff` \| `private` | Who may go in. | `"public"` |
 | `period` |  | years | The time shown, when it differs from the place. | `"1900"` |
 | `sameAs` |  | [sameAs](#sameas) | Which real thing this is, with its public numbers. | `{"wikidata": "Q48435"}` |

@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "Across Places 3D, place3d.json 0.3",
-  "description": "One file per 3D place: where it is, what stands there, which 3D files show it, and how others may reuse them. The file is a GeoJSON Feature. Every 0.1 or 0.2 file is a valid 0.3 file.",
+  "title": "Across Places 3D, place3d.json 0.4",
+  "description": "One file per 3D place: where it is, what stands there, which 3D files show it, and how others may reuse them. The file is a GeoJSON Feature. Every older file is a valid 0.4 file.",
   "type": "object",
   "required": ["type", "geometry", "properties"],
   "additionalProperties": false,
@@ -32,7 +32,7 @@
       "additionalProperties": false,
       "patternProperties": {"^x-": true},
       "properties": {
-        "place3d": {"enum": ["0.1", "0.2", "0.3"], "description": "Version of the format.", "examples": ["0.3"]},
+        "place3d": {"enum": ["0.1", "0.2", "0.3", "0.4"], "description": "Version of the format.", "examples": ["0.4"]},
         "name": {"type": "string", "minLength": 1, "description": "Name of the project or of the place it shows.", "examples": ["Saint-Gingolph in 3D"]},
         "names": {"$ref": "#/$defs/translations", "description": "The name in other languages.", "examples": [{"fr": "Mairie", "de": "Rathaus"}]},
         "alternateNames": {"type": "array", "items": {"type": "string"}, "description": "Other names of the place.", "examples": [["San Gingolfo"]]},
@@ -154,6 +154,7 @@
         },
         "terrain": {"$ref": "#/$defs/terrain"},
         "areas": {"type": "array", "items": {"$ref": "#/$defs/area"}, "description": "Pieces of ground, seen from above."},
+        "traffic": {"$ref": "#/$defs/traffic", "description": "Side of the road, and turns that are forbidden."},
         "ways": {"type": "array", "items": {"$ref": "#/$defs/way"}, "description": "Streets, paths, rails and rivers."},
         "buildings": {"type": "array", "items": {"$ref": "#/$defs/building"}, "description": "Buildings the project knows."},
         "objects": {"type": "array", "items": {"$ref": "#/$defs/object"}, "description": "Things outdoors."},
@@ -631,6 +632,57 @@
         }
       }
     },
+    "control": {
+      "description": "A point of a road where a driver has something to do.",
+      "type": "object",
+      "required": ["kind", "anchor"],
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "enum": ["stop", "give_way", "traffic_light", "crossing", "speed_bump", "level_crossing"],
+          "description": "What is there.",
+          "examples": ["stop"]
+        },
+        "anchor": {"$ref": "#/$defs/anchor", "description": "Where the driver stops, on the line of the road."},
+        "direction": {
+          "enum": ["forward", "backward", "both"],
+          "description": "For whom: who follows the order of the points, who goes against it, or both. Default both.",
+          "examples": ["forward"]
+        },
+        "inferred": {"type": "boolean", "description": "The direction was worked out from the nearest junction, nobody mapped it.", "examples": [true]},
+        "marked": {"type": "boolean", "description": "For a crossing: are there stripes on the ground? Default yes.", "examples": [true]}
+      }
+    },
+    "restriction": {
+      "description": "A turn that is forbidden, or the only one allowed.",
+      "type": "object",
+      "required": ["kind", "from", "via", "to"],
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "enum": ["no_left_turn", "no_right_turn", "no_straight_on", "no_u_turn", "only_left_turn", "only_right_turn", "only_straight_on"],
+          "description": "What the sign says.",
+          "examples": ["no_left_turn"]
+        },
+        "from": {"$ref": "#/$defs/id", "description": "Id of the road one comes from.", "examples": ["main_street"]},
+        "via": {"$ref": "#/$defs/anchor", "description": "The junction."},
+        "to": {"$ref": "#/$defs/id", "description": "Id of the road one would take.", "examples": ["church_lane"]}
+      }
+    },
+    "traffic": {
+      "description": "The rules of the road here. The country gives most of them.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "side": {
+          "enum": ["right", "left"],
+          "description": "Side one drives on. Only needed without a country, or where it differs from the country.",
+          "examples": ["right"]
+        },
+        "builtUp": {"type": "boolean", "description": "Inside a town, for the speed limit? Gives the limit where there is no sign.", "examples": [true]},
+        "restrictions": {"type": "array", "items": {"$ref": "#/$defs/restriction"}, "description": "Forbidden and compulsory turns."}
+      }
+    },
     "way": {
       "description": "Something long that is followed: street, path, rail, river.",
       "type": "object",
@@ -643,13 +695,43 @@
         "names": {"$ref": "#/$defs/translations", "description": "The name in other languages.", "examples": [{"fr": "Mairie", "de": "Rathaus"}]},
         "description": {"type": "string", "description": "One or two sentences of plain text.", "examples": ["Built in 1897, rebuilt after the fire of 1954."]},
         "kind": {"type": "string", "pattern": "^[a-z][a-z0-9_]*$", "description": "What this way is.", "$comment": "vocabulary: way", "examples": ["street"]},
+        "ref": {"type": "string", "description": "Number of the road, as on its signs.", "examples": ["D 723"]},
+        "class": {
+          "enum": ["motorway", "express", "main", "secondary", "collector", "local", "shared", "service", "track"],
+          "description": "How important the road is, from the biggest to the smallest. See the rules of the roads.",
+          "examples": ["main"]
+        },
+        "ring": {
+          "enum": ["roundabout", "circle"],
+          "description": "A loop where everyone turns the same way. roundabout: whoever is on it goes first. circle: the ring has no priority of its own. The points follow the traffic.",
+          "examples": ["roundabout"]
+        },
         "geometry": {
           "oneOf": [{"$ref": "#/$defs/lineString"}, {"$ref": "#/$defs/multiLineString"}],
           "description": "Line in the middle of the way, longitude first. A third number is the altitude."
         },
-        "width": {"type": "number", "exclusiveMinimum": 0, "description": "Total width in metres, sidewalks included.", "examples": [12]},
-        "lanes": {"type": "integer", "minimum": 0, "description": "Number of traffic lanes.", "examples": [2]},
+        "width": {"type": "number", "exclusiveMinimum": 0, "description": "Width in metres from kerb to kerb, sidewalks not included.", "examples": [12]},
+        "lanes": {"type": "integer", "minimum": 0, "description": "Number of traffic lanes, both directions together.", "examples": [2]},
+        "lanesForward": {"type": "integer", "minimum": 0, "description": "Lanes in the order of the points.", "examples": [2]},
+        "lanesBackward": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Lanes against the order of the points. On a one-way road: a lane kept for buses or bikes.",
+          "examples": [1]
+        },
+        "laneWidth": {"type": "number", "exclusiveMinimum": 0, "description": "Width of one lane, in metres.", "examples": [3.25]},
         "oneway": {"type": "boolean", "description": "One way, in the order of the points?", "examples": [false]},
+        "maxspeed": {"type": "number", "exclusiveMinimum": 0, "description": "Speed limit, always in km/h. 20 mph is 32.19, 30 mph is 48.28.", "examples": [50]},
+        "maxspeedFrom": {
+          "enum": ["sign", "default"],
+          "description": "sign: read on a sign or a map that read it. default: the rule of the country where there is no sign.",
+          "examples": ["sign"]
+        },
+        "controls": {
+          "type": "array",
+          "items": {"$ref": "#/$defs/control"},
+          "description": "What stops or slows a driver on this road: stops, lights, crossings."
+        },
         "surface": {
           "type": "string",
           "pattern": "^[a-z][a-z0-9_]*$",

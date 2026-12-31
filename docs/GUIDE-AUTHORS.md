@@ -1,5 +1,7 @@
 # Guide for authors
 
+🇫🇷 [En français](fr/GUIDE-AUTEURS.md)
+
 You rebuilt a real place in 3D and want others to find it, reuse it and name you. Read [getting started](GETTING-STARTED.md) first.
 
 ## What do I gain?
@@ -76,11 +78,11 @@ The details are in [building numbers](BUILDING-NUMBERS.md).
 
 ## Describe more than a file
 
-A 3D file shows a door. It does not say that it is a door. Describing is what lets another world open it, an AI furnish a room, or a program draw a plan.
+A 3D file shows a door. It does not say that it is a door. Describing is what lets another world open it, a car stop at the stop sign, or a program draw a plan.
 
-**Outdoors**: `areas`, `ways`, `objects`. Start from OpenStreetMap with `from-osm`, then correct.
+**Outdoors first**: `ways`, `areas`, `objects`. Start from OpenStreetMap with `from-osm`, then correct. [In which order](OUTDOORS.md), [the roads](ROADS.md).
 
-**Indoors**: work level by level, on a plan with the north at the top, in metres from the anchor.
+**Indoors, if people can go in**: work level by level, on a plan with the north at the top, in metres from the anchor.
 
 1. The levels: `index` and `y`.
 2. The rooms: walk around the inside of the walls and note `[x, z]`.
@@ -91,11 +93,12 @@ A 3D file shows a door. It does not say that it is a door. Describing is what le
 Draw it as you go: a mistake is seen at once.
 
 ```sh
-python3 tools/place3d.py draw place3d.json --level ground -o ground.svg
-python3 tools/place3d.py build place3d.json --level ground --cut 1.4 -o ground.glb
+python3 tools/place3d.py draw place3d.json -o plan.svg                      # the whole place, with sizes
+python3 tools/place3d.py draw place3d.json --level ground -o ground.svg     # one level
+python3 tools/place3d.py measure place3d.json -o measures.md                # every size in a table
 ```
 
-![Ground floor of the castle of Chenonceau, drawn from its file](../examples/5-interior/level-l0.svg)
+![Trafalgar Square, drawn from its file](../examples/10-london-trafalgar/plan.svg)
 
 **Which word?** Ask, in English or in French:
 
@@ -111,7 +114,8 @@ python3 tools/place3d.py words armchair
 
 - [ ] `validate` finds no error, and you have read its warnings
 - [ ] Every model has its licence and its credits
-- [ ] The plan looks like the real place
+- [ ] The plan looks like the real place, and its sizes are credible
+- [ ] The street looks right at eye height, next to a photo
 - [ ] No home, no person, no e-mail address
 - [ ] The addresses still work once the file is online
 
@@ -126,6 +130,6 @@ In a GitHub Action, on every change:
 ```yaml
 - uses: actions/checkout@v4
 - run: curl -sfLO https://raw.githubusercontent.com/labige44/across-places3d/master/skills/place3d-validate/scripts/place3d.py --create-dirs --output-dir .place3d/scripts
-- run: for f in place3d.schema.json vocabulary.json registers.csv; do curl -sfLO "https://raw.githubusercontent.com/labige44/across-places3d/master/skills/place3d-validate/assets/$f" --create-dirs --output-dir .place3d/assets; done
+- run: for f in place3d.schema.json vocabulary.json registers.csv roads.json; do curl -sfLO "https://raw.githubusercontent.com/labige44/across-places3d/master/skills/place3d-validate/assets/$f" --create-dirs --output-dir .place3d/assets; done
 - run: python3 .place3d/scripts/place3d.py validate place3d.json
 ```

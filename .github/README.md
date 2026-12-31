@@ -1,22 +1,59 @@
 ![Across Places 3D: build a real place once, every 3D world can use it](img/banner.png)
 
-**An open format for real places rebuilt in 3D.** One text file says where a place is, what stands there down to the rooms and the chairs, which 3D files show it, who made them and how others may reuse them.
+🇫🇷 [Lire en français](../docs/fr/README.md)
 
-[Get started](../docs/GETTING-STARTED.md) · [Examples](../examples/README.md) · [Specification](../docs/SPEC.md) · [Skills for AI](../skills/README.md) · [Add your project](#add-your-project)
+**An open format to rebuild the real world outdoors, in 3D: its streets, its roads, its squares and its buildings.** One text file says what stands where, how big it is, how traffic moves, which 3D files show it, who made them and how others may reuse them.
+
+![Place de l'Étoile in Paris, rebuilt from its file](img/world-paris.jpg)
+
+*Place de l'Étoile, Paris. Everything comes from [one file](../examples/9-paris-etoile/place3d.json), itself made from the map in one command. Data © OpenStreetMap contributors, ODbL 1.0.*
+
+[Get started](../docs/GETTING-STARTED.md) · [Outdoors](../docs/OUTDOORS.md) · [Roads](../docs/ROADS.md) · [Sizes](../docs/MEASURES.md) · [Examples](../examples/README.md) · [Add your project](#add-your-project)
+
+## From the real place to your world
+
+| 1. The place | 2. Its plan, with sizes | 3. Its 3D |
+|---|---|---|
+| ![Trafalgar Square from the air](https://thumb.wikimedia.org/wikipedia/commons/thumb/5/5b/Trafalgar_Square_-_panoramio_%281%29.jpg/960px-Trafalgar_Square_-_panoramio_%281%29.jpg) | ![Plan of Trafalgar Square, with sizes](../examples/10-london-trafalgar/plan.svg) | ![Trafalgar Square in 3D](img/world-london.jpg) |
+
+*Trafalgar Square, London. Photo: [Ed Parsons](https://commons.wikimedia.org/wiki/File:Trafalgar_Square_-_panoramio_(1).jpg), CC BY-SA 3.0. Plan and 3D: © OpenStreetMap contributors, ODbL 1.0.*
+
+## The rules of the roads, for games too
+
+| France: on the right | Great Britain: on the left |
+|---|---|
+| ![Champs-Élysées seen from a car](img/street-paris.jpg) | ![Whitehall seen from a car](img/street-london.jpg) |
+
+| Cars that follow them: Paris | London |
+|---|---|
+| ![Cars turning anticlockwise at the Place de l'Étoile](../examples/9-paris-etoile/traffic.svg) | ![Cars turning clockwise at Trafalgar Square](../examples/10-london-trafalgar/traffic.svg) |
+
+*These two plans move. Their cars, invented, follow the lanes, the lights and the priorities of the files.*
+
+Write the country once. The side of the road, the lanes, the way roundabouts turn, the units of the signs and the usual limits follow.
+
+| The question | The answer |
+|---|---|
+| Big road or small road? | nine classes, from motorway to track, each with its usual width and number of lanes |
+| Where does a car stop, and for whom? | stops, lights and crossings are points of the road, with a direction |
+| Who goes first? | lights, then signs, then the roundabout, then the rule of the country |
+| How fast? | the sign, or the rule of the country, or nothing: never a guess |
+
+One command writes the lanes, the stops and the turns for a game. [All the rules](../docs/ROADS.md) · [70 countries that drive on the left, 21 with their limits](../docs/COUNTRIES.md)
+
+## Sizes on every plan
+
+Metres in the file, feet and metres on the English plans, metres on the French ones. Each plan says if someone measured, or if it was drawn from the map. [How it works](../docs/MEASURES.md)
 
 ## What you can do with it
 
 | | |
 |---|---|
+| **Start from the map** | One command turns OpenStreetMap into a described place, a plan with sizes and plain volumes in 3D. |
 | **Share your buildings** | A stranger puts your model in their world, at the right spot, with your name on it. [Guide for authors](../docs/GUIDE-AUTHORS.md) |
 | **Use what others made** | Find a place, see what you may take, load it in a few lines. [Guide for users](../docs/GUIDE-USERS.md) |
+| **Make cars drive** | Lanes, lights, stops and priorities, ready for a game. [Roads in a game](../docs/ROADS.md#11-in-a-game) |
 | **Any engine** | three.js, Godot and Blender, tried; Unity and Unreal, written but not tried yet. Or one `.glb` with everything in place. [Loaders](../loaders/README.md) |
-| **Start from the map** | One command turns OpenStreetMap into a described place, a plan and plain volumes in 3D. |
-| **Work with an AI** | Four skills teach it to read, write, check and convert these files. |
-
-![Ground floor of the castle of Chenonceau, drawn from its file](../examples/5-interior/level-l0.svg)
-
-*The ground floor of Chenonceau, drawn from [its file](../examples/5-interior/place3d.json). Data © OpenStreetMap contributors, ODbL 1.0.*
 
 ## The sharing rules
 
@@ -38,7 +75,7 @@ Put a `place3d.json` at the root of your repository:
   "type": "Feature",
   "geometry": { "type": "Point", "coordinates": [6.931, 46.99] },
   "properties": {
-    "place3d": "0.3",
+    "place3d": "0.4",
     "name": "My town in 3D",
     "level": "city",
     "url": "https://example.org"
@@ -52,25 +89,42 @@ Then open an "Add a project" issue. Your project gets its point on the map and i
 
 ## What is in here
 
+**For people**
+
 | | |
 |---|---|
-| [docs](../docs) | [specification](../docs/SPEC.md), [every field](../docs/FIELDS.md), [every word](../docs/VOCABULARY.md), guides, [building numbers](../docs/BUILDING-NUMBERS.md) |
+| [docs](../docs/README.md) | guides and rules, in [English](../docs/README.md) and in [French](../docs/fr/README.md) |
+| [examples](../examples/README.md) | ten files, from ten lines to a whole district |
+
+**For AI assistants**
+
+| | |
+|---|---|
+| [skills](../skills/README.md) | six skills: outdoors, roads, sizes, reading, checking, converting |
+
+**For programs**
+
+| | |
+|---|---|
+| [tools](../tools/place3d.py) | one Python file, nothing to install: check, read, draw, measure, build, assemble, convert |
+| [rules](../rules/roads.json) | the roads and the countries, as data |
 | [schema](../schema/place3d.schema.json) | the rules a program can check |
-| [vocabulary](../vocabulary/vocabulary.json) | 1,161 words in English and French |
-| [tools](../tools/place3d.py) | one Python file, nothing to install: check, read, draw, build, assemble, convert |
+| [vocabulary](../vocabulary/vocabulary.json) | 1,162 words in English and French |
 | [loaders](../loaders/README.md) | code to copy for each engine, and what was really tried |
-| [examples](../examples/README.md) | eight files, from ten lines to a whole castle |
-| [skills](../skills/README.md) | for Claude and other assistants |
 | [list](../list/places.geojson) | the projects known so far |
+
+## And the inside?
+
+It comes last, when people can go in. The format goes down to the rooms and the chairs: see [the castle of Chenonceau](../examples/5-interior/place3d.json), whose rooms were drawn by OpenStreetMap volunteers. [Where this plan comes from, and what it is worth](../docs/MEASURES.md#plans-of-an-inside).
 
 ## Good to know
 
 - The first entries of the list come from public repositories, before their authors were asked. Listed projects are not affiliated with this one and keep all their rights.
-- The format, the schema, the words and the tools are under the [MIT licence](../LICENSE), the list under [CC BY 4.0](../list/LICENSE.md), the examples under [their own](../examples/README.md#licences).
+- The format, the schema, the words, the rules and the tools are under the [MIT licence](../LICENSE), the list under [CC BY 4.0](../list/LICENSE.md), the examples under [their own](../examples/README.md#licences).
 - Many entries were found through [Roam Here](https://roamhere.org), which publishes its data under CC0. Thank you. See also [Open City Travel](https://github.com/mjspeck/open-city-travel) and [3DMR](https://wiki.openstreetmap.org/wiki/3DMR).
 
 ## Who makes it
 
 Created by [Kévin Bigeard](https://github.com/labige44), founder of **[Across The Line](https://www.acrosstheline.fr/)**, a sports platform for clubs, races and athletes.
 
-Version 0.3, a draft: [tell us what is missing](../docs/CONTRIBUTING.md#change-the-format).
+Version 0.4, a draft: [tell us what is missing](../docs/CONTRIBUTING.md#change-the-format).

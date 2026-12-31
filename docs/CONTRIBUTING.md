@@ -1,5 +1,7 @@
 # Contributing
 
+🇫🇷 [En français](fr/CONTRIBUER.md)
+
 ## Add a project
 
 Add one `Feature` to `list/places.geojson`, or open an "Add a project" issue and we do it.
@@ -14,6 +16,10 @@ Add one `Feature` to `list/places.geojson`, or open an "Add a project" issue and
 ## Fix or remove an entry
 
 Open an issue. A removal asked by the author is done without discussion, and the project is not added again.
+
+## Add or correct a country
+
+The rules of the roads are in `rules/roads.json`. Give **the official page** that says it: highway code, ministry, road safety agency. A limit without a source does not go in.
 
 ## Add a word
 
@@ -40,10 +46,12 @@ Unity and Unreal are written but not tried. Load [example 8](../examples/8-place
 ## Check your changes
 
 ```sh
-python3 tools/sync.py    # writes again the pages and the skills made from the schema, the words and the tool
-python3 tools/test.py    # examples, wrong files, conversions
+python3 tools/sync.py          # writes again the pages and the skills made from the schema, the words, the rules and the tool
+python3 tools/test.py          # examples, wrong files, conversions
+python3 tools/test_roads.py    # roads, countries, feet and metres, plans
+node tools/test_traffic.mjs    # cars that drive, needs Node.js
 ```
 
-Do not edit `docs/FIELDS.md`, `docs/VOCABULARY.md`, or the `assets`, `scripts` and `references` of the skills: `sync.py` writes them.
+Do not edit `docs/FIELDS.md`, `docs/VOCABULARY.md`, `docs/COUNTRIES.md`, `docs/fr/PAYS.md`, or the `assets`, `scripts` and `references` of the skills: `sync.py` writes them. The other pages exist in English and in French: change both.
 
 By contributing, you agree to share your work under the licence of the part you change.

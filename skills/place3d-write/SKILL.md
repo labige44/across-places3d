@@ -1,10 +1,10 @@
 ---
 name: place3d-write
-description: Write or complete a place3d.json file (Across Places 3D) that describes a real place in 3D - its position, buildings, streets, objects, floors, rooms, doors and furniture, and the .glb files to share. Use it when someone wants to describe, share, publish or document a 3D city, building or interior, make their 3D models reusable by others, start a real place from OpenStreetMap, or furnish a described room.
+description: Write or complete a place3d.json file (Across Places 3D) that describes a real place in 3D - its streets, ground, buildings, trees and street furniture, then if needed its floors, rooms and doors, and the .glb files to share. Use it when someone wants to rebuild, describe, share, publish or document a real street, square, district, building or interior, make their 3D models reusable by others, start a real place from OpenStreetMap, or furnish a described room.
 license: MIT
 compatibility: Needs Python 3.9 or later. Internet only to start from OpenStreetMap.
 metadata:
-  version: "0.3"
+  version: "0.4"
 ---
 
 # Write a place3d.json
@@ -22,15 +22,15 @@ One JSON file, a GeoJSON `Feature`, named `place3d.json` at the root of the proj
 
 `scripts/place3d.py` is in the folder of this skill: give its full path when you work elsewhere.
 
-1. **Choose the step.** Card (position and link), shared models, described place, interior. Go only as far as the request.
+1. **Choose the step.** Card (position and link), shared models, described place, interior. Go only as far as the request. For a described place, **the outdoors comes first**, in this order: country and frame, roads, ground, buildings, trees and lamps, models of the landmarks. Do the inside only when the user asks for it.
 2. **Start from what exists**: a `place3d.json` already there, the models of the project, or OpenStreetMap:
 
    ```sh
-   python3 scripts/place3d.py from-osm area.osm.json --download --bbox SOUTH,WEST,NORTH,EAST --name "NAME" --repository URL -o place3d.json
+   python3 scripts/place3d.py from-osm area.osm.json --download --bbox SOUTH,WEST,NORTH,EAST --country FR --built-up yes --name "NAME" --repository URL -o place3d.json
    python3 scripts/place3d.py from-osm area.osm.json --building way/123 --name "NAME" --repository URL -o place3d.json
    ```
 
-   Keep the box under one kilometre. Rooms come too, where they were mapped. When you change an existing file, keep the fields you do not know.
+   Keep the box under one kilometre. `--country` gives the side of the road and the units, `--built-up` the usual speed limit: ask when you do not know. Rooms come too, where they were mapped. When you change an existing file, keep the fields you do not know.
 3. **Find the words**: `python3 scripts/place3d.py words armchair` (English or French). All of them are in [references/VOCABULARY.md](references/VOCABULARY.md). If nothing fits, write a new word in `lower_case`, and say so.
 4. **Look fields up** in [references/FIELDS.md](references/FIELDS.md). Do not write a field that is not there: an unknown field is an error, except `x-…` in `properties`.
 5. **Validate, then look**:
@@ -41,7 +41,7 @@ One JSON file, a GeoJSON `Feature`, named `place3d.json` at the root of the proj
    python3 scripts/place3d.py draw place3d.json --level ID -o level.svg
    ```
 
-   Correct every error. Correct each warning or explain it to the user. Open the plan: a room in the wrong place is seen at once. The names of things show when you point at them, and are in the `<title>` tags of the SVG. To see it in 3D with the walls cut: `python3 scripts/place3d.py build place3d.json --inside --cut 1.2 -o open.glb`. Things are boxes, and `text` is not drawn.
+   Correct every error. Correct each warning or explain it to the user. Open the plan: a room in the wrong place is seen at once. The names of things show when you point at them, and are in the `<title>` tags of the SVG. In 3D: `python3 scripts/place3d.py build place3d.json --cars -o place.glb`, seen from eye height, 1.6 m, and next to a photo when there is one. With the walls cut: `build place3d.json --inside --cut 1.2 -o open.glb`. Things are boxes, and `text` is not drawn.
 6. **Tell the user** what is measured, what is estimated and what is missing.
 
 ## The smallest file
@@ -51,13 +51,30 @@ One JSON file, a GeoJSON `Feature`, named `place3d.json` at the root of the proj
   "type": "Feature",
   "geometry": { "type": "Point", "coordinates": [2.1744, 41.4036] },
   "properties": {
-    "place3d": "0.3",
+    "place3d": "0.4",
     "name": "My town in 3D",
     "level": "city",
     "url": "https://example.org"
   }
 }
 ```
+
+## A street
+
+```json
+"country": "FR",
+"traffic": { "builtUp": true },
+"ways": [{
+  "id": "rue_haute", "kind": "street", "name": "Rue Haute", "class": "local", "width": 6, "lanes": 2,
+  "sidewalk": { "left": 1.8, "right": 1.8 },
+  "geometry": { "type": "LineString", "coordinates": [[6.1830, 48.6931], [6.1838, 48.6936]] },
+  "controls": [{ "kind": "stop", "anchor": { "lat": 48.69355, "lon": 6.18372 }, "direction": "forward" }]
+}]
+```
+
+Roads that meet share a point. `width` goes from kerb to kerb. `maxspeed` is in km/h everywhere. For lanes, roundabouts and traffic, use the skill place3d-roads; for plans with sizes, place3d-measure.
+
+**A photo of the place** goes in `image`, with its `url`, `license`, `credit` and `alt`. Take it from the user or from Wikimedia Commons, and check its licence on its own page. Never from Google.
 
 ## Where mistakes happen
 

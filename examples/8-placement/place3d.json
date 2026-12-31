@@ -2,7 +2,7 @@
   "type": "Feature",
   "geometry": {"type": "Point", "coordinates": [-25.0, 46.5]},
   "properties": {
-    "place3d": "0.3",
+    "place3d": "0.4",
     "name": "Placement test",
     "description": "An invented place in the ocean, to check that a reader puts everything where it should. The exact places are in expected.json.",
     "level": "street",

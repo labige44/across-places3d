@@ -2,14 +2,20 @@
   "type": "Feature",
   "geometry": {"type": "Point", "coordinates": [1.0704005, 47.3247188]},
   "properties": {
-    "place3d": "0.3",
+    "place3d": "0.4",
     "name": "Château de Chenonceau, inside",
     "names": {"fr": "Château de Chenonceau, intérieur"},
-    "description": "Four levels of a castle built on a river, with the rooms, doors and stairs that visitors mapped. Heights of the floors are estimated.",
+    "description": "Four levels of a castle built on a river. Rooms, doors and stairs are those drawn on OpenStreetMap by volunteers: an outline of each room, not a survey. Heights of the floors are estimated.",
     "country": "FR",
     "level": "building",
     "kind": "castle",
     "period": "present",
+    "image": {
+      "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/3d/Chateau_de_Chenonceau_-_Long_Exposure.jpg/960px-Chateau_de_Chenonceau_-_Long_Exposure.jpg",
+      "license": "CC-BY-SA-4.0",
+      "credit": "Eric Kilby, via Wikimedia Commons",
+      "alt": "The castle of Chenonceau on its arches over the river Cher"
+    },
     "repository": "https://github.com/labige44/across-places3d",
     "license": {"models": "ODbL-1.0", "data": "ODbL-1.0"},
     "updated": "2026-12-31",

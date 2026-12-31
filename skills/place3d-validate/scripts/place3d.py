@@ -8,15 +8,17 @@ https://github.com/labige44/across-places3d
   place3d.py read FILE                   what is in it, what can be reused
   place3d.py credits FILE [ID...]        the credits to show
   place3d.py words [TEXT] [--list NAME]  find the right word
-  place3d.py draw FILE -o plan.svg       the place seen from above
+  place3d.py draw FILE -o plan.svg       the place seen from above, with its sizes (--lang fr: metres; --lang en: feet and metres)
   place3d.py draw FILE --level ID ...    the plan of one level
+  place3d.py measure FILE -o sizes.md    roads, buildings and rooms in figures
+  place3d.py roads FILE -o roads.json    the roads lane by lane, for cars: side, speed, stops, what follows what
   place3d.py build FILE -o place.glb     plain volumes in 3D, from the numbers
   place3d.py assemble FILE -o all.glb    the shared models in one .glb, all in place, for any 3D engine
   place3d.py placements FILE -o list.json  where every model stands, in metres, for an engine
   place3d.py from-osm DATA -o FILE       a first draft from OpenStreetMap
   place3d.py from-geojson MAP -o FILE    a first draft from outlines and heights
   place3d.py to-geojson FILE -o MAP      a layer for any map
-  place3d.py upgrade FILE -o FILE        0.1 or 0.2 to 0.3
+  place3d.py upgrade FILE -o FILE        an older file to 0.4
 
 Files come from other people: this program only reads them as data.
 """
@@ -34,7 +36,7 @@ import urllib.parse
 import urllib.request
 import xml.etree.ElementTree as ET
 
-VERSION = "0.3"
+VERSION = "0.4"
 HERE = os.path.dirname(os.path.abspath(__file__))
 AGENT = "place3d-tool/" + VERSION
 
@@ -42,7 +44,7 @@ AGENT = "place3d-tool/" + VERSION
 # ---------------------------------------------------------------- files
 
 def resource(name):
-    """The schema, the words and the registers, beside the script (skill) or in the repository."""
+    """The schema, the words, the registers and the rules of the road, beside the script (skill) or in the repository."""
     for path in (os.path.join(HERE, "..", "assets", os.path.basename(name)), os.path.join(HERE, "..", name)):
         if os.path.exists(path):
             return path
@@ -670,6 +672,549 @@ def outline_of(building, level):
     return None
 
 
+# ---------------------------------------------------------------- measures: metres in the file, metres or feet for people
+
+FOOT, MILE = 0.3048, 1609.344
+
+
+class Units:
+    """Writes lengths, areas and speeds for people. The file itself is always in metres and km/h."""
+
+    def __init__(self, system=None, lang="en", speed="km/h"):
+        self.lang, self.sign = lang, speed
+        self.system = system or ("metric" if lang == "fr" else "both")
+
+    def number(self, value, digits=0):
+        text = f"{value:,.{digits}f}"
+        if "." in text:
+            text = text.rstrip("0").rstrip(".")
+        return text.replace(",", "\u202f").replace(".", ",") if self.lang == "fr" else text
+
+    def one(self, metres, imperial):
+        if imperial:
+            feet = metres / FOOT
+            return f"{self.number(metres / MILE, 2)} mi" if feet >= 5280 else f"{self.number(feet, 1 if feet < 10 else 0)} ft"
+        return f"{self.number(metres / 1000, 2)} km" if metres >= 1000 else f"{self.number(metres, 1 if metres < 20 else 0)} m"
+
+    def pick(self, write):
+        """In English feet come first; in French metres do."""
+        order = {"metric": (False,), "imperial": (True,), "both": (False, True) if self.lang == "fr" else (True, False)}[self.system]
+        return write(order[0]) + (f" ({write(order[1])})" if len(order) > 1 else "")
+
+    def length(self, metres):
+        return self.pick(lambda imperial: self.one(metres, imperial))
+
+    def size(self, *metres):
+        """45 x 22 m: the unit is written once when it is the same."""
+        def write(imperial):
+            parts = [self.one(m, imperial).rsplit(" ", 1) for m in metres]
+            return " × ".join(p[0] for p in parts) + " " + parts[0][1] if len({p[1] for p in parts}) == 1 else " × ".join(" ".join(p) for p in parts)
+        return self.pick(write)
+
+    def area(self, square):
+        def write(imperial):
+            if imperial:
+                return f"{self.number(square / 4046.856, 2)} acres" if square >= 8000 else f"{self.number(square / FOOT ** 2)} sq ft"
+            return f"{self.number(square / 10000, 2)} ha" if square >= 20000 else f"{self.number(square)} m²"
+        return self.pick(write)
+
+    def speed(self, kmh):
+        """As on the signs of the country, not as the reader likes: a sign is a sign."""
+        return f"{self.number(round(kmh / (MILE / 1000)) if self.sign == 'mph' else round(kmh))} {self.sign}"
+
+
+def box_of(ring):
+    """Smallest rectangle around a shape: length, width, and the heading of its long side in the plan."""
+    best = None
+    for a, b in zip(ring, ring[1:] + ring[:1]):
+        if math.dist(a, b) < 0.05:
+            continue
+        angle = math.atan2(b[1] - a[1], b[0] - a[0])
+        c, s = math.cos(-angle), math.sin(-angle)
+        xs, zs = [p[0] * c - p[1] * s for p in ring], [p[0] * s + p[1] * c for p in ring]
+        w, d = max(xs) - min(xs), max(zs) - min(zs)
+        if best is None or w * d < best[0] - 1e-6:
+            best = (w * d, max(w, d), min(w, d), angle if w >= d else angle + math.pi / 2)
+    return best[1:] if best else (0, 0, 0)
+
+
+def main_angle(rings):
+    """The direction that most walls follow, in degrees from -45 to 45: turn by its opposite and the plan is straight."""
+    c = s = 0
+    for ring in rings:
+        for a, b in zip(ring, ring[1:] + ring[:1]):
+            size, angle = math.dist(a, b), math.atan2(b[1] - a[1], b[0] - a[0])
+            c, s = c + size * math.cos(4 * angle), s + size * math.sin(4 * angle)
+    return math.degrees(math.atan2(s, c) / 4)
+
+
+# ---------------------------------------------------------------- roads
+
+CLASS_OF_KIND = {"motorway": "motorway", "main_road": "main", "avenue": "secondary", "street": "local", "lane": "shared", "alley": "service",
+                 "service_road": "service", "driveway": "service", "roundabout": "local", "track": "track"}
+STOPPING = ("stop", "give_way", "traffic_light", "level_crossing")
+
+
+class Rules:
+    """rules/roads.json: classes of roads, sides, units and usual limits."""
+
+    def __init__(self):
+        self.data = load_json(resource("rules/roads.json"))
+        self.classes = {c["key"]: c for c in self.data["classes"]}
+        self.of_osm = {o: c["key"] for c in self.data["classes"] for o in c["osm"]}
+
+    def side(self, place):
+        """right, left, or None when the file does not say where it is."""
+        said = place.props.get("traffic", {}).get("side")
+        country = place.props.get("country")
+        if said or not country or country in self.data["unsure"]:
+            return said
+        return "left" if country in self.data["left"] else "right"
+
+    def unit(self, place):
+        return "mph" if place.props.get("country") in self.data["mph"] else "km/h"
+
+    def country(self, place):
+        return self.data["countries"].get(place.props.get("country"), {})
+
+    def class_of(self, way):
+        return way.get("class") or CLASS_OF_KIND.get(way["kind"])
+
+    def speed(self, place, way):
+        """Limit in km/h, and where it comes from: sign, default or unknown."""
+        if "maxspeed" in way:
+            return way["maxspeed"], way.get("maxspeedFrom", "sign")
+        key = self.classes[self.class_of(way)]["speed"]
+        built = place.props.get("traffic", {}).get("builtUp")
+        if key == "road":
+            key = None if built is None else "urban" if built else "rural"
+        value = self.country(place).get(key) if key else None
+        if value is None:
+            return None, "unknown"
+        return round(value * MILE / 1000, 2) if self.unit(place) == "mph" else value, "default"
+
+    def profile(self, way):
+        """How the width of a road is shared: lanes each way, their width, the total, and what was only supposed."""
+        usual = self.classes[self.class_of(way)]
+        oneway = bool(way.get("oneway") or way.get("ring"))
+        ahead, back, total, width = way.get("lanesForward"), way.get("lanesBackward"), way.get("lanes"), way.get("width")
+        supposed = not (total or ahead or back)
+        if total and ahead is None and back is not None:
+            ahead = max(total - back, 0)
+        if oneway:
+            back = back or 0
+            ahead = ahead or max((total or 0) - back, 0) or usual["lanesEachWay"]
+        elif ahead is None and back is None:
+            if total == 1 or (not total and ((width and width < 4.6) or way["kind"] == "alley" or self.class_of(way) == "track")):
+                ahead = back = 0  # one lane for both directions
+            elif total:
+                ahead, back = total - total // 2, total // 2
+            else:
+                ahead = back = usual["lanesEachWay"]
+        else:
+            back = max((total or 0) - ahead, 0) if back is None else back
+        single = ahead == back == 0
+        count = 1 if single else ahead + back
+        lane = way.get("laneWidth") or (width / count if width and 2 <= width / count <= 5.5 else usual["laneWidth"] * (1.3 if single else 1))
+        return {"ahead": ahead, "back": back, "single": single, "oneway": oneway, "lane": lane, "width": width or round(lane * count, 2),
+                "lanesFrom": "default" if supposed else "file", "widthFrom": "file" if width else "lanes" if not supposed else "default"}
+
+
+def aside(points, distance):
+    """The same line, moved to the right of the way it goes (x east, z south)."""
+    out = []
+    for i, p in enumerate(points):
+        near = [(points[j], points[j + 1]) for j in (i - 1, i) if 0 <= j < len(points) - 1]
+        sides = []
+        for a, b in near:
+            size = math.dist(a, b)
+            sides.append((-(b[1] - a[1]) / size, (b[0] - a[0]) / size))
+        nx, nz = sum(s[0] for s in sides) / len(sides), sum(s[1] for s in sides) / len(sides)
+        size = math.hypot(nx, nz)
+        reach = distance / max(size, 0.5) if size > 1e-6 else distance  # a corner is cut before it becomes a spike
+        nx, nz = (nx / size, nz / size) if size > 1e-6 else sides[0]
+        out.append((p[0] + nx * reach, p[1] + nz * reach))
+    return out
+
+
+def clean(points):
+    out = []
+    for p in points:
+        if not out or math.dist(out[-1], p) > 0.02:
+            out.append((p[0], p[1]))
+    return out
+
+
+def long(points):
+    return sum(math.dist(a, b) for a, b in zip(points, points[1:]))
+
+
+def along(points, distance):
+    """A point of the line and the direction there."""
+    left = max(distance, 0)
+    for a, b in zip(points, points[1:]):
+        size = math.dist(a, b)
+        if left <= size and size > 0:
+            t = left / size
+            return (a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t), ((b[0] - a[0]) / size, (b[1] - a[1]) / size)
+        left -= size
+    a, b = points[-2:]
+    size = math.dist(a, b) or 1
+    return b, ((b[0] - a[0]) / size, (b[1] - a[1]) / size)
+
+
+def cut_line(points, start, end):
+    """The piece of a line between two distances."""
+    out, done = [along(points, start)[0]], 0
+    for a, b in zip(points, points[1:]):
+        done += math.dist(a, b)
+        if start < done < end:
+            out.append(b)
+    out.append(along(points, end)[0])
+    return clean(out) if len(clean(out)) > 1 else out
+
+
+def where_on(points, p):
+    """Distance along the line of its point nearest to p, and how far p is."""
+    best, done = (float("inf"), 0), 0
+    for a, b in zip(points, points[1:]):
+        dx, dz = b[0] - a[0], b[1] - a[1]
+        size = math.hypot(dx, dz)
+        if size:
+            t = max(0, min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dz) / size / size))
+            best = min(best, (math.dist(p, (a[0] + dx * t, a[1] + dz * t)), done + t * size))
+        done += size
+    return best[1], best[0]
+
+
+class RoadNet:
+    """The roads of a place cut at their junctions, then lane by lane, each lane in the direction it is driven."""
+
+    def __init__(self, place, frame=None):
+        self.place, self.rules = place, Rules()
+        self.frame = frame or Frame(*place.origin())
+        self.said = self.rules.side(place)
+        self.side = self.said or "right"
+        self.hand = 1 if self.side == "right" else -1
+        self.ways = [w for w in place.items("ways") if self.rules.class_of(w) and w.get("period", "present") == "present"]
+        key = lambda p: (round(p[0], 7), round(p[1], 7))
+        met = {}
+        for way in self.ways:
+            for line in lines_of(way["geometry"]):
+                for i, p in enumerate(line):
+                    met[key(p)] = met.get(key(p), 0) + (2 if i in (0, len(line) - 1) else 1)
+        self.pieces, self.nodes = [], {}
+        for way in self.ways:
+            share, n = self.rules.profile(way), 0
+            for line in lines_of(way["geometry"]):
+                start = 0
+                for i in range(1, len(line)):
+                    if i < len(line) - 1 and met[key(line[i])] < 2:
+                        continue
+                    points = clean([self.frame.local(p) for p in line[start:i + 1]])
+                    a, b = key(line[start]), key(line[i])
+                    start = i
+                    if len(points) < 2:
+                        continue
+                    n += 1
+                    piece = {"id": f"{way['id']}.{n}", "way": way, "points": points, "from": a, "to": b, "length": long(points), **share}
+                    self.pieces.append(piece)
+                    self.nodes.setdefault(a, []).append((piece, True))
+                    self.nodes.setdefault(b, []).append((piece, False))
+        for piece in self.pieces:
+            piece["gapFrom"], piece["gapTo"] = self.gap(piece, True), self.gap(piece, False)
+            if piece["gapFrom"] + piece["gapTo"] > piece["length"] * 0.8:
+                k = piece["length"] * 0.8 / (piece["gapFrom"] + piece["gapTo"])
+                piece["gapFrom"], piece["gapTo"] = piece["gapFrom"] * k, piece["gapTo"] * k
+        self.lanes = []
+        for piece in self.pieces:
+            self.make_lanes(piece)
+        self.place_controls()
+
+    def away(self, piece, start):
+        """Direction of a piece when leaving one of its ends."""
+        points = piece["points"] if start else piece["points"][::-1]
+        return self.toward(points[0], along(points, min(6, piece["length"]))[0])
+
+    @staticmethod
+    def toward(a, b):
+        size = math.dist(a, b) or 1
+        return ((b[0] - a[0]) / size, (b[1] - a[1]) / size)
+
+    def gap(self, piece, start):
+        """How far from the middle of the junction a road stops, so that the crossing stays free."""
+        ends = self.nodes[piece["from"] if start else piece["to"]]
+        if len(ends) < 3:
+            return 0
+        mine, out = self.away(piece, start), 0
+        for other, begins in ends:
+            if other is piece and begins == start:
+                continue
+            theirs, half = self.away(other, begins), other["width"] / 2
+            across, beside = abs(mine[0] * theirs[1] - mine[1] * theirs[0]), mine[0] * theirs[0] + mine[1] * theirs[1]
+            if across > 0.45:  # the sharper the angle, the further back
+                out = max(out, half + min(8, max(0, (half + min(piece["width"] / 2, 5) * max(beside, 0)) / across - half)))
+            elif beside > 0:  # two roads that leave side by side: free only once they are apart
+                out = max(out, min(14, (half + min(piece["width"] / 2, 5)) / max(across, 0.1)))
+        return out  # a road that goes straight on does not cross
+
+    def make_lanes(self, piece):
+        way, half = piece["way"], piece["width"] / 2
+        speed, source = self.rules.speed(self.place, way)
+        piece["speed"], piece["speedFrom"], piece["lanes"] = speed, source, []
+        used = piece["lane"] * (piece["ahead"] + piece["back"])
+        edge = min(half, used / 2)
+        for forward, count in ((True, piece["ahead"]), (False, piece["back"])) if not piece["single"] else ((True, 1), (False, 1)):
+            points = piece["points"] if forward else piece["points"][::-1]
+            gaps = (piece["gapFrom"], piece["gapTo"]) if forward else (piece["gapTo"], piece["gapFrom"])
+            for i in range(count):
+                offset = 0 if piece["single"] else edge - (i + 0.5) * piece["lane"]
+                line = aside(cut_line(points, gaps[0], piece["length"] - gaps[1]), offset * self.hand)
+                line = clean(line)
+                if len(line) < 2:
+                    line = [points[0], points[-1]]
+                lane = {"id": f"{piece['id']}{'f' if forward else 'b'}{i + 1}", "piece": piece, "forward": forward, "index": i + 1, "count": count, "line": line,
+                        "from": piece["from"] if forward else piece["to"], "to": piece["to"] if forward else piece["from"],
+                        "reserved": piece["oneway"] and not forward, "stops": []}
+                piece["lanes"].append(lane)
+                self.lanes.append(lane)
+
+    def arriving(self, piece, end, way):
+        """The lanes that come straight to one end of a piece, those of the same road first."""
+        goes, out = self.away(piece, end == "from"), []
+        for other, begins in self.nodes[piece[end]]:
+            back = self.away(other, begins)
+            if other is not piece and goes[0] * back[0] + goes[1] * back[1] < -0.7:
+                out += [v for v in other["lanes"] if v["to"] == piece[end] and not v["reserved"]]
+        return [v for v in out if v["piece"]["way"] is way] or out
+
+    def place_controls(self):
+        """Puts each stop, light and crossing on the lanes it is for."""
+        self.controls = []
+        for way in self.ways:
+            mine = [p for p in self.pieces if p["way"] is way]
+            for one in way.get("controls", []):
+                spot = self.frame.local((one["anchor"]["lon"], one["anchor"]["lat"]))
+                if not mine:
+                    continue
+                piece = min(mine, key=lambda p: where_on(p["points"], spot)[1])
+                at = where_on(piece["points"], spot)[0]
+                self.controls.append({"one": one, "piece": piece, "at": at, "spot": spot})
+                lanes = [v for v in piece["lanes"] if one.get("direction", "both") in ("both", "forward" if v["forward"] else "backward")]
+                if one["kind"] in STOPPING:  # on the junction itself, it is for who arrives there, not for who leaves
+                    for end, gap, far in (("from", piece["gapFrom"], at), ("to", piece["gapTo"], piece["length"] - at)):
+                        if gap and far < gap:
+                            lanes = [v for v in lanes if v["to"] == piece[end]] or self.arriving(piece, end, way)
+                for lane in lanes:
+                    distance = where_on(lane["line"], spot)[0]
+                    lane["stops"].append({"kind": one["kind"], "distance": round(distance, 1), **({"inferred": True} if one.get("inferred") else {})})
+        for lane in self.lanes:  # whoever enters a roundabout gives way, even when the sign is not on the map
+            piece = lane["piece"]
+            enters = any(p["way"].get("ring") == "roundabout" for p, _ in self.nodes[lane["to"]]) and not piece["way"].get("ring")
+            if enters and not any(s["kind"] in STOPPING for s in lane["stops"]):
+                lane["stops"].append({"kind": "give_way", "distance": round(long(lane["line"]), 1), "inferred": True})
+            lane["stops"].sort(key=lambda s: s["distance"])
+
+    def bans(self):
+        out = {}
+        for one in self.place.props.get("traffic", {}).get("restrictions", []):
+            via = self.frame.local((one["via"]["lon"], one["via"]["lat"]))
+            out.setdefault(one["from"], []).append((via, one["kind"], one["to"]))
+        return out
+
+    def links(self):
+        """For each lane, the lanes that follow it: {lane id: [(lane, turn, curve)]}."""
+        bans, out = self.bans(), {}
+        leaving = {}
+        for lane in self.lanes:
+            leaving.setdefault(lane["from"], []).append(lane)
+        for lane in self.lanes:
+            node, piece = lane["to"], lane["piece"]
+            junction = len(self.nodes[node]) > 2
+            spot = self.frame.local(node)
+            groups = {}
+            for other in leaving.get(node, []):
+                same = other["piece"] is piece and other["forward"] != lane["forward"]
+                if not same and not other["reserved"]:
+                    groups.setdefault((other["piece"]["id"], other["forward"]), []).append(other)
+            came = self.away(piece, not lane["forward"])
+            came = (-came[0], -came[1])
+
+            def bend(lanes):
+                """How much one turns to go there, clockwise: positive is to the right."""
+                goes = self.away(lanes[0]["piece"], lanes[0]["forward"])
+                return math.degrees(math.atan2(came[0] * goes[1] - came[1] * goes[0], came[0] * goes[0] + came[1] * goes[1]))
+            for via, kind, to in bans.get(piece["way"]["id"], []):
+                if math.dist(via, spot) > 1:
+                    continue
+                # a street that crosses is there on both sides: the sign is about one of them
+                wanted = {"left": -90, "right": 90, "straight": 0, "u": 180}[kind.split("_")[1]]
+                gap = {k: abs((bend(v) - wanted + 180) % 360 - 180) for k, v in groups.items() if v[0]["piece"]["way"]["id"] == to}
+                named = min(gap, key=gap.get, default=None)
+                if named is not None and gap[named] < 100:
+                    groups = {k: v for k, v in groups.items() if (k == named) == kind.startswith("only")}
+            options = []
+            for lanes in groups.values():
+                first, angle = lanes[0], bend(lanes)
+                ring, was = first["piece"]["way"].get("ring"), piece["way"].get("ring")
+                turn_ = "enter" if ring and not was else "exit" if was and not ring else "straight" if ring and was else "straight" if abs(angle) < 35 else "u_turn" if abs(angle) > 155 else "right" if angle > 0 else "left"
+                options.append((turn_, angle, sorted(lanes, key=lambda v: v["index"])))
+            if len(options) > 1:
+                options = [o for o in options if o[0] != "u_turn"] or options
+            i, n, chosen = lane["index"], lane["count"], []
+            for turn_, angle, lanes in options:
+                m, ring_ = len(lanes), piece["way"].get("ring") and lanes[0]["piece"]["way"].get("ring")
+                straight = [lanes[min(i, m) - 1]] + (lanes[n:] if i == n and m > n else [])
+                if not junction or turn_ in ("straight", "enter"):
+                    chosen += [(v, turn_) for v in straight]
+                    if ring_ and 1 < i <= m:  # on a ring, one can move one lane outwards, or the inner lanes would never leave
+                        chosen.append((lanes[i - 2], "outwards"))
+                elif turn_ == "exit":
+                    chosen += [(lanes[min(i, m) - 1], turn_)] if i <= max(m, 1) else []
+                elif turn_ == self.side:
+                    chosen += [(lanes[0], turn_)] if i == 1 else []
+                else:
+                    chosen += [(lanes[-1], turn_)] if i == n else []
+            if not chosen:  # an odd junction: better a choice too many than a car that cannot leave
+                chosen = [(lanes[min(i, len(lanes)) - 1], turn_) for turn_, _, lanes in options]
+            out[lane["id"]] = [(v, turn_, self.curve(lane["line"], v["line"])) for v, turn_ in chosen]
+        return out
+
+    @staticmethod
+    def curve(a, b):
+        """A smooth way from the end of a lane to the start of the next."""
+        p, q = a[-1], b[0]
+        size = math.dist(p, q)
+        if size < 0.5:
+            return []
+        u, v = along(a, long(a))[1], along(b, 0)[1]
+        k = size * 0.4
+        c, d = (p[0] + u[0] * k, p[1] + u[1] * k), (q[0] - v[0] * k, q[1] - v[1] * k)
+        steps = max(2, min(8, int(size / 3)))
+        at = lambda t, i: (1 - t) ** 3 * p[i] + 3 * (1 - t) ** 2 * t * c[i] + 3 * (1 - t) * t * t * d[i] + t ** 3 * q[i]
+        return [(at(s / steps, 0), at(s / steps, 1)) for s in range(1, steps)]
+
+    def rule_at(self, node):
+        """What decides who goes first at a junction."""
+        ends = self.nodes[node]
+        if any(p["way"].get("ring") == "roundabout" for p, _ in ends):
+            return "roundabout"
+        kinds = {s["kind"] for p, begins in ends for v in p["lanes"] if v["to"] == node for s in v["stops"] if long(v["line"]) - s["distance"] < 25}
+        for kind, name in (("traffic_light", "lights"), ("stop", "signs"), ("give_way", "signs")):
+            if kind in kinds:
+                return name
+        return "circle" if any(p["way"].get("ring") for p, _ in ends) else "unsigned"
+
+    def rings(self):
+        """The closed rings of the place, stitched: (ways, points in metres, in the direction of the traffic)."""
+        by_name, out = {}, []
+        for way in self.ways:
+            if way.get("ring"):
+                by_name.setdefault((way.get("name"), way["ring"]), []).append(way)
+        for ways in by_name.values():
+            pieces = [[tuple(p[:2]) for p in line] for w in ways for line in lines_of(w["geometry"])]
+            while pieces:
+                line = pieces.pop(0)
+                grown = True
+                while grown and line[0] != line[-1]:
+                    grown = False
+                    for i, other in enumerate(pieces):
+                        if other[0] == line[-1]:
+                            line = line + pieces.pop(i)[1:]
+                            grown = True
+                            break
+                if line[0] == line[-1] and len(line) > 3:
+                    out.append((ways, [self.frame.local(p) for p in line[:-1]]))
+        return out
+
+
+def cmd_roads(args):
+    """Everything a car needs, in metres, lane by lane."""
+    place = Place(args.file)
+    net = RoadNet(place)
+    if not net.ways:
+        raise SystemExit("No road in this file")
+    if not net.said and not args.side:
+        raise SystemExit("Which side does one drive on? Write \"country\" in the file (\"FR\", \"GB\"), or \"traffic\": {\"side\": \"left\"}, or add --side")
+    if args.side and args.side != net.said:
+        place.props.setdefault("traffic", {})["side"] = args.side
+        net = RoadNet(place)
+    links = net.links()
+    short = lambda line: [[round(v, 2) for v in p] for p in line]
+    names = {node: f"j{i + 1}" for i, node in enumerate(net.nodes)}
+    country = net.rules.country(place)
+    lon, lat = place.origin()
+    data = {"place3d": VERSION, "name": place.props["name"], "origin": {"lat": round(lat, 7), "lon": round(lon, 7)},
+            "axes": "metres from the origin: [east, south]. Speeds in km/h.", "country": place.props.get("country"), "side": net.side,
+            "roundabouts": net.rules.data["sides"][net.side]["roundabouts"], "signsIn": net.rules.unit(place), "unsigned": country.get("unsigned"),
+            "credits": credit_line(place), "roads": [], "lanes": [], "junctions": []}
+    for piece in net.pieces:
+        way = piece["way"]
+        data["roads"].append({k: v for k, v in {
+            "id": piece["id"], "way": way["id"], "name": way.get("name"), "ref": way.get("ref"), "class": net.rules.class_of(way), "rank": net.rules.classes[net.rules.class_of(way)]["rank"],
+            "from": names[piece["from"]], "to": names[piece["to"]], "length": round(piece["length"], 1), "width": piece["width"], "widthFrom": piece["widthFrom"],
+            "lanesFrom": piece["lanesFrom"], "speed": piece["speed"], "speedFrom": piece["speedFrom"], "oneway": piece["oneway"], "ring": way.get("ring"),
+            "layer": way.get("layer"), "bridge": way.get("bridge"), "tunnel": way.get("tunnel"), "surface": way.get("surface"), "access": way.get("access"), "line": short(piece["points"])}.items() if v is not None})
+    for lane in net.lanes:
+        data["lanes"].append({"id": lane["id"], "road": lane["piece"]["id"], "index": lane["index"], "width": round(lane["piece"]["lane"], 2), "from": names[lane["from"]], "to": names[lane["to"]],
+                              **({"reserved": True} if lane["reserved"] else {}), **({"shared": True} if lane["piece"]["single"] and not lane["piece"]["oneway"] else {}),
+                              "line": short(lane["line"]), **({"stops": lane["stops"]} if lane["stops"] else {}),
+                              "next": [{"lane": v["id"], "turn": turn_, **({"curve": short(curve)} if curve else {})} for v, turn_, curve in links[lane["id"]]]})
+    for node, ends in net.nodes.items():
+        data["junctions"].append({"id": names[node], "at": [round(v, 2) for v in net.frame.local(node)], "roads": sorted({p["id"] for p, _ in ends}),
+                                  "rule": net.rule_at(node) if len(ends) > 2 else "end" if len(ends) == 1 else "joint"})
+    save(args.output, pretty(data, width=160) + "\n")
+    guess = sum(p["lanesFrom"] == "default" for p in net.pieces)
+    blind = sum(p["speedFrom"] == "unknown" for p in net.pieces)
+    real = [j for j in data["junctions"] if j["rule"] not in ("end", "joint")]
+    print(f"{len(net.pieces)} pieces of road, {len(net.lanes)} lanes, {len(real)} junctions; one drives on the {net.side}, roundabouts turn {data['roundabouts']}", file=sys.stderr)
+    if guess or blind:
+        print(f"Not in the file: the number of lanes of {guess} pieces (usual number taken), the speed of {blind} (left empty)", file=sys.stderr)
+    return 0
+
+
+def check_traffic(place, report):
+    rules = Rules()
+    roads = [(i, w) for i, w in enumerate(place.items("ways")) if isinstance(w.get("kind"), str) and rules.class_of(w)]
+    if not roads:
+        return
+    side, country, mph = rules.side(place), place.props.get("country"), rules.unit(place) == "mph"
+    richer = [w for _, w in roads if any(k in w for k in ("class", "lanes", "maxspeed", "controls", "ring", "lanesForward"))]
+    if richer and not side:
+        report.add("note", "country", "roads with lanes, but not the country: nobody can know on which side to drive. Write \"country\": \"FR\", or \"traffic\": {\"side\": \"right\"}")
+    if country in rules.data["left"] and side == "right" or (side == "left" and country and country not in rules.data["left"] + rules.data["unsure"]):
+        report.add("warning", "traffic.side", f"one drives on the {'left' if side == 'right' else 'right'} in {country}")
+    names = {w["id"] for _, w in roads}
+    for i, way in roads:
+        where = f"ways[{i}]"
+        ahead, back, total = way.get("lanesForward"), way.get("lanesBackward"), way.get("lanes")
+        if total is not None and (ahead or 0) + (back or 0) > total:
+            report.add("error", where, f"lanesForward and lanesBackward make {(ahead or 0) + (back or 0)} lanes, but lanes says {total}")
+        if way.get("ring") and way.get("oneway") is False:
+            report.add("error", where + ".oneway", "a ring is always one way")
+        if way.get("width") and total and way["width"] / total < 2:
+            report.add("warning", where + ".width", f"{total} lanes in {way['width']:g} m: a car does not fit")
+        speed = way.get("maxspeed")
+        if speed and mph and min(speed / (MILE / 1000) % 5, 5 - speed / (MILE / 1000) % 5) > 0.2:
+            report.add("warning", where + ".maxspeed", f"signs are in mph in {country}, and {speed:g} km/h is {speed / (MILE / 1000):.1f} mph. The file is in km/h: 20 mph is written 32.19, 30 is 48.28")
+        elif speed and speed > 140:
+            report.add("warning", where + ".maxspeed", f"{speed:g} km/h is more than any limit in the table")
+        for k, one in enumerate(way.get("controls", [])):
+            frame = Frame(one["anchor"]["lon"], one["anchor"]["lat"])
+            off = min(to_segment((0, 0), frame.local(a), frame.local(b)) for line in lines_of(way["geometry"]) for a, b in zip(line, line[1:]))
+            if off > 5:
+                report.add("warning", f"{where}.controls[{k}]", f"this {one['kind']} is {off:.0f} m from its road")
+    for k, one in enumerate(place.props.get("traffic", {}).get("restrictions", [])):
+        for end in ("from", "to"):
+            if one[end] not in names:
+                near = difflib.get_close_matches(one[end], names, 1)
+                report.add("error", f"traffic.restrictions[{k}].{end}", f"no road has the id \"{one[end]}\"" + (f". Did you mean \"{near[0]}\"?" if near else ""))
+    if side:
+        for ways, points in RoadNet(place).rings():
+            clockwise = signed_area(points) > 0  # z goes down: a positive area turns clockwise on a plan
+            if clockwise != (side == "left"):
+                report.add("warning", f"ways ({ways[0]['id']})", f"this ring turns {'clockwise' if clockwise else 'anticlockwise'}, but one drives on the {side}: its points must follow the traffic")
+
 # ---------------------------------------------------------------- validate
 
 class Report:
@@ -686,6 +1231,7 @@ class Report:
 NEW_IN_02 = {"names", "kind", "authors", "updated", "sameAs", "partOf", "hasPart", "origin", "model", "tiles", "terrain", "areas",
              "ways", "objects", "materials", "viewpoints", "routes", "ambience"}
 NEW_IN_03 = {"downloads", "measured", "illustrated"}
+NEW_IN_04 = {"ref", "class", "ring", "lanesForward", "lanesBackward", "laneWidth", "maxspeed", "maxspeedFrom", "controls"}
 
 
 def check_ids(place, report):
@@ -1040,6 +1586,10 @@ def check_openness(place, report):
             used.add("several licences")
         if used:
             report.add("warning", "place3d", f"says {place.props['place3d']} but uses {', '.join(sorted(used))}: write \"{VERSION}\"")
+    if place.props["place3d"] in ("0.1", "0.2", "0.3"):
+        used = NEW_IN_04 & {k for w in place.items("ways") for k in w} | ({"traffic"} & set(place.props))
+        if used:
+            report.add("warning", "place3d", f"says {place.props['place3d']} but uses {', '.join(sorted(used))}: write \"{VERSION}\"")
     for licence in sorted(licences(place.props)):
         if licence.count("(") != licence.count(")"):
             report.add("error", "license", f"\"{licence}\": a bracket is missing")
@@ -1078,7 +1628,7 @@ def validate(path):
             report.add("warning", re.sub(r"^properties\.", "", where),
                        f"\"{word}\" is not in the {name} list" + (f". Close words: {', '.join(near)}" if near else ". It is kept, but other tools will not know it"))
     checks = {"ids and links": check_ids, "materials": check_materials, "positions": check_geometry, "buildings": check_buildings,
-              "register numbers": check_registers, "3D files": check_models, "other files": check_files, "openness": check_openness}
+              "register numbers": check_registers, "roads": check_traffic, "3D files": check_models, "other files": check_files, "openness": check_openness}
     broken, skipped = report.count("error"), []
     for name, check in checks.items():
         try:
@@ -1288,6 +1838,16 @@ AREA_WORDS = {"park": "#bfdcab", "garden": "#bfdcab", "grass": "#c8e0b4", "fores
               "swimming_pool": "#7cc4e8", "sports_pitch": "#a5d29a", "square": "#e6dfd3", "pedestrian_area": "#e6dfd3", "car_park": "#d3d3d6",
               "cemetery": "#c4d4bb", "snow": "#f4f7fa", "vineyard": "#c9d59a", "orchard": "#c3d99c"}
 ROOM_COLORS = {"circulation_rooms": "#ece7dc", "home_rooms": "#dfe9f3", "work_rooms": "#dcebdc", "public_rooms": "#f3e3d3", "health_sport_rooms": "#e8def0", "service_rooms": "#dcdcdc"}
+WAY_WIDTHS = {"footway": 2, "path": 1.5, "cycle_path": 2.5, "steps": 2, "sidewalk": 2, "pedestrian_street": 6, "crosswalk": 2.5, "corridor": 2}
+LINE_COLORS = {"kerb": "#a8a397", "fence": "#6f6a62", "wall": "#6f6a62", "retaining_wall": "#6f6a62", "hedge": "#5f9a4b", "railing": "#6f6a62"}
+QUIET = "#8b857a"
+INK, GREY, RED = "#2b2a27", "#6b675f", "#c8102e"
+SAY = {
+    "en": {"data": "Data: ", "stop": "Stop", "give_way": "Give way", "traffic_light": "Traffic light", "crossing": "Crossing", "way": "Direction of travel", "limit": "Speed limit",
+           "side": {"right": "Traffic drives on the right", "left": "Traffic drives on the left"}, "map": "Drawn from the map, not measured on site", "ring": "outside diameter", "high": "h", "door": "Door", "window": "Window", "entrance": "Entrance"},
+    "fr": {"data": "Données : ", "stop": "Stop", "give_way": "Cédez le passage", "traffic_light": "Feu", "crossing": "Passage piéton", "way": "Sens de circulation", "limit": "Limite de vitesse",
+           "side": {"right": "On roule à droite", "left": "On roule à gauche"}, "map": "Tracé d'après la carte, non mesuré sur place", "ring": "diamètre extérieur", "high": "h", "door": "Porte", "window": "Fenêtre", "entrance": "Entrée"},
+}
 
 
 def escape(text):
@@ -1295,132 +1855,325 @@ def escape(text):
 
 
 class Drawing:
-    def __init__(self, box, title, credit, pixels=1100):
-        self.x0, self.z0, x1, z1 = box
-        margin = max(x1 - self.x0, z1 - self.z0) * 0.04
-        self.x0, self.z0, x1, z1 = self.x0 - margin, self.z0 - margin, x1 + margin, z1 + margin
-        self.k = pixels / max(x1 - self.x0, z1 - self.z0)
-        self.w, self.h = (x1 - self.x0) * self.k, (z1 - self.z0) * self.k
+    """A plan in metres, seen from above, with its sizes around it."""
+
+    def __init__(self, box, title, credit, units=None, pixels=1100, notes=()):
+        x0, z0, x1, z1 = box
+        self.units, self.notes = units or Units(), notes
+        self.edge = 34  # room for the sizes, in pixels
+        self.k = (pixels - 2 * self.edge) / max(x1 - x0, z1 - z0)
+        self.box, self.x0, self.z0 = box, x0 - self.edge / self.k, z0 - self.edge / self.k
+        self.w, self.h = (x1 - x0) * self.k + 2 * self.edge, (z1 - z0) * self.k + 2 * self.edge
         self.title, self.credit = title, credit
-        self.body, self.labels = [], []
+        self.body, self.over, self.taken, self.legend = [], [], [], []
 
     def at(self, p):
         return f"{(p[0] - self.x0) * self.k:.1f},{(p[1] - self.z0) * self.k:.1f}"
+
+    def xy(self, p):
+        return (p[0] - self.x0) * self.k, (p[1] - self.z0) * self.k
 
     def shape(self, rings, fill, stroke="#6b675f", width=1.0, title=""):
         path = " ".join("M" + " L".join(self.at(p) for p in ring) + " Z" for ring in rings)
         self.body.append(f'<path d="{path}" fill="{fill}" fill-rule="evenodd" stroke="{stroke}" stroke-width="{width}"><title>{escape(title)}</title></path>')
 
-    def line(self, points, color, metres=None, pixels=1.0, title="", dash=""):
+    def line(self, points, color, metres=None, pixels=1.0, title="", dash="", cap="butt"):
         width = max(metres * self.k, 0.8) if metres else pixels
+        tip = f"<title>{escape(title)}</title>" if title else ""
         self.body.append(f'<polyline points="{" ".join(self.at(p) for p in points)}" fill="none" stroke="{color}" stroke-width="{width:.1f}" '
-                         f'stroke-linecap="butt" stroke-linejoin="round"{f" stroke-dasharray={chr(34)}{dash}{chr(34)}" if dash else ""}><title>{escape(title)}</title></polyline>')
+                         f'stroke-linecap="{cap}" stroke-linejoin="round"{f" stroke-dasharray={chr(34)}{dash}{chr(34)}" if dash else ""}>{tip}</polyline>')
 
-    def dot(self, p, color, metres=0.5, title=""):
+    def dot(self, p, color, metres=0.5, title="", least=1.6):
         x, y = self.at(p).split(",")
-        self.body.append(f'<circle cx="{x}" cy="{y}" r="{max(metres * self.k, 1.6):.1f}" fill="{color}" fill-opacity=".8"><title>{escape(title)}</title></circle>')
+        self.body.append(f'<circle cx="{x}" cy="{y}" r="{max(metres * self.k, least):.1f}" fill="{color}" fill-opacity=".8"><title>{escape(title)}</title></circle>')
 
-    def label(self, p, text, room=None, size=11):
-        """Text, only when it fits in the room given (in metres)."""
-        width = len(text) * size * 0.55
-        if room and width > room * self.k:
-            size = room * self.k / (len(text) * 0.55)
-            if size < 6:
-                return
-        x, y = map(float, self.at(p).split(","))
-        half = len(text) * size * 0.28
-        if any(abs(x - ox) < half + ohalf and abs(y - oy) < size for ox, oy, ohalf in self.labels):
+    def strokes(self, lines, color, metres=None, pixels=1.0, dash="", cap="butt", title=""):
+        """Many lines of one look as a single shape: a light file."""
+        if not lines:
             return
-        self.labels.append((x, y, half))
-        place = f'x="{x:.1f}" y="{y + size / 3:.1f}" font-size="{size:.1f}" text-anchor="middle"'
-        self.body.append(f'<text {place} fill="#fff" stroke="#fff" stroke-width="2.5" stroke-linejoin="round" opacity=".8" aria-hidden="true">{escape(text)}</text>'
-                         f'<text {place} fill="#2b2a27">{escape(text)}</text>')
+        path = " ".join("M" + " L".join(self.at(p) for p in line) for line in lines)
+        tip = f"<title>{escape(title)}</title>" if title else ""
+        width = max(metres * self.k, 0.8) if metres else pixels
+        self.body.append(f'<path d="{path}" fill="none" stroke="{color}" stroke-width="{width:.1f}" stroke-linecap="{cap}" stroke-linejoin="round"{f" stroke-dasharray={chr(34)}{dash}{chr(34)}" if dash else ""}>{tip}</path>')
+
+    def dots(self, points, color, metres=0.5, title="", least=1.6):
+        if points:
+            path = " ".join(f"M{self.at(p)}h0" for p in points)
+            self.body.append(f'<path d="{path}" stroke="{color}" stroke-opacity=".8" stroke-width="{2 * max(metres * self.k, least):.1f}" stroke-linecap="round"><title>{escape(title)}</title></path>')
+
+    def label(self, p, text, room=None, size=11, second="", angle=0, least=6.5):
+        """Text, only when it fits in the room given (in metres) and covers no other."""
+        longest = max(len(text), len(second) * 0.85)
+        if room and longest * size * 0.55 > room * self.k:
+            size = room * self.k / (longest * 0.55)
+            if size < least:
+                return self.label(p, text, room, 11, "", angle, least) if second else False
+        x, y = self.xy(p)
+        angle = (angle + 90) % 180 - 90  # never upside down
+        c, s = math.cos(math.radians(angle)), math.sin(math.radians(angle))
+        half, lines = longest * size * 0.28, 2 if second else 1
+        if not (self.edge + 2 < x - abs(c) * half and x + abs(c) * half < self.w - self.edge - 2 and self.edge + 2 < y - abs(s) * half - size / 2 and y + abs(s) * half + size / 2 < self.h - self.edge - 2):
+            return False
+        count = max(2, int(2 * half / size) + 1)
+        spots = [(x + c * half * (2 * i / (count - 1) - 1), y + s * half * (2 * i / (count - 1) - 1)) for i in range(count)]
+        if any(abs(a - e) < size * 0.45 and abs(b - f) < size * 0.62 * (lines + other) for a, b in spots for e, f, other in self.taken):
+            return False
+        self.taken += [(a, b, lines) for a, b in spots]
+        turned = f' transform="rotate({angle:.1f} {x:.1f} {y:.1f})"' if abs(angle) > 0.5 else ""
+        rows = [(text, size, 0 if not second else -size * 0.55, "600" if second else "400")] + ([(second, size * 0.85, size * 0.6, "400")] if second else [])
+        for words, tall, down, weight in rows:
+            place = f'x="{x:.1f}" y="{y + tall / 3 + down:.1f}" font-size="{tall:.1f}" font-weight="{weight}" text-anchor="middle"{turned}'
+            self.over.append(f'<text {place} fill="#fff" stroke="#fff" stroke-width="2.6" stroke-linejoin="round" opacity=".85" aria-hidden="true">{escape(words)}</text><text {place} fill="{INK}">{escape(words)}</text>')
+        return True
+
+    def roundel(self, p, text):
+        """A speed limit, as on its sign."""
+        x, y = self.xy(p)
+        if not (self.edge + 10 < x < self.w - self.edge - 10 and self.edge + 10 < y < self.h - self.edge - 10) or any(abs(x - a) < 15 and abs(y - b) < 14 for a, b, _ in self.taken):
+            return False
+        self.taken += [(x - 6, y, 1), (x + 6, y, 1)]
+        self.over.append(self.sign(x, y, text))
+        return True
+
+    @staticmethod
+    def sign(x, y, text):
+        return f'<circle cx="{x:.1f}" cy="{y:.1f}" r="8" fill="#fff" stroke="{RED}" stroke-width="2.4"/><text x="{x:.1f}" y="{y + 3.1:.1f}" font-size="8.6" font-weight="700" text-anchor="middle" fill="{INK}">{text}</text>'
+
+    def measure(self, a, b, text, away=0, inside=False):
+        """A size line between two points, moved aside by some pixels, with its text."""
+        (x1, y1), (x2, y2) = self.xy(a), self.xy(b)
+        size = math.hypot(x2 - x1, y2 - y1)
+        if size < 12:
+            return
+        nx, ny = -(y2 - y1) / size * away, (x2 - x1) / size * away
+        x1, y1, x2, y2 = x1 + nx, y1 + ny, x2 + nx, y2 + ny
+        ux, uy = (x2 - x1) / size * 4, (y2 - y1) / size * 4
+        ticks = "".join(f"M{x - uy:.1f},{y + ux:.1f} L{x + uy:.1f},{y - ux:.1f} " for x, y in ((x1, y1), (x2, y2)))
+        angle = (math.degrees(math.atan2(y2 - y1, x2 - x1)) + 90) % 180 - 90
+        x, y = (x1 + x2) / 2, (y1 + y2) / 2
+        self.over.append(f'<path d="M{x1:.1f},{y1:.1f} L{x2:.1f},{y2:.1f} {ticks}" fill="none" stroke="{INK}" stroke-width="1"/>'
+                         f'<g transform="translate({x:.1f} {y:.1f}) rotate({angle:.1f})"><rect x="{-len(text) * 3.4 - 5:.1f}" y="-8" width="{len(text) * 6.8 + 10:.1f}" height="16" fill="#fff"/>'
+                         f'<text y="4" font-size="12" font-weight="600" text-anchor="middle" fill="{INK}">{escape(text)}</text></g>')
+
+    def frame(self):
+        """Width and depth of the whole drawing."""
+        x0, z0, x1, z1 = self.box
+        self.measure((x0, z0), (x1, z0), self.units.length(x1 - x0), -17)
+        self.measure((x0, z1), (x0, z0), self.units.length(z1 - z0), -17)
 
     def svg(self, north=0):
-        step = next(s for s in (1, 2, 5, 10, 20, 50, 100, 200, 500, 1000, 2000, 5000, 10000, 1e9) if s * self.k > 70)
-        foot = 44
-        y = self.h + 26
-        arrow = f'<g transform="translate({self.w - 24:.0f},{self.h + 22:.0f}) rotate({north:.1f})"><path d="M0,-14 L6,8 L0,3 L-6,8 Z" fill="#2b2a27"/></g><text x="{self.w - 44:.0f}" y="{y:.0f}" font-size="12" fill="#2b2a27">N</text>'
-        return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {self.w:.0f} {self.h + foot:.0f}" font-family="system-ui, sans-serif">'
-                f'<title>{escape(self.title)}</title><rect width="100%" height="100%" fill="#f6f4ef"/>\n' + "\n".join(self.body) +
-                f'\n<rect y="{self.h:.0f}" width="{self.w:.0f}" height="{foot}" fill="#fff"/>'
-                f'<path d="M14,{y - 8:.0f} v8 h{step * self.k:.0f} v-8" fill="none" stroke="#2b2a27"/><text x="{20 + step * self.k:.0f}" y="{y:.0f}" font-size="12" fill="#2b2a27">{step:g} m</text>'
-                f'<text x="{self.w / 2:.0f}" y="{self.h + 18:.0f}" font-size="13" text-anchor="middle" fill="#2b2a27">{escape(self.title)}</text>'
-                f'<text x="{self.w / 2:.0f}" y="{self.h + 34:.0f}" font-size="10" text-anchor="middle" fill="#6b675f">{escape(self.credit)}</text>{arrow}</svg>\n')
+        metric = self.units.system != "imperial"
+        scales = [(s, self.units.one(s, False)) for s in (1, 2, 5, 10, 20, 50, 100, 200, 500, 1000, 2000, 5000, 10000, 1e9)]
+        feet = [(s * FOOT, self.units.one(s * FOOT, True)) for s in (2, 5, 10, 20, 50, 100, 200, 500, 1000, 2000)] + [(s * MILE, f"{s} mi") for s in (1, 2, 5, 1e6)]
+        y, bars = self.h + 24, []
+        both = [scales] * metric + [feet] * (self.units.system != "metric")
+        for n, options in enumerate(both):
+            step, text = next(o for o in options if o[0] * self.k > 60)
+            reach = 20 + step * self.k + len(text) * 7
+            bars.append(f'<path d="M14,{y + n * 18 - 7:.0f} v7 h{step * self.k:.0f} v-7" fill="none" stroke="{INK}"/><text x="{20 + step * self.k:.0f}" y="{y + n * 18:.0f}" font-size="12" fill="{INK}">{escape(text)}</text>')
+        middle, lines = self.w / 2, []
+        words = [(self.title, 14, INK, 600)] + [(t, 10.5, GREY, 400) for t in (*self.notes, self.credit) if t]
+        under = 18 * len(bars) if reach > middle - max(len(t) * size * 0.29 for t, size, _, _ in words) else 0  # a narrow page: the title goes under the scale
+        for text, size, color, weight in words:
+            lines.append(f'<text x="{middle:.0f}" y="{self.h + 18 + under + 15 * len(lines):.0f}" font-size="{size}" font-weight="{weight}" text-anchor="middle" fill="{color}">{escape(text)}</text>')
+        foot = max(34 + 18 * (len(bars) - 1), 12 + under + 15 * len(lines)) + 6
+        x, row, items = 14, 0, []
+        for mark, text in self.legend:
+            wide = 40 + len(text) * 6.1
+            if x + wide > self.w - 10:
+                x, row = 14, row + 1
+            items.append(f'<g transform="translate({x:.0f} {self.h + foot + 14 + row * 20:.0f})">{mark}<text x="30" y="4" font-size="11" fill="{INK}">{escape(text)}</text></g>')
+            x += wide
+        tall = self.h + foot + (26 + row * 20 if items else 0)
+        arrow = f'<g transform="translate({self.w - 24:.0f},{self.h + 22:.0f}) rotate({north:.1f})"><path d="M0,-14 L6,8 L0,3 L-6,8 Z" fill="{INK}"/></g><text x="{self.w - 46:.0f}" y="{self.h + 26:.0f}" font-size="12" fill="{INK}">N</text>'
+        clip = f'<clipPath id="map"><rect x="{self.edge}" y="{self.edge}" width="{self.w - 2 * self.edge:.1f}" height="{self.h - 2 * self.edge:.1f}"/></clipPath>'
+        return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {self.w:.0f} {tall:.0f}" font-family="system-ui, sans-serif">'
+                f'<title>{escape(self.title)}</title>{clip}<rect width="100%" height="100%" fill="#fff"/><rect x="{self.edge}" y="{self.edge}" width="{self.w - 2 * self.edge:.1f}" height="{self.h - 2 * self.edge:.1f}" fill="#f6f4ef"/>\n'
+                '<g clip-path="url(#map)">\n' + "\n".join(self.body) + "\n</g>\n" + "\n".join(self.over) + "\n" + "".join(bars + lines) + arrow + "".join(items) + "</svg>\n")
 
 
-def credit_line(place):
+def credit_line(place, start="Data: "):
     names = [s if isinstance(s, str) else s["name"] + (f" ({s['license']})" if "license" in s else "") for s in place.props.get("sources", [])]
-    return "Data: " + ", ".join(names) if names else ""
+    return start + ", ".join(names) if names else ""
 
 
-def draw_place(place):
-    words = Words()
-    frame = Frame(*place.origin())
+def title_of(item, lang):
+    return item.get("names", {}).get(lang) or item.get("name")
+
+
+def draw_roads(out, place, net, lang):
+    """Roads at their real width, coloured by class, with lanes, directions, stops, lights and crossings."""
+    rules, say = net.rules, SAY[lang]
+    rank = lambda p: (p["way"].get("layer", 0), -rules.classes[rules.class_of(p["way"])]["rank"])
+    shown = sorted((p for p in net.pieces if not p["way"].get("tunnel")), key=rank)
+    for layer in sorted({p["way"].get("layer", 0) for p in shown}):
+        level = [p for p in shown if p["way"].get("layer", 0) == layer]
+        for piece in level:
+            out.line(piece["points"], "#9c9483", piece["width"] + 1.6 / out.k, cap="round")
+        for piece in level:
+            one = rules.classes[rules.class_of(piece["way"])]
+            speed = f", {out.units.speed(piece['speed'])}" if piece["speed"] else ""
+            out.line(piece["points"], one["color"], piece["width"], cap="round",
+                     title=f"{title_of(piece['way'], lang) or piece['way']['id']}: {one[lang].lower()}, {out.units.length(piece['width'])}{speed}")
+    near = out.k * 3 > 4.5  # a lane is wide enough on the page to be drawn
+    middles, dashes, stripes, arrows = [], [], [], []
+    for piece in shown:
+        inner = cut_line(piece["points"], piece["gapFrom"], piece["length"] - piece["gapTo"])
+        if len(inner) < 2 or long(inner) < 4 or not near:
+            continue
+        edge = piece["lane"] * (piece["ahead"] + piece["back"]) / 2
+        for i in range(1, piece["ahead"] + piece["back"]):
+            middle = i == piece["ahead"]
+            (middles if middle else dashes).append(aside(inner, (edge - i * piece["lane"]) * net.hand))
+    marks = []
+    for control in net.controls:
+        piece, one = control["piece"], control["one"]
+        if piece["way"].get("tunnel"):
+            continue
+        spot, (dx, dz) = along(piece["points"], control["at"])
+        half = piece["width"] / 2
+        if one["kind"] == "crossing":
+            if one.get("marked", True):
+                for i in range(int(piece["width"] / 1.1)):
+                    s = -half + 0.6 + i * 1.1
+                    a, b = (spot[0] - dz * s - dx * 1.5, spot[1] + dx * s - dz * 1.5), (spot[0] - dz * s + dx * 1.5, spot[1] + dx * s + dz * 1.5)
+                    stripes.append([a, b])
+            continue
+        marks.append((control, spot, (dx, dz)))
+    out.strokes(dashes, "#b3a88f", pixels=0.7, dash="4 4")
+    out.strokes(middles, "#8d8065", pixels=1.1)
+    out.strokes(stripes, "#fff", 0.95)
+    out.strokes(stripes, "#55524b", 0.45, title=say["crossing"])
+    for control, spot, (dx, dz) in marks:
+        piece, one = control["piece"], control["one"]
+        lanes = [v for v in piece["lanes"] if not v["reserved"] and one.get("direction", "both") in ("both", "forward" if v["forward"] else "backward")]
+        for lane in lanes:
+            at, (ux, uz) = along(lane["line"], where_on(lane["line"], control["spot"])[0])
+            h = piece["lane"] / 2
+            color = {"stop": RED, "give_way": "#e07b00", "traffic_light": "#1f1e1b"}.get(one["kind"], GREY)
+            out.line([(at[0] - uz * h, at[1] + ux * h), (at[0] + uz * h, at[1] - ux * h)], color, pixels=2.6 if one["kind"] == "stop" else 2, dash="3 2" if one["kind"] == "give_way" else "")
+            if lane["index"] == 1 and one["kind"] in ("traffic_light", "stop", "give_way"):
+                side = net.hand * (h + 1.6)
+                x, y = out.xy((at[0] - uz * side, at[1] + ux * side))
+                if out.edge < x < out.w - out.edge and out.edge < y < out.h - out.edge:
+                    out.over.append(f'<g transform="translate({x:.1f} {y:.1f})">{MARKS[one["kind"]]}</g>')
+    for lane in net.lanes:
+        piece = lane["piece"]
+        size = long(lane["line"])
+        if piece["way"].get("tunnel") or lane["reserved"] or size < 9 or not near or piece["single"] and not piece["oneway"]:
+            continue
+        step = 34
+        for i in range(max(1, int(size / step))):
+            (x, z), (ux, uz) = along(lane["line"], size * (i + 0.5) / max(1, int(size / step)))
+            tip, tail = (x + ux * 2.2, z + uz * 2.2), (x - ux * 2, z - uz * 2)
+            wing = [(tip[0] - ux * 2 - uz * s * 1.1, tip[1] - uz * 2 + ux * s * 1.1) for s in (-1, 1)]
+            arrows += [[tail, tip], [wing[0], tip, wing[1]]]
+    out.strokes(arrows, "#4a463d", pixels=1, title=say["way"])
+    limits = {}
+    for piece in sorted(shown, key=lambda p: -p["length"]):
+        if piece["speed"] and piece["speedFrom"] == "sign" and piece["way"].get("name") and rules.class_of(piece["way"]) not in ("service", "track"):
+            limits.setdefault((piece["way"].get("name"), piece["speed"]), piece)
+    for (name, speed), piece in limits.items():
+        for share in (0.5, 0.3, 0.7, 0.15, 0.85):
+            if out.roundel(along(piece["points"], piece["length"] * share)[0], out.units.number(round(speed / 1.609344) if out.units.sign == "mph" else round(speed))):
+                break
+    used = {rules.class_of(p["way"]) for p in shown}
+    out.legend += [(f'<path d="M0,0 h24" stroke="#9c9483" stroke-width="9"/><path d="M0,0 h24" stroke="{c["color"]}" stroke-width="7"/>', c[lang]) for c in rules.data["classes"] if c["key"] in used]
+    out.legend.append(('<path d="M2,0 H22 M16,-4 L22,0 L16,4" fill="none" stroke="#4a463d" stroke-width="1.4"/>', say["way"]))
+    kinds = {c["one"]["kind"] for c in net.controls}
+    out.legend += [(f'<g transform="translate(12 0)">{MARKS[k]}</g>', say[k]) for k in ("traffic_light", "stop", "give_way", "crossing") if k in kinds]
+    if limits:
+        out.legend.append((Drawing.sign(12, 0, out.units.number(round(max(limits, key=lambda k: k[1])[1] / (1.609344 if out.units.sign == "mph" else 1)))), f"{say['limit']} ({out.units.sign})"))
+
+
+MARKS = {
+    "traffic_light": '<rect x="-3" y="-7" width="6" height="14" rx="1.5" fill="#1f1e1b"/><circle cy="-4" r="1.7" fill="#e5383b"/><circle r="1.7" fill="#f5b301"/><circle cy="4" r="1.7" fill="#2fb344"/>',
+    "stop": f'<path d="M-3,-7 h6 l4,4 v6 l-4,4 h-6 l-4,-4 v-6 Z" fill="{RED}" stroke="#fff"/><path d="M-4,0 h8" stroke="#fff" stroke-width="2"/>',
+    "give_way": f'<path d="M-7,-6 h14 l-7,12 Z" fill="#fff" stroke="{RED}" stroke-width="2"/>',
+    "crossing": '<rect x="-11" y="-6" width="22" height="12" fill="#fff"/><path d="M-9,-6 v12 M-4.5,-6 v12 M0,-6 v12 M4.5,-6 v12 M9,-6 v12" stroke="#55524b" stroke-width="2.2"/>',
+}
+
+
+def frame_box(place, frame):
+    """What the drawing shows: the outline of the place, or everything in it."""
     local = lambda ps: [frame.local(p) for p in ps]
-    every = []
-    for key in ("areas", "ways", "buildings", "objects"):
-        for item in place.items(key):
-            if "geometry" in item and key != "areas":
-                every += local(positions_of(item["geometry"]))
-            elif "anchor" in item:
-                every.append(frame.local((item["anchor"]["lon"], item["anchor"]["lat"])))
-            every += local(item.get("repeat", []))
-            if key == "objects":  # room for the thing around its point
-                half = max(place.filled(item).get("size", [1, 1, 1])) / 2
-                spots = local(item.get("repeat", [])) + ([frame.local((item["anchor"]["lon"], item["anchor"]["lat"]))] if "anchor" in item else [])
-                every += [(x + s * half, z + s * half) for x, z in spots for s in (-1, 1)]
     own = local(positions_of(place.data["geometry"]))
     if len(own) > 2:
-        every = own  # the outline of the place is the frame of the drawing
-    if not every:
-        every = [p for a in place.items("areas") for p in local(positions_of(a["geometry"]))] or own
+        every = own
+    else:
+        every = []
+        for key in ("areas", "ways", "buildings", "objects"):
+            for item in place.items(key):
+                spots = local(item.get("repeat", []))
+                if "geometry" in item and key != "areas":
+                    every += local(positions_of(item["geometry"]))
+                elif "anchor" in item:
+                    spots.append(frame.local((item["anchor"]["lon"], item["anchor"]["lat"])))
+                half = max(place.filled(item).get("size", [1, 1, 1])) / 2 if key == "objects" else 0  # room for the thing around its point
+                every += [(x + s * half, z + s * half) for x, z in spots for s in (-1, 1)]
+        if not every:
+            every = [p for a in place.items("areas") for p in local(positions_of(a["geometry"]))] or own
     if len(every) == 1:
         every = [(every[0][0] - 50, every[0][1] - 50), (every[0][0] + 50, every[0][1] + 50)]
-    box = (min(p[0] for p in every), min(p[1] for p in every), max(p[0] for p in every), max(p[1] for p in every))
-    out = Drawing(box, place.props["name"], credit_line(place))
+    return min(p[0] for p in every), min(p[1] for p in every), max(p[0] for p in every), max(p[1] for p in every)
+
+
+def draw_place(place, units=None, lang="en"):
+    words, say = Words(), SAY[lang]
+    net = RoadNet(place)
+    units = Units(units, lang, net.rules.unit(place))
+    frame = net.frame
+    local = lambda ps: [frame.local(p) for p in ps]
+    measured = "outline" in place.props.get("measured", [])
+    notes = [t for t in (say["side"][net.said] if net.said and net.ways else "", "" if measured or not place.items("buildings") + net.ways else say["map"]) if t]
+    out = Drawing(frame_box(place, frame), title_of(place.props, lang), credit_line(place, say["data"]), units, notes=[" · ".join(notes)] if notes else ())
+    word = lambda name, key: words.lists[name].get(key, {}).get(lang, key)
     sized = lambda item: -sum(abs(signed_area(local(g[0]))) for g in rings_of(item["geometry"]))
     for item in sorted(place.items("areas"), key=sized):
-        word = item["kind"]
-        color = item.get("color") or AREA_WORDS.get(word) or AREA_COLORS.get(words.lists["area"].get(word, {}).get("group"), "#e4e0d8")
+        kind = item["kind"]
+        color = item.get("color") or AREA_WORDS.get(kind) or AREA_COLORS.get(words.lists["area"].get(kind, {}).get("group"), "#e4e0d8")
         for group in rings_of(item["geometry"]):
-            out.shape([local(r) for r in group], color, "#a8a397", 0.6, item.get("name", word))
-    ways = sorted(place.items("ways"), key=lambda w: w.get("layer", 0))
+            out.shape([local(r) for r in group], color, "#a8a397", 0.6, title_of(item, lang) or word("area", kind))
     group_of = lambda item: words.lists["way"].get(item["kind"], {}).get("group")
-    default = {"motorway": 14, "main_road": 9, "avenue": 12, "street": 6, "lane": 4, "service_road": 4, "driveway": 3, "footway": 2, "path": 1.5, "cycle_path": 2.5, "steps": 2, "sidewalk": 2}
+    others = [w for w in sorted(place.items("ways"), key=lambda w: w.get("layer", 0)) if w not in net.ways and not w.get("tunnel")]
     for edge in (True, False):
-        for item in ways:
-            if item.get("tunnel"):
-                continue
-            width = item.get("width", default.get(item["kind"], 2 if group_of(item) != "water_ways" else 4))
+        for item in others:
+            group, name = group_of(item), title_of(item, lang) or word("way", item["kind"])
+            width = item.get("width", WAY_WIDTHS.get(item["kind"], 4 if group == "water_ways" else 2))
             for line in lines_of(item["geometry"]):
                 points = local(line)
-                name = item.get("name", item["kind"])
-                if group_of(item) == "rails":
+                if group == "rails":
                     if not edge:
                         out.line(points, item.get("color", "#77736b"), pixels=1.6, title=name, dash="6 3")
-                elif group_of(item) == "water_ways":
+                elif group == "water_ways":
                     if edge:
                         out.line(points, "#8fc1dd", width, title=name)
-                else:
-                    out.line(points, "#b5afa3" if edge else "#efe3cf" if group_of(item) == "paths" else "#ffffff", width + (0.8 if edge else 0), title=name)
+                elif item["kind"] != "crosswalk":
+                    out.line(points, "#cdc5b4" if edge else "#f3ebdc" if group == "paths" else "#efe7da", width + (0.8 if edge else 0), title=name)
+    if net.ways:
+        draw_roads(out, place, net, lang)
+    tags = []
     for item in place.items("buildings"):
         color = item.get("facade", {}).get("color", "#c9b7a3")
         groups = [[local(r) for r in g] for g in rings_of(item["geometry"])] if "geometry" in item else []
         for rings in groups:
-            out.shape(rings, color, "#7d6e5e", 0.8, item.get("name", item["id"]))
+            out.shape(rings, color, "#7d6e5e", 0.8, title_of(item, lang) or item["id"])
         spot = frame.local((item["anchor"]["lon"], item["anchor"]["lat"]))
         if not groups:
-            out.dot(spot, "#a0522d", 4, item.get("name", item["id"]))
+            out.dot(spot, "#a0522d", 4, title_of(item, lang) or item["id"])
         if "name" in item:
-            wide = max((max(p[0] for p in g[0]) - min(p[0] for p in g[0]) for g in groups), default=None)
-            out.label(interior_point(max(groups, key=lambda g: abs(signed_area(g[0])))[0]) if groups else (spot[0], spot[1] - 6), item["name"], wide and wide * 1.3)
+            big = max(groups, key=lambda g: abs(signed_area(g[0])))[0] if groups else None
+            size = ""
+            if big:
+                width, depth, _ = box_of(big)
+                size = units.size(width, depth) + (f" · {say['high']} {units.length(item['height'])}" if "height" in item else "")
+            tags.append((abs(signed_area(big)) if big else 0, title_of(item, lang), interior_point(big) if big else (spot[0], spot[1] - 6), box_of(big)[0] * 1.15 if big else None, size))
     for raw in place.items("objects"):
         item = place.filled(raw)
-        word = item.get("object", "")
-        green = words.lists["object"].get(word, {}).get("group") == "nature"
-        color = "#5f9a4b" if green else "#c0562f"
-        size = 2.2 if word == "tree" else item.get("size", [1])[0] / 2
+        kind = item.get("object", "")
+        group = words.lists["object"].get(kind, {}).get("group")
+        green, name = group == "nature", title_of(item, lang) or word("object", kind)
+        color = "#5f9a4b" if green else "#8a5a3c" if group in ("landmarks", "art") or kind in ("statue", "sculpture", "fountain", "memorial", "obelisk", "tomb") else LINE_COLORS.get(kind, QUIET)
         points = [frame.local(p) for p in item.get("repeat", [])]
         if "anchor" in item:
             points.append(frame.local((item["anchor"]["lon"], item["anchor"]["lat"])))
@@ -1428,35 +2181,53 @@ def draw_place(place):
             if item["geometry"]["type"] == "MultiPoint":
                 points += local(item["geometry"]["coordinates"])
             for line in lines_of(item["geometry"]):
-                out.line(local(line), color, 0.5, title=item.get("name", word))
+                out.line(local(line), color, 1.2 if kind == "hedge" else 0.3, title=name)
             for rings in rings_of(item["geometry"]):
-                out.shape([local(r) for r in rings], "#d9b9a6", color, 0.6, item.get("name", word))
+                out.shape([local(r) for r in rings], "#d9cfc0", color, 0.8, name)
         plan = item.get("size")
-        for p in points:
-            if plan and not green and min(plan[0], plan[2]) > 0.2:
-                corners = [turn((sx * plan[0] / 2, sz * plan[2] / 2), item.get("heading", 0)) for sx, sz in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
-                out.shape([[(p[0] + c[0], p[1] + c[1]) for c in corners]], item.get("color", color), color, 0.8, item.get("name", word))
-            else:
-                out.dot(p, color, size, item.get("name", word))
+        boxed = plan and not green and min(plan[0], plan[2]) > 0.2
+        if not boxed:
+            out.dots(points, color, 2.2 if kind == "tree" else 0.35, name, 1.6 if green else 1.2)
+        for p in points if boxed else ():
+            corners = [turn((sx * plan[0] / 2, sz * plan[2] / 2), item.get("heading", 0)) for sx, sz in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
+            out.shape([[(p[0] + c[0], p[1] + c[1]) for c in corners]], item.get("color", color), color, 0.8, name)
     for item in place.items("routes"):
         if "geometry" in item:
             out.line(local(item["geometry"]["coordinates"]), "#d0305a", pixels=2.4, title=item.get("name", "route"), dash="8 4")
     for item in place.items("viewpoints"):
         if "anchor" in item:
             out.dot(frame.local((item["anchor"]["lon"], item["anchor"]["lat"])), "#d0305a", 1, item.get("name", "viewpoint"))
+    for _, name, spot, room, size in sorted(tags, key=lambda t: -t[0]):
+        out.label(spot, name, room, 11, size)
+    across = {}
+    for ways, ring in net.rings():
+        half = max(net.rules.profile(w)["width"] for w in ways) / 2
+        middle = centroid(ring)
+        across[ways[0].get("name")] = 2 * (sum(math.dist(p, middle) for p in ring) / len(ring) + half)
     named = {}
-    for item in ways:
-        for line in lines_of(item["geometry"]):
-            points = local(line)
-            size = sum(math.dist(a, b) for a, b in zip(points, points[1:]))
-            if "name" in item and size > named.get(item["name"], (0,))[0]:
-                named[item["name"]] = (size, points[len(points) // 2] if len(points) > 2 else tuple((a + b) / 2 for a, b in zip(*points)))
-    for name, (size, spot) in named.items():
-        out.label(spot, name, size, 10)
+    widths = {p["way"]["id"]: p["width"] for p in net.pieces}
+    for item in place.items("ways"):
+        if "name" in item and not item.get("tunnel") and group_of(item) != "rails":
+            named.setdefault(title_of(item, lang), []).extend((long(local(line)), widths.get(item["id"]), local(line), item) for line in lines_of(item["geometry"]) if long(clean(local(line))) > 1)
+    rank = lambda item: net.rules.classes[net.rules.class_of(item)]["rank"] if net.rules.class_of(item) else 10
+    for name, options in sorted(((n, o) for n, o in named.items() if o), key=lambda n: (min(rank(o[3]) for o in n[1]), -max(o[0] for o in n[1]))):
+        placed, best = False, min(rank(o[3]) for o in options)
+        for size, width, points, item in sorted((o for o in options if rank(o[3]) == best), key=lambda o: -o[0])[:6]:
+            text = f"{name} · {units.length(width)}" if width else name
+            if item.get("name") in across:
+                text += f" · Ø {units.length(across[item['name']])}"
+            for share in (0.5, 0.35, 0.65, 0.2, 0.8):
+                for words_ in (text, name):
+                    p, (dx, dz) = along(points, size * share)
+                    placed = placed or out.label(p, words_, None if item.get("ring") else size * 1.15, 10, angle=math.degrees(math.atan2(dz, dx)))
+            if placed:
+                break
     for item in place.items("areas"):
         if "name" in item:
             ring = local(max((g[0] for g in rings_of(item["geometry"])), key=lambda r: abs(signed_area(r))))
-            out.label(interior_point(ring), item["name"], max(p[0] for p in ring) - min(p[0] for p in ring))
+            width, depth, _ = box_of(ring)
+            out.label(interior_point(ring), title_of(item, lang), max(p[0] for p in ring) - min(p[0] for p in ring), 11, units.size(width, depth))
+    out.frame()
     return out.svg()
 
 
@@ -1471,26 +2242,37 @@ def find_level(place, name):
     raise SystemExit(f"No level \"{name}\". Levels: " + (", ".join(v["id"] for _, v in options) or "none in this file"))
 
 
-def draw_level(place, name):
-    words = Words()
+def draw_level(place, name, units=None, lang="en", north_up=False):
+    """The plan of one level, turned so that its walls are straight on the page, with the size of each room."""
+    words, say = Words(), SAY[lang]
     building, level = find_level(place, name)
+    units = Units(units, lang)
     edge = outline_of(building, level)
     rooms = [r for r in level.get("rooms", []) if r.get("outline")]
-    every = (edge or []) + [p for r in rooms for p in r["outline"]]
-    if not every:
+    shapes = ([edge] if edge else []) + [r["outline"] for r in rooms]
+    if not shapes:
         raise SystemExit(f"Level \"{name}\" has no outline and no room with an outline")
-    box = (min(p[0] for p in every), min(p[1] for p in every), max(p[0] for p in every), max(p[1] for p in every))
-    out = Drawing(box, f"{building.get('name', building['id'])}, {level.get('name') or 'level ' + format(level['index'], 'g')}", credit_line(place))
+    angle = 0 if north_up else main_angle([r["outline"] for r in rooms] or shapes)
+    put = lambda p: turn(p, -angle)
+    around = lambda: (lambda ps: (min(p[0] for p in ps), min(p[1] for p in ps), max(p[0] for p in ps), max(p[1] for p in ps)))([put(p) for ring in shapes for p in ring])
+    box = around()
+    if not north_up and box[3] - box[1] > 1.25 * (box[2] - box[0]):  # a long building lies along the page
+        angle -= 90
+        box = around()
+    said = title_of(level, lang) or ("niveau " if lang == "fr" else "level ") + format(level["index"], "g")
+    surveyed = "interior" in building.get("measured", place.props.get("measured", []))
+    out = Drawing(box, f"{title_of(building, lang) or building['id']}, {said}", credit_line(place, say["data"]), units, notes=() if surveyed else (say["map"],))
+    word = lambda key: words.lists["room"].get(key, {}).get(lang, key.replace("_", " "))
     if edge:
-        out.shape([edge] + level.get("holes", []), "#fbfaf7", "#2b2a27", 2.4, level.get("name", level["id"]))
+        out.shape([[put(p) for p in r] for r in [edge] + level.get("holes", [])], "#fbfaf7", INK, 2.4, said)
     for room in sorted(rooms, key=lambda r: -abs(signed_area(r["outline"]))):
         group = words.lists["room"].get(room["kind"], {}).get("group")
-        out.shape([room["outline"]] + room.get("holes", []), ROOM_COLORS.get(group, "#eee"), "#4a4741", 1.4, room.get("name", room["kind"]))
+        out.shape([[put(p) for p in r] for r in [room["outline"]] + room.get("holes", [])], ROOM_COLORS.get(group, "#eee"), "#4a4741", 1.4, title_of(room, lang) or word(room["kind"]))
     for one in building.get("circulation", []):
         if level["id"] not in one["levels"] or not one.get("outline"):
             continue
-        out.shape([one["outline"]], "#d9d2c3", "#4a4741", 1.2, one.get("name", one["kind"]))
-        ring = one["outline"]
+        ring = [put(p) for p in one["outline"]]
+        out.shape([ring], "#d9d2c3", "#4a4741", 1.2, one.get("name", one["kind"]))
         if len(ring) == 4 and one["kind"] in ("stair", "escalator"):
             a, b, c, d = ring if math.dist(ring[0], ring[1]) >= math.dist(ring[1], ring[2]) else ring[1:] + ring[:1]
             steps = max(3, int(math.dist(a, b) / 0.3))
@@ -1501,8 +2283,8 @@ def draw_level(place, name):
             out.line([ring[0], ring[2]], "#8b8578", pixels=0.8)
             out.line([ring[1], ring[3]], "#8b8578", pixels=0.8)
     for wall in level.get("walls", []):
-        color = "#5aa0c8" if wall.get("kind") == "glazing" else "#2b2a27"
-        out.line([wall["from"], wall["to"]], color, wall.get("thickness", 0.1), title=wall.get("kind", "wall"))
+        color = "#5aa0c8" if wall.get("kind") == "glazing" else INK
+        out.line([put(wall["from"]), put(wall["to"])], color, wall.get("thickness", 0.1), title=wall.get("kind", "wall"))
     edges = [e for r in rooms for e in zip(r["outline"], r["outline"][1:] + r["outline"][:1])] + [(w["from"], w["to"]) for w in level.get("walls", [])]
     edges += list(zip(edge, edge[1:] + edge[:1])) if edge else []
     for opening in level.get("openings", []):
@@ -1512,29 +2294,125 @@ def draw_level(place, name):
         dx, dz = (b[0] - a[0]) / size * half, (b[1] - a[1]) / size * half
         x, z = opening["at"]
         window = words.lists["opening"].get(opening["kind"], {}).get("group") == "windows"
-        out.line([(x - dx, z - dz), (x + dx, z + dz)], "#5aa0c8" if window else "#e0873c", 0.22, title=opening["kind"])
+        out.line([put((x - dx, z - dz)), put((x + dx, z + dz))], "#5aa0c8" if window else "#e0873c", 0.22, title=opening["kind"])
     for raw in level.get("objects", []):
         item = place.filled(raw)
         size = item.get("size", [0.5, 1, 0.5])
         for p in ([list(item["at"]) + [item.get("heading", 0)]] if "at" in item else item.get("repeat", [])):
-            angle = p[2] if len(p) > 2 else item.get("heading", 0)
-            corners = [turn((sx * size[0] / 2, sz * size[2] / 2), angle) for sx, sz in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
-            out.shape([[(p[0] + c[0], p[1] + c[1]) for c in corners]], item.get("color", "#b98d6a"), "#6b4c33", 0.6, item.get("name", item.get("object", "")))
+            corners = [turn((sx * size[0] / 2, sz * size[2] / 2), p[2] if len(p) > 2 else item.get("heading", 0)) for sx, sz in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
+            out.shape([[put((p[0] + c[0], p[1] + c[1])) for c in corners]], item.get("color", "#b98d6a"), "#6b4c33", 0.6, item.get("name", item.get("object", "")))
         if "line" in item:
-            out.line(item["line"], "#b98d6a", max(size[2], 0.1), title=item.get("name", item.get("object", "")))
-    for room in rooms:
-        ring = room["outline"]
-        text = room.get("name") or room.get("number") or room["kind"].replace("_", " ")
-        out.label(interior_point(ring), text, (max(p[0] for p in ring) - min(p[0] for p in ring)) * 0.95)
+            out.line([put(p) for p in item["line"]], "#b98d6a", max(size[2], 0.1), title=item.get("name", item.get("object", "")))
+    for room in sorted(rooms, key=lambda r: -abs(signed_area(r["outline"]))):
+        ring = [put(p) for p in room["outline"]]
+        width, depth, _ = box_of(ring)
+        flat = abs(signed_area(ring)) - sum(abs(signed_area(h)) for h in room.get("holes", []))
+        text = title_of(room, lang) or room.get("number") or word(room["kind"])
+        wide = max(p[0] for p in ring) - min(p[0] for p in ring)
+        long_way = max(p[1] for p in ring) - min(p[1] for p in ring)
+        size = units.size(width, depth) + (f" · {units.area(flat)}" if units.system != "both" else "")
+        upright = long_way > 2.2 * wide
+        out.label(interior_point(ring), text, (long_way if upright else wide) * 0.95, 11, size, -90 if upright else 0)
     for entrance in building.get("entrances", []):
         if entrance.get("level") == level["id"]:
-            out.dot(entrance["at"], "#d0305a", 0.35, entrance.get("name", "entrance"))
-    return out.svg(building.get("heading", 0) * -1)
+            out.dot(put(entrance["at"]), "#d0305a", 0.35, entrance.get("name", "entrance"))
+    kinds = {words.lists["opening"].get(o["kind"], {}).get("group") == "windows" for o in level.get("openings", [])}
+    out.legend += [(f'<path d="M4,0 h16" stroke="{color}" stroke-width="5"/>', say[key]) for key, color, there in (("door", "#e0873c", False in kinds), ("window", "#5aa0c8", True in kinds)) if there]
+    if any(e.get("level") == level["id"] for e in building.get("entrances", [])):
+        out.legend.append(('<circle cx="12" r="5" fill="#d0305a" fill-opacity=".8"/>', say["entrance"]))
+    out.frame()
+    return out.svg(building.get("heading", 0) * -1 - angle)
 
 
 def cmd_draw(args):
     place = Place(args.file)
-    save(args.output, draw_level(place, args.level) if args.level else draw_place(place))
+    save(args.output, draw_level(place, args.level, args.units, args.lang, args.north_up) if args.level else draw_place(place, args.units, args.lang))
+    return 0
+
+
+# ---------------------------------------------------------------- measure
+
+def cmd_measure(args):
+    """The state of the place in figures, for people: sizes of the roads, the buildings, the grounds and the rooms."""
+    place, words, lang = Place(args.file), Words(), args.lang
+    net = RoadNet(place)
+    rules, units, fr = net.rules, Units(args.units, lang, net.rules.unit(place)), lang == "fr"
+    t = lambda en, french: french if fr else en
+    local = lambda ps: [net.frame.local(p) for p in ps]
+    word = lambda name, key: words.lists[name].get(key, {}).get(lang, key)
+    out = [f"# {title_of(place.props, lang)}" + t(", in figures", ", état des lieux"), ""]
+
+    def table(title, heads, rows, more=0):
+        if rows:
+            out.extend([f"## {title}", "", "| " + " | ".join(heads) + " |", "|" + "---|" * len(heads)] + ["| " + " | ".join(str(c).replace("|", "\\|") for c in row) + " |" for row in rows] + [""])
+            if more > 0:
+                out.extend([t(f"And {more} more: add `--all`.", f"Et {more} de plus : ajouter `--all`."), ""])
+    x0, z0, x1, z1 = frame_box(place, net.frame)
+    said = net.said and SAY[lang]["side"][net.said]
+    out.append(f"{t('Area shown:', 'Zone :')} {units.size(x1 - x0, z1 - z0)}, {units.area((x1 - x0) * (z1 - z0))}." + (f" {said}." if said and net.ways else "")
+               + (t(f" Roundabouts turn {rules.data['sides'][net.said]['roundabouts']}.", f" Les ronds-points tournent dans le {rules.data['sides'][net.said]['roundaboutsFr']}.") if said and net.ways else ""))
+    out += ["", t("Sizes come from the outlines of the map unless the file says they were measured.", "Les tailles viennent des contours de la carte, sauf si le fichier dit qu'elles ont été mesurées."), ""]
+    roads = {}
+    for piece in net.pieces:
+        way = piece["way"]
+        if way.get("tunnel"):
+            continue
+        key = (title_of(way, lang) or t("(no name)", "(sans nom)"), rules.class_of(way))
+        roads.setdefault(key, []).append(piece)
+    rows = []
+    spread = lambda values, write: write(min(values)) if max(values) - min(values) < 0.3 else t(f"{write(min(values))} to {write(max(values))}", f"{write(min(values))} à {write(max(values))}")
+    for (name, kind), pieces in sorted(roads.items(), key=lambda r: (rules.classes[r[0][1]]["rank"], -sum(p["length"] for p in r[1]))):
+        guess = any(p["lanesFrom"] == "default" and p["widthFrom"] != "file" for p in pieces)
+        speeds = sorted({(p["speed"], p["speedFrom"]) for p in pieces if p["speed"]})
+        count = sorted({1 if p["single"] else p["ahead"] + p["back"] for p in pieces})
+        way_ = {p["oneway"] for p in pieces}
+        rows.append([name, rules.classes[kind][lang], units.length(sum(p["length"] for p in pieces)), ("≈ " if guess else "") + spread([p["width"] for p in pieces], units.length),
+                     "-".join(map(str, sorted({count[0], count[-1]}))) + (" ?" if guess else ""), " / ".join(dict.fromkeys(units.speed(s) + (" *" if f == "default" else "") for s, f in speeds)) or "?",
+                     t("one way", "sens unique") if way_ == {True} else t("both ways", "double sens") if way_ == {False} else t("mixed", "mixte")])
+    shown = rows if args.all else [r for r in rows if not r[0].startswith("(")][:30]
+    table(t("Roads", "Routes"), [t("Name", "Nom"), t("Type", "Type"), t("Length", "Longueur"), t("Width", "Largeur"), t("Lanes", "Voies"), t("Limit", "Limite"), t("Direction", "Sens")], shown, len(rows) - len(shown))
+    if rows:
+        out += [t("Width is from kerb to kerb, without the sidewalks. ≈ and ? : not in the file, usual value for this type of road. * : limit that applies without a sign.",
+                  "La largeur va de bordure à bordure, sans les trottoirs. ≈ et ? : absent du fichier, valeur habituelle pour ce type de route. * : limite qui s'applique sans panneau."), ""]
+    rings = [[ways[0].get("name", ways[0]["id"]), units.length(2 * (sum(math.dist(p, centroid(ring)) for p in ring) / len(ring) + max(rules.profile(w)["width"] for w in ways) / 2)),
+              units.length(max(rules.profile(w)["width"] for w in ways)), t("has priority", "prioritaire") if ways[0]["ring"] == "roundabout" else t("no priority of its own", "sans priorité propre")] for ways, ring in net.rings()]
+    table(t("Roundabouts and circles", "Ronds-points et anneaux"), [t("Name", "Nom"), t("Outside diameter", "Diamètre extérieur"), t("Width of the ring", "Largeur de l'anneau"), t("Ring", "Anneau")], rings)
+    counts = {}
+    for control in net.controls:
+        counts[control["one"]["kind"]] = counts.get(control["one"]["kind"], 0) + 1
+    table(t("On the road", "Sur la route"), [t("What", "Quoi"), t("How many", "Combien")], [[SAY[lang].get(k, word("object", k)), n] for k, n in sorted(counts.items(), key=lambda c: -c[1])])
+    rows = []
+    for item in place.items("buildings"):
+        rings = [local(g[0]) for g in rings_of(item["geometry"])] if "geometry" in item else []
+        if not rings:
+            continue
+        big = max(rings, key=lambda r: abs(signed_area(r)))
+        width, depth, _ = box_of(big)
+        basis = {"measured": t("measured", "mesuré"), "official": t("official", "officiel"), "map": t("map", "carte"), "photo": t("photo", "photo"), "estimated": t("estimated", "estimé")}.get(item.get("basis"), "")
+        rows.append((not item.get("name"), -abs(signed_area(big)), [title_of(item, lang) or item["id"], units.size(width, depth), units.area(sum(abs(signed_area(r)) for r in rings)),
+                                                                    units.length(item["height"]) if "height" in item else "?", item.get("floorsAbove", "?"), basis]))
+    rows = [r for *_, r in sorted(rows, key=lambda r: r[:2])]
+    shown = rows if args.all else rows[:20]
+    table(t("Buildings", "Bâtiments"), [t("Name", "Nom"), t("Length × width", "Longueur × largeur"), t("Ground", "Emprise"), t("Height", "Hauteur"), t("Floors", "Étages"), t("Height from", "Hauteur d'après")], shown, len(rows) - len(shown))
+    rows = []
+    for item in place.items("areas"):
+        rings = [local(g[0]) for g in rings_of(item["geometry"])]
+        rows.append((not item.get("name"), -sum(abs(signed_area(r)) for r in rings), [title_of(item, lang) or "", word("area", item["kind"]), units.size(*box_of(max(rings, key=lambda r: abs(signed_area(r))))[:2]), units.area(sum(abs(signed_area(r)) for r in rings))]))
+    rows = [r for *_, r in sorted(rows, key=lambda r: r[:2])]
+    shown = rows if args.all else rows[:12]
+    table(t("Grounds", "Sols et espaces"), [t("Name", "Nom"), t("Type", "Type"), t("Length × width", "Longueur × largeur"), t("Area", "Surface")], shown, len(rows) - len(shown))
+    rows = []
+    for building in place.items("buildings"):
+        for level in building.get("levels", []):
+            for room in level.get("rooms", []):
+                if room.get("outline"):
+                    width, depth, _ = box_of(room["outline"])
+                    flat = abs(signed_area(room["outline"])) - sum(abs(signed_area(h)) for h in room.get("holes", []))
+                    rows.append([title_of(level, lang) or format(level["index"], "g"), title_of(room, lang) or word("room", room["kind"]), units.size(width, depth), units.area(flat), units.length(room.get("height", level.get("height"))) if room.get("height", level.get("height")) else "?"])
+    shown = rows if args.all else rows[:40]
+    table(t("Rooms", "Pièces"), [t("Level", "Niveau"), t("Room", "Pièce"), t("Length × width", "Longueur × largeur"), t("Area", "Surface"), t("Height", "Hauteur")], shown, len(rows) - len(shown))
+    credit = credit_line(place, SAY[lang]["data"])
+    save(args.output, "\n".join(out + ([credit] if credit else [])).rstrip() + "\n")
     return 0
 
 
@@ -1650,11 +2528,11 @@ def roof_faces(ring, base, top, shape):
     return None
 
 
-def volume(mesh, name, rings, low, high, item, default="#d8cfc0"):
+def volume(mesh, name, rings, low, high, item, default="#e2d8c6"):
     look = item.get("facade", {})
     wall = look.get("color") or MATERIAL_COLORS.get(look.get("material"), default)
     roof = item.get("roof", {})
-    cover = roof.get("color") or MATERIAL_COLORS.get(roof.get("material"), "#9b8f82")
+    cover = roof.get("color") or MATERIAL_COLORS.get(roof.get("material"), "#8b9097")
     rise = min(roof.get("height", 0), high - low - 0.1)
     faces = roof_faces(rings[0], high - rise, high, roof.get("shape")) if rise > 0 and len(rings) == 1 else None
     if faces:
@@ -1785,17 +2663,22 @@ def cmd_build(args):
         raise SystemExit(f"No building \"{args.building}\"")
     centre = (chosen[0]["anchor"]["lon"], chosen[0]["anchor"]["lat"]) if args.building else place.origin()
     frame = Frame(*centre)
-    skipped = raise_buildings(mesh, place, chosen, frame, args.building, args.inside, args.cut)
+    known = sorted(b["height"] - b.get("y", 0) for b in place.items("buildings") if b.get("height"))
+    usual = round(known[len(known) // 2], 1) if len(known) > 4 and not args.building else None
+    guessed = []
+    skipped = raise_buildings(mesh, place, chosen, frame, args.building, args.inside, args.cut, usual, guessed)
+    if guessed:
+        print(f"Height not in the file: {len(guessed)} buildings raised at {usual:g} m, the middle height around, in a paler colour ({', '.join(guessed[:4])}{'…' if len(guessed) > 4 else ''})", file=sys.stderr)
     if not args.building:
-        raise_ground(mesh, place, frame)
+        raise_ground(mesh, place, frame, cars=args.cars)
     if skipped:
         print(f"No outline or no height, not built: {', '.join(skipped[:8])}{'…' if len(skipped) > 8 else ''}", file=sys.stderr)
     save(args.output, mesh.glb(place.props["name"], credit_line(place)))
     return 0
 
 
-def raise_buildings(mesh, place, chosen, frame, alone=False, inside=False, cut=None):
-    """Plain volumes. Returns the ids of those that cannot be raised."""
+def raise_buildings(mesh, place, chosen, frame, alone=False, inside=False, cut=None, usual=None, guessed=None):
+    """Plain volumes. Returns the ids of those that cannot be raised. With `usual`, a building without a height gets that one and is listed in `guessed`."""
     skipped = []
     for building in chosen:
         spot = frame.local((building["anchor"]["lon"], building["anchor"]["lat"]))
@@ -1812,6 +2695,9 @@ def raise_buildings(mesh, place, chosen, frame, alone=False, inside=False, cut=N
             for part in parts:
                 volume(inner, part["id"], [[tuple(p) for p in part["outline"]]], part.get("y", 0), part["height"],
                        {"facade": part.get("facade", building.get("facade", {})), "roof": part.get("roof", {})})
+            if not parts and not high and usual and "geometry" in building:
+                high, building = low + usual, {"facade": {"color": "#ece7dc"}, "roof": {"color": "#b3b7bb"}, **building}
+                guessed.append(building["id"])
             if not parts and high and "geometry" in building:
                 for n, group in enumerate(rings_of(building["geometry"])):
                     rings = [[turn(own.local(p), -(building.get("heading") or 0)) for p in ring] for ring in group]
@@ -1823,50 +2709,212 @@ def raise_buildings(mesh, place, chosen, frame, alone=False, inside=False, cut=N
     return skipped
 
 
-def raise_ground(mesh, place, frame, modelled=()):
+ROAD, KERB, PAINT = 0.2, 0.32, 0.225  # tops of the asphalt, of the sidewalks and of the markings, in metres above the ground
+# Usual size and colour of what the file does not measure, so that a lamp is not a red cube. For drawing only: never written in a file.
+USUAL = {
+    "bollard": (0.18, 0.9, 0.18, "#4a4d52"), "street_lamp": (0.18, 7, 0.18, "#3c4045"), "traffic_light": (0.25, 3.2, 0.25, "#2b2d30"), "road_sign": (0.6, 2.6, 0.08, "#c9ccd1"),
+    "bench": (1.6, 0.5, 0.55, "#8a6a4a"), "bin": (0.5, 1, 0.5, "#4f5a50"), "bike_rack": (0.8, 0.8, 0.08, "#6d7278"), "post_box": (0.5, 1.4, 0.4, "#d7b11f"), "phone_box": (0.9, 2.4, 0.9, "#b3261e"),
+    "fire_hydrant": (0.3, 0.8, 0.3, "#b3261e"), "street_cabinet": (0.9, 1.3, 0.4, "#6f7d6c"), "info_board": (1, 2, 0.12, "#5b6a78"), "map_board": (1, 2, 0.12, "#5b6a78"), "plaque": (0.4, 0.4, 0.06, "#8a7a4d"),
+    "advertising_column": (1.3, 3.6, 1.3, "#3f5a4a"), "public_toilet": (2, 2.8, 3, "#7d8790"), "bike_sharing_station": (0.6, 1.2, 0.6, "#4a6f8f"), "subway_entrance": (2.4, 1, 4, "#55606a"),
+    "statue": (0.9, 2.8, 0.9, "#7a8478"), "sculpture": (1.2, 2.4, 1.2, "#7a8478"), "memorial": (1.2, 2.4, 1.2, "#a79f8e"), "drinking_fountain": (0.4, 1.1, 0.4, "#5a6e62"), "fountain": (6, 0.8, 6, "#a9b7bd"),
+    "gate": (1.4, 1.4, 0.1, "#4a4d52"), "tomb": (1.2, 0.3, 2, "#a79f8e"), "obelisk": (1.4, 12, 1.4, "#c2b49a"), "traffic_island": (1.6, 0.35, 3, "#c9c4b8"), "security_camera": (0.12, 0.12, 0.25, "#3c4045"),
+    "taxi": (0.3, 2.6, 0.3, "#3c4045"), "observation_deck": (0.1, 0.1, 0.1, "#8b857a"), "car_park_barrier": (2.5, 1, 0.12, "#c9ccd1"),
+}
+LOW_WALLS = {"kerb": (0.2, KERB), "fence": (0.06, 1.1), "wall": (0.3, 1.6), "retaining_wall": (0.35, 1), "hedge": (0.8, 1.2), "railing": (0.06, 1)}
+
+
+def ribbon(points, left, right, top, low=None):
+    """A strip along a line, from `left` to `right` of it (right is positive), without gaps in the bends."""
+    a, b = aside(points, left), aside(points, right)
+    faces = []
+    for i in range(len(points) - 1):
+        p, q, r, s = a[i], a[i + 1], b[i + 1], b[i]
+        up = lambda v, y: (v[0], y, v[1])
+        faces += [(up(p, top), up(s, top), up(r, top)), (up(p, top), up(r, top), up(q, top))]
+        if low is not None:
+            for u, v in ((p, q), (r, s)):
+                faces += [(up(u, low), up(u, top), up(v, top)), (up(u, low), up(v, top), up(v, low))]
+    return faces
+
+
+def disc(spot, radius, top, sides=20):
+    ring = [(spot[0] + radius * math.cos(i * 2 * math.pi / sides), top, spot[1] + radius * math.sin(i * 2 * math.pi / sides)) for i in range(sides)]
+    return [((spot[0], top, spot[1]), b, a) for a, b in zip(ring, ring[1:] + ring[:1])]
+
+
+def block(spot, size, heading, low, faces=None):
+    x, z = spot
+    ring = [turn((sx * size[0] / 2, sz * size[2] / 2), heading) for sx, sz in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
+    return prism([[(x + c[0], z + c[1]) for c in ring]], low, low + size[1], floor=True)
+
+
+def raise_roads(mesh, net, cars=False):
+    """Roads at their real width: asphalt, lane lines, crossings, stop lines, lights and signs, and cars on the right side of the road."""
+    asphalt, white, sign_red, posts, lamps = [], [], [], [], []
+    shown = [p for p in net.pieces if not p["way"].get("tunnel")]
+    for piece in shown:
+        lift = ROAD + 5 * max(piece["way"].get("layer", 0), 0) * bool(piece["way"].get("bridge"))
+        half = piece["width"] / 2
+        soft = piece["way"].get("surface") in ("gravel", "dirt", "grass", "sand")
+        mesh_faces = ribbon(piece["points"], -half, half, lift, lift - 0.3)
+        if soft:
+            mesh.add(piece["id"], mesh_faces, "#b9a888")
+        else:
+            asphalt += mesh_faces
+        walk = piece["way"].get("sidewalk", {})
+        for side, sign in (("left", -1), ("right", 1)):
+            if walk.get(side):
+                a, b = sorted((sign * half, sign * (half + walk[side])))
+                mesh.add(f"{piece['id']}_sidewalk_{side}", ribbon(piece["points"], a, b, KERB, 0), "#cfc8ba")
+        inner = cut_line(piece["points"], piece["gapFrom"] + 1, piece["length"] - piece["gapTo"] - 1) if piece["length"] > piece["gapFrom"] + piece["gapTo"] + 6 else []
+        edge, paint = piece["lane"] * (piece["ahead"] + piece["back"]) / 2, lift + PAINT - ROAD
+        for i in range(1, piece["ahead"] + piece["back"]) if inner and not soft else ():
+            offset = (edge - i * piece["lane"]) * net.hand
+            if i == piece["ahead"]:  # between the two directions
+                white += ribbon(inner, offset - 0.08, offset + 0.08, paint)
+                continue
+            size, at = long(inner), 0
+            while at < size - 1:
+                white += ribbon(cut_line(inner, at, min(at + 3, size)), offset - 0.07, offset + 0.07, paint)
+                at += 8
+    for node, ends in net.nodes.items():  # round the joints
+        widths = sorted((p["width"] / 2 for p, _ in ends if not p["way"].get("tunnel")), reverse=True)
+        if len(widths) > 1 and not any(p["way"].get("bridge") for p, _ in ends):
+            asphalt += disc(net.frame.local(node), widths[1], ROAD)
+    mesh.add("roads", asphalt, "#5b5d63")
+    for control in net.controls:
+        piece, one = control["piece"], control["one"]
+        if piece["way"].get("tunnel"):
+            continue
+        spot, (dx, dz) = along(piece["points"], control["at"])
+        half = piece["width"] / 2
+        if one["kind"] == "crossing":
+            for i in range(int(piece["width"]) if one.get("marked", True) else 0):
+                s = -half + 0.5 + i
+                centre = (spot[0] - dz * s, spot[1] + dx * s)
+                white += ribbon([(centre[0] - dx * 1.5, centre[1] - dz * 1.5), (centre[0] + dx * 1.5, centre[1] + dz * 1.5)], -0.25, 0.25, PAINT + 0.005)
+            continue
+        if one["kind"] == "speed_bump":
+            white += ribbon([(spot[0] - dx * 0.6, spot[1] - dz * 0.6), (spot[0] + dx * 0.6, spot[1] + dz * 0.6)], -half, half, PAINT + 0.06)
+            continue
+        for lane in piece["lanes"]:
+            if lane["reserved"] or one.get("direction", "both") not in ("both", "forward" if lane["forward"] else "backward"):
+                continue
+            at, (ux, uz) = along(lane["line"], where_on(lane["line"], control["spot"])[0])
+            h, back = piece["lane"] / 2, 0.25 if one["kind"] == "stop" else 0.15
+            if one["kind"] == "give_way":
+                for s in range(int(piece["lane"])):
+                    o = -h + 0.5 + s
+                    c = (at[0] - uz * o, at[1] + ux * o)
+                    white += ribbon([(c[0] - ux * back, c[1] - uz * back), (c[0] + ux * back, c[1] + uz * back)], -0.25, 0.25, PAINT)
+            else:
+                white += ribbon([(at[0] - ux * back, at[1] - uz * back), (at[0] + ux * back, at[1] + uz * back)], -h, h, PAINT)
+            if lane["index"] == 1:
+                side = net.hand * (h + 0.7)
+                foot = (at[0] - uz * side, at[1] + ux * side)
+                heading = math.degrees(math.atan2(-ux, uz))  # its face looks at the driver
+                posts += block(foot, (0.1, 3 if one["kind"] == "traffic_light" else 2.2, 0.1), heading, 0)
+                front = (foot[0] - ux * 0.08, foot[1] - uz * 0.08)
+                if one["kind"] == "traffic_light":
+                    posts += block(foot, (0.32, 0.95, 0.26), heading, 2.6)
+                    for n, color in enumerate(("#2fb344", "#f5b301", "#e5383b")):
+                        lamps.append((color, block((foot[0] - ux * 0.14, foot[1] - uz * 0.14), (0.2, 0.2, 0.04), heading, 2.7 + n * 0.28)))
+                elif one["kind"] == "stop":
+                    sign_red += block(front, (0.75, 0.75, 0.04), heading, 2.1)
+                elif one["kind"] == "give_way":
+                    sign_red += block(front, (0.8, 0.18, 0.04), heading, 2.6) + block(front, (0.4, 0.3, 0.04), heading, 2.3)
+    mesh.add("markings", white, "#f4f3ee")
+    mesh.add("signal_posts", posts, "#33363a")
+    mesh.add("signs", sign_red, "#c8102e")
+    for color in dict.fromkeys(c for c, _ in lamps):
+        mesh.add("lamps_" + color[1:], [f for c, faces in lamps if c == color for f in faces], color)
+    if cars:
+        paints = ("#e9e9ea", "#2f3338", "#8c9196", "#b3352b", "#2f5d8c", "#d9c9a3")
+        bodies, glass, front, rear, n = {}, [], [], [], 0
+        for lane in net.lanes:
+            size = long(lane["line"])
+            if lane["reserved"] or lane["piece"]["way"].get("tunnel") or size < 12 or lane["piece"]["single"] and not lane["forward"] or net.rules.class_of(lane["piece"]["way"]) in ("service", "track"):
+                continue
+            at = 6 + (lane["index"] * 7 + len(lane["id"]) * 3) % 9
+            while at < size - 4:
+                spot, (ux, uz) = along(lane["line"], at)
+                heading = math.degrees(math.atan2(-ux, uz))
+                ahead = lambda d, s=0: (spot[0] + ux * d - uz * s, spot[1] + uz * d + ux * s)
+                bodies.setdefault(paints[n * 5 % 6], []).extend(block(spot, (1.8, 0.75, 4.3), heading, ROAD + 0.25))
+                glass += block(ahead(-0.25), (1.6, 0.55, 2.3), heading, ROAD + 1)
+                for s in (-0.6, 0.6):
+                    front += block(ahead(2.17, s), (0.4, 0.18, 0.06), heading, ROAD + 0.65)
+                    rear += block(ahead(-2.17, s), (0.4, 0.18, 0.06), heading, ROAD + 0.65)
+                n += 1
+                at += 17 + (n * 11) % 23
+        for color, faces in bodies.items():
+            mesh.add("cars_" + color[1:], faces, color)
+        mesh.add("cars_glass", glass, "#1f2830")
+        mesh.add("cars_front", front, "#fff7d6")
+        mesh.add("cars_rear", rear, "#d3201f")
+
+
+def raise_ground(mesh, place, frame, modelled=(), cars=False):
     """Ground, streets and things outdoors, as plain volumes."""
     words = Words()
     for n, group in enumerate(rings_of(place.data["geometry"])):  # a plain ground under everything, where the place has an outline
-        mesh.add("ground" + (f"_{n + 1}" if n else ""), prism([[frame.local(p) for p in ring] for ring in group], -0.8, -0.42), "#d5cfc2")
+        mesh.add("ground" + (f"_{n + 1}" if n else ""), prism([[frame.local(p) for p in ring] for ring in group], -0.8, -0.02), "#d5cfc2")
     for n, item in enumerate(sorted(place.items("areas"), key=lambda a: -sum(abs(signed_area(g[0])) for g in rings_of(a["geometry"])))):
-        color = item.get("color") or AREA_WORDS.get(item["kind"]) or AREA_COLORS.get(words.lists["area"].get(item["kind"], {}).get("group"), "#e4e0d8")
+        group_name = words.lists["area"].get(item["kind"], {}).get("group")
+        color = item.get("color") or AREA_WORDS.get(item["kind"]) or AREA_COLORS.get(group_name, "#e4e0d8")
+        step = 0.008 * min(n, 18)
         for group in rings_of(item["geometry"]):
-            top = -0.3 + 0.01 * min(n, 20) if words.lists["area"].get(item["kind"], {}).get("group") == "water_areas" else item.get("y", 0) + 0.01 * min(n, 20)
+            top = item.get("y", 0) + step + (0.02 if group_name == "water_areas" else 0)
             mesh.add(item["id"], prism([[frame.local(p) for p in ring] for ring in group], top - 0.4, top), color)
+    net = RoadNet(place, frame)
+    if net.ways:
+        raise_roads(mesh, net, cars)
     for item in place.items("ways"):
         group = words.lists["way"].get(item["kind"], {}).get("group")
-        if item.get("tunnel") or group in ("rails",):
+        if item.get("tunnel") or group == "rails" or item["kind"] == "crosswalk" or item in net.ways:
             continue
-        width = item.get("width", 3) / 2
+        width = item.get("width", WAY_WIDTHS.get(item["kind"], 3)) / 2
+        top = 0.16 if group == "water_ways" else 0.18 if item["kind"] == "pedestrian_street" else 0.17
         faces = []
         for line in lines_of(item["geometry"]):
-            points = [frame.local(p) for p in line]
-            for a, b in zip(points, points[1:]):
-                size = math.dist(a, b)
-                if size > 0.01:
-                    nx, nz = -(b[1] - a[1]) / size * width, (b[0] - a[0]) / size * width
-                    faces += prism([[(a[0] + nx, a[1] + nz), (b[0] + nx, b[1] + nz), (b[0] - nx, b[1] - nz), (a[0] - nx, a[1] - nz)]], 0, 0.24)
-        mesh.add(item["id"], faces, "#7fb3d1" if group == "water_ways" else "#d9d2c2" if group == "paths" else "#8a8a8d")
+            points = clean([frame.local(p) for p in line])
+            if len(points) > 1:
+                faces += ribbon(points, -width, width, top, 0)
+        mesh.add(item["id"], faces, "#7fb3d1" if group == "water_ways" else "#cfc8ba" if item["kind"] == "sidewalk" else "#d9cfba")
     for raw in place.items("objects"):
         item = place.filled(raw)
         if item["id"] in modelled:
             continue
+        kind = item.get("object")
         spots = [frame.local(p) for p in item.get("repeat", [])]
         if "anchor" in item:
             spots.append(frame.local((item["anchor"]["lon"], item["anchor"]["lat"])))
         faces, trunk = [], []
-        size = item.get("size", [0.6, 1, 0.6])
-        for x, z in spots:
-            if item.get("object") == "tree":
-                tall = item.get("size", [5, 8, 5])
-                circle = lambda r: [(x + r * math.cos(i * math.pi / 4), z + r * math.sin(i * math.pi / 4)) for i in range(8)]
+        usual = USUAL.get(kind, (0.5, 0.9, 0.5, "#8b857a"))
+        size, color = item.get("size", usual[:3]), item.get("color", usual[3])
+        for n, (x, z) in enumerate(spots):
+            if kind == "tree":
+                tall = item.get("size") or [5 + n * 7 % 5 * 0.3, 8 + n * 5 % 7 * 0.35, 5]
+                circle = lambda r, y=0: [(x + r * math.cos(i * math.pi / 4 + y), z + r * math.sin(i * math.pi / 4 + y)) for i in range(8)]
                 trunk += prism([circle(0.18)], 0, tall[1] * 0.4)
-                faces += prism([circle(tall[0] / 2)], tall[1] * 0.35, tall[1] * 0.75, cap=False, floor=True) + roof_faces(circle(tall[0] / 2), tall[1] * 0.75, tall[1], "dome")
+                faces += prism([circle(tall[0] / 2, n)], tall[1] * 0.35, tall[1] * 0.75, cap=False, floor=True) + roof_faces(circle(tall[0] / 2, n), tall[1] * 0.75, tall[1], "dome")
             else:
-                low = item.get("y", 0)
-                ring = [turn((sx * size[0] / 2, sz * size[2] / 2), item.get("heading", 0)) for sx, sz in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
-                faces += prism([[(x + c[0], z + c[1]) for c in ring]], low, low + size[1], floor=True)
-        mesh.add(item["id"], faces, "#6f9a55" if item.get("object") == "tree" else item.get("color", "#b0603c"))
+                faces += block((x, z), size, item.get("heading", 0), item.get("y", 0))
+        if "geometry" in item and kind in LOW_WALLS:
+            thick, tall = LOW_WALLS[kind]
+            shape = item["geometry"]
+            for line in lines_of(shape) + [group[0] + group[0][:1] for group in rings_of(shape)]:
+                points = clean([frame.local(p) for p in line])
+                top = item.get("size", [0, tall])[1]
+                if len(points) > 1 and kind in ("fence", "railing"):  # one sees through a fence: two rails and posts
+                    for y in (top, top * 0.45):
+                        faces += ribbon(points, -0.03, 0.03, y, y - 0.06)
+                    for n in range(int(long(points) / 2.5) + 1):
+                        faces += block(along(points, n * 2.5)[0], (0.06, top, 0.06), 0, 0)
+                elif len(points) > 1:
+                    faces += ribbon(points, -thick / 2, thick / 2, top, 0)
+            color = item.get("color", "#6f9a55" if kind == "hedge" else "#bdb6a8" if kind in ("kerb", "wall", "retaining_wall") else "#4a4d52")
+        mesh.add(item["id"], faces, "#6f9a55" if kind == "tree" else color)
         mesh.add(item["id"] + "_trunks", trunk, "#7a5b3f")
 
 
@@ -2586,6 +3634,8 @@ class FromOsm:
         self.words = Words()
         self.used = set()
         self.elements = [e for e in elements if e.get("tags")]
+        self.rules = Rules()
+        self.from_way, self.restrictions = {}, []
         self.index = {}
         for name, entries in self.words.lists.items():
             for word in entries.values():
@@ -2692,6 +3742,110 @@ class FromOsm:
             item["wheelchair"] = tags["wheelchair"]
         item.update(self.look(tags))
         return item
+
+    def road(self, e, tags, item):
+        """What a driver needs: importance, lanes, direction, speed, and what stops them."""
+        if number(tags.get("width")):
+            item["width"] = number(tags["width"])
+        kind = self.rules.of_osm.get(tags.get("highway"))
+        if not kind:
+            if tags.get("oneway") == "yes":
+                item["oneway"] = True
+            return
+        item["class"] = kind
+        if tags.get("ref"):
+            item["ref"] = tags["ref"]
+        whole = lambda key: int(tags[key]) if re.match(r"^\d+$", tags.get(key, "")) else None
+        lanes, ahead, back = whole("lanes"), whole("lanes:forward"), whole("lanes:backward")
+        against = tags.get("oneway") == "-1"
+        if against:  # drawn against the traffic: turn it round
+            ahead, back = back, ahead
+            for line in lines_of(item["geometry"]):
+                line.reverse()
+        if tags.get("junction") in ("roundabout", "circular"):
+            item["ring"] = "roundabout" if tags["junction"] == "roundabout" else "circle"
+        if lanes is None and ahead is not None and back is not None:
+            lanes = ahead + back
+        if (ahead or 0) + (back or 0) > (lanes or 0):
+            ahead = back = None
+        for key, value in (("lanes", lanes), ("lanesForward", ahead), ("lanesBackward", back)):
+            if value is not None:
+                item[key] = value
+        if tags.get("oneway") in ("yes", "-1", "1", "true") or "ring" in item or (kind == "motorway" and tags.get("oneway") != "no"):
+            item["oneway"] = True
+        found = re.match(r"^(\d+)(?: ?(mph))?$", tags.get("maxspeed", ""))
+        if found:
+            item["maxspeed"], item["maxspeedFrom"] = round(int(found[1]) * MILE / 1000, 2) if found[2] else int(found[1]), "sign"
+        self.from_way[e["id"]] = (item, e, against)
+
+    def on_the_road(self):
+        """Stops, lights and crossings are points of the roads in OpenStreetMap: hang each on its road. Returns the points used."""
+        used, signs = set(), {}
+        for e in self.elements:
+            if e["type"] != "node":
+                continue
+            tags = e["tags"]
+            kind = {"stop": "stop", "give_way": "give_way", "traffic_signals": "traffic_light", "crossing": "crossing"}.get(tags.get("highway")) or ("speed_bump" if tags.get("traffic_calming") in ("bump", "hump", "table", "cushion") else None) \
+                or ("level_crossing" if tags.get("railway") == "level_crossing" else None)
+            if kind:
+                signs[(round(e["lon"], 7), round(e["lat"], 7))] = (kind, e)
+        meets, middle = {}, {}
+        for item, e, _ in self.from_way.values():
+            for i, p in enumerate(e["points"]):
+                key = (round(p[0], 7), round(p[1], 7))
+                meets[key] = meets.get(key, 0) + (1 if i in (0, len(e["points"]) - 1) else 2)
+        for item, e, against in self.from_way.values():
+            points = [(round(p[0], 7), round(p[1], 7)) for p in e["points"]]
+            points = points[::-1] if against else points
+            frame = Frame(*points[0])
+            metres = [frame.local(p) for p in points]
+            controls = []
+            for i, p in enumerate(points):
+                if p not in signs:
+                    continue
+                if self.box and not (self.box[0] <= p[0] <= self.box[2] and self.box[1] <= p[1] <= self.box[3]):
+                    continue
+                kind, node = signs[p]
+                tags = node["tags"]
+                if kind in ("crossing", "speed_bump", "level_crossing") and node["id"] in used:
+                    continue
+                used.add(node["id"])
+                one = {"kind": kind, "anchor": {"lat": p[1], "lon": p[0]}}
+                if kind in ("stop", "give_way", "traffic_light"):
+                    said = tags.get("traffic_signals:direction") or tags.get("direction")
+                    if said in ("forward", "backward"):
+                        one["direction"] = {"forward": "backward", "backward": "forward"}[said] if against else said
+                    elif said == "both":
+                        one["direction"] = "both"
+                    elif meets[p] > 2:  # at the crossing itself: for whoever arrives
+                        one["direction"], one["inferred"] = "forward" if i == len(points) - 1 else "backward" if i == 0 else "both", True
+                    elif item.get("oneway"):
+                        one["direction"] = "forward"
+                    else:  # for whoever is about to reach the nearest junction
+                        ahead = next((sum(math.dist(a, b) for a, b in zip(metres[i:j], metres[i + 1:j + 1])) for j in range(i + 1, len(points)) if meets[points[j]] > 2 or j == len(points) - 1), 1e9)
+                        behind = next((sum(math.dist(a, b) for a, b in zip(metres[j:i], metres[j + 1:i + 1])) for j in range(i - 1, -1, -1) if meets[points[j]] > 2 or j == 0), 1e9)
+                        one["direction"], one["inferred"] = "forward" if ahead <= behind else "backward", True
+                    if item.get("oneway") and one["direction"] == "both":
+                        one["direction"] = "forward"
+                    if meets[p] > 1 and (i == 0 and one["direction"] == "forward" or i == len(points) - 1 and one["direction"] == "backward"):
+                        continue  # the other road, on that side, has it
+                if kind == "crossing" and (tags.get("crossing") == "unmarked" or tags.get("crossing:markings") == "no"):
+                    one["marked"] = False
+                controls.append(one)
+            if controls:
+                item["controls"] = controls
+        for e in self.elements:
+            if e["type"] != "relation" or e["tags"].get("type") != "restriction":
+                continue
+            kind = e["tags"].get("restriction", "")
+            role = lambda name, sort: [m["ref"] for m in e.get("members", []) if m.get("role") == name and m["type"] == sort]
+            start, end, via = role("from", "way"), role("to", "way"), [m for m in e.get("members", []) if m.get("role") == "via" and m["type"] == "node"]
+            if not re.match(r"^(no|only)_(left_turn|right_turn|straight_on|u_turn)$", kind) or len(start) != 1 or len(end) != 1 or not via or start[0] not in self.from_way or end[0] not in self.from_way:
+                continue
+            spot = (via[0]["lon"], via[0]["lat"]) if "lon" in via[0] else next(((n["lon"], n["lat"]) for n in self.elements if n["type"] == "node" and n["id"] == via[0]["ref"]), None)
+            if spot:
+                self.restrictions.append({"kind": kind, "from": self.from_way[start[0]][0]["id"], "via": {"lat": round(spot[1], 7), "lon": round(spot[0], 7)}, "to": self.from_way[end[0]][0]["id"]})
+        return used
 
     def levels_of(self, tags, key="level"):
         out = []
@@ -2867,12 +4021,16 @@ class FromOsm:
         building.setdefault("basis", "estimated")
 
     def run(self):
-        areas, ways, buildings, points = [], [], [], {}
+        areas, ways, buildings, points, held = [], [], [], {}, {}
         wanted = self.args.building
         counts = {"left out": 0}
         for e in sorted(self.elements, key=lambda e: e["tags"].get("building", "no") == "no"):
             tags = e["tags"]
             geometry = self.geometry(e) if e["type"] != "node" else None
+            deep = tags.get("location") == "underground" or any(re.match(r"^-\d", tags.get(k, "")) for k in ("layer", "level"))
+            if tags.get("building", "no") != "no" and geometry and deep and not wanted:
+                counts["underground"] = counts.get("underground", 0) + 1
+                continue
             if tags.get("building", "no") != "no" and geometry:
                 middle = centroid(rings_of(geometry)[0][0])
                 if self.box and not (self.box[0] <= middle[0] <= self.box[2] and self.box[1] <= middle[1] <= self.box[3]):
@@ -2885,12 +4043,16 @@ class FromOsm:
                 self.raise_to(item)
                 buildings.append(item)
                 continue
+            along_way = e["type"] == "way" and tags.get("area") != "yes" and (tags.get("highway") or tags.get("railway") or tags.get("waterway"))
+            if deep and (not along_way or along_way == "platform"):  # tunnels stay: a road goes on under the ground
+                counts["underground"] = counts.get("underground", 0) + 1
+                continue
             if wanted or "indoor" in tags or tags.get("building:part") or tags.get("boundary") or tags.get("type") in ("route", "boundary"):
                 continue
             if e["type"] == "node" and self.box and not (self.box[0] <= e["lon"] <= self.box[2] and self.box[1] <= e["lat"] <= self.box[3]):
                 continue
             if e["type"] == "way" and (tags.get("highway") or tags.get("railway") or tags.get("waterway")) and tags.get("area") != "yes" and len(e["points"]) > 1:
-                kind = ROADS.get(tags.get("highway")) or self.word("way", tags, ("service", "footway", "junction", "highway", "railway", "waterway"))
+                kind = ("crosswalk" if tags.get("footway") == "crossing" else ROADS.get(tags.get("highway"))) or self.word("way", tags, ("service", "footway", "junction", "highway", "railway", "waterway"))
                 if not kind:
                     counts["left out"] += 1
                     continue
@@ -2901,13 +4063,7 @@ class FromOsm:
                 self.common(e, item)
                 item["kind"] = kind
                 item["geometry"] = line
-                for key, tag in (("width", "width"),):
-                    if number(tags.get(tag)):
-                        item[key] = number(tags[tag])
-                if re.match(r"^\d+$", tags.get("lanes", "")):
-                    item["lanes"] = int(tags["lanes"])
-                if tags.get("oneway") == "yes":
-                    item["oneway"] = True
+                self.road(e, tags, item)
                 surface = SURFACES.get(tags.get("surface")) or self.word("surface", {"surface": tags.get("surface", "")})
                 if surface:
                     item["surface"] = surface
@@ -2942,6 +4098,9 @@ class FromOsm:
             if e["type"] == "node":
                 species = next((self.index["species"].get(f"{k}={tags[k]}") for k in ("species", "genus", "leaf_type") if k in tags and f"{k}={tags[k]}" in self.index["species"]), None)
                 spot = [round(e["lon"], 7), round(e["lat"], 7)]
+                if word in ("traffic_light", "crossing", "speed_bump", "level_crossing_gate", "road_sign"):
+                    held[e["id"]] = (word, spot)  # perhaps a point of a road: seen below
+                    continue
                 if "name" in tags or "wikidata" in tags:
                     item = {"id": slug(tags.get("name") or word, self.used), "object": word}
                     self.common(e, item)
@@ -2957,6 +4116,10 @@ class FromOsm:
                 self.common(e, item)
                 item["geometry"] = shape
                 points[("way", e["id"])] = item
+        used = self.on_the_road()
+        for ref, (word, spot) in held.items():
+            if ref not in used:
+                points.setdefault((word, None), {"id": None, "object": word, "repeat": []})["repeat"].append(spot)
         for item in points.values():
             if item["id"] is None:
                 item["id"] = slug(item.get("species", "") + ("_" if "species" in item else "") + item["object"] + "s", self.used)
@@ -2971,13 +4134,16 @@ def cmd_from_osm(args):
         s, w, n, e = map(float, args.bbox.split(","))
         if (n - s) * (e - w) > 0.0004:
             raise SystemExit("Take a smaller area (about 1 km by 1 km at most)")
-        query = f"[out:json][timeout:60];(node({s},{w},{n},{e});way({s},{w},{n},{e});rel[type=multipolygon]({s},{w},{n},{e}););out geom;"
+        query = f"[out:json][timeout:60];(node({s},{w},{n},{e});way({s},{w},{n},{e});rel[type=multipolygon]({s},{w},{n},{e});rel[type=restriction]({s},{w},{n},{e}););out geom;"
         request = urllib.request.Request("https://overpass-api.de/api/interpreter", urllib.parse.urlencode({"data": query}).encode(), {"User-Agent": AGENT})
         with urllib.request.urlopen(request, timeout=90) as answer, open(source, "wb") as handle:
             handle.write(answer.read())
         print("OpenStreetMap data kept in " + source)
     elements = read_osm(source)
-    areas, ways, buildings, objects, counts = FromOsm(elements, args).run()
+    if args.country and not re.match(r"^[A-Z]{2}$", args.country):
+        raise SystemExit("--country takes two capital letters, such as FR, GB or US")
+    reader = FromOsm(elements, args)
+    areas, ways, buildings, objects, counts = reader.run()
     every = [p for item in areas + ways + buildings for p in positions_of(item["geometry"])]
     every += [p for o in objects for p in o.get("repeat", [])] + [(o["anchor"]["lon"], o["anchor"]["lat"]) for o in objects if "anchor" in o]
     if args.bbox:
@@ -2995,11 +4161,18 @@ def cmd_from_osm(args):
              "level": "building" if args.building else args.place_level, "period": "present", "repository": args.repository,
              "license": {"data": "ODbL-1.0"},
              "sources": [{"name": "OpenStreetMap contributors", "url": "https://www.openstreetmap.org/copyright", "license": "ODbL-1.0", "used": "outlines, names and positions"}]}
-    for key, value in (("areas", areas), ("ways", ways), ("buildings", buildings), ("objects", objects)):
+    if not args.building:  # the zero of every file made for the whole place: the middle of the frame
+        props["origin"] = {"lat": round((s + n) / 2, 7), "lon": round((w + e) / 2, 7)}
+    if args.country:
+        props = {**{k: props[k] for k in ("place3d", "name")}, "country": args.country, **props}
+    traffic = {**({"builtUp": args.built_up == "yes"} if args.built_up else {}), **({"restrictions": reader.restrictions} if reader.restrictions else {})}
+    for key, value in (("traffic", traffic), ("areas", areas), ("ways", ways), ("buildings", buildings), ("objects", objects)):
         if value:
             props[key] = value
     save(args.output, pretty({"type": "Feature", "geometry": geometry, "properties": props}) + "\n")
-    print(f"{len(areas)} areas, {len(ways)} ways, {len(buildings)} buildings, {len(objects)} objects; {counts['left out']} elements without a matching word left out", file=sys.stderr)
+    print(f"{len(areas)} areas, {len(ways)} ways, {len(buildings)} buildings, {len(objects)} objects; {counts['left out']} elements without a matching word left out" + (f", {counts['underground']} underground" if "underground" in counts else ""), file=sys.stderr)
+    if not args.country and any("class" in w for w in ways):
+        print("Add --country (FR, GB...): without it nobody knows on which side to drive, nor the unit of the signs", file=sys.stderr)
     if any(b.get("basis") == "estimated" for b in buildings):
         print("Heights with basis \"estimated\" are floors x 3.2 m or a usual level height: replace them when you know better", file=sys.stderr)
     return 0
@@ -3099,7 +4272,7 @@ def cmd_to_geojson(args):
 
 
 def cmd_upgrade(args):
-    """0.1 or 0.2 to 0.3: same content, clearer credits, registers as a list."""
+    """Older files to 0.4: same content, clearer credits, registers as a list."""
     place = Place(args.file)
     place.props["place3d"] = VERSION
 
@@ -3152,6 +4325,19 @@ def main(argv=None):
     c = command("draw", cmd_draw, "Draw the place from above, or the plan of a level, as an SVG image.")
     c.add_argument("file")
     c.add_argument("--level", help="id of a level")
+    c.add_argument("--lang", choices=["en", "fr"], default="en", help="language of the plan")
+    c.add_argument("--units", choices=["metric", "imperial", "both"], help="metres, feet or both. By default metres in French, both in English")
+    c.add_argument("--north-up", action="store_true", help="plan of a level: keep the north at the top instead of making the walls straight")
+    c.add_argument("-o", "--output", default="-")
+    c = command("measure", cmd_measure, "Write the sizes of the roads, the buildings, the grounds and the rooms, as a page to read.")
+    c.add_argument("file")
+    c.add_argument("--lang", choices=["en", "fr"], default="en")
+    c.add_argument("--units", choices=["metric", "imperial", "both"], help="by default metres in French, both in English")
+    c.add_argument("--all", action="store_true", help="every line, not only the first ones")
+    c.add_argument("-o", "--output", default="-")
+    c = command("roads", cmd_roads, "Write the roads lane by lane, in metres, for anything that drives: direction, speed, stops, next lanes.")
+    c.add_argument("file")
+    c.add_argument("--side", choices=["right", "left"], help="drive on this side, whatever the country")
     c.add_argument("-o", "--output", default="-")
     c = command("build", cmd_build, "Make a .glb of plain volumes from the outlines and heights.")
     c.add_argument("file")
@@ -3159,6 +4345,7 @@ def main(argv=None):
     c.add_argument("--level", help="one level alone, with its rooms, doors and things (nothing from outdoors)")
     c.add_argument("--inside", action="store_true", help="show levels and rooms instead of plain volumes")
     c.add_argument("--cut", type=float, help="cut the walls at this height, in metres, to look inside")
+    c.add_argument("--cars", action="store_true", help="put cars on the lanes, to see at a glance that they drive on the right side")
     c.add_argument("-o", "--output", required=True)
     c = command("assemble", cmd_assemble, "Put every shared model in one .glb, at its place, without compression: any 3D engine opens it.")
     c.add_argument("file")
@@ -3179,6 +4366,8 @@ def main(argv=None):
     c.add_argument("--download", action="store_true", help="get the area from OpenStreetMap first (overpass-api.de)")
     c.add_argument("--building", help="only this building, for example way/123")
     c.add_argument("--name")
+    c.add_argument("--country", help="two letters, such as FR or GB: gives the side of the road and the unit of the signs")
+    c.add_argument("--built-up", choices=["yes", "no"], help="inside a town? gives the speed limit where there is no sign")
     c.add_argument("--place-level", default="district", choices=["city", "district", "street"])
     c.add_argument("--level-height", type=float, default=3.5, help="metres from one floor to the next, when unknown")
     c.add_argument("--repository", default="https://example.org/change-me")
@@ -3198,7 +4387,7 @@ def main(argv=None):
     c.add_argument("file")
     c.add_argument("--rooms", action="store_true", help="with the rooms")
     c.add_argument("-o", "--output", default="-")
-    c = command("upgrade", cmd_upgrade, "Rewrite a 0.1 or 0.2 file as 0.3.")
+    c = command("upgrade", cmd_upgrade, "Rewrite an older file as 0.4.")
     c.add_argument("file")
     c.add_argument("-o", "--output", required=True)
     args = parser.parse_args(argv)

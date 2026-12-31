@@ -35,6 +35,14 @@ python3 tools/place3d.py placements place3d.json -o placements.json
 
 One line for each model: its file, its position in metres, its heading, its scale, its correction, its licence and its credits. The loaders for Unity and Unreal read this list, so they hold no geography.
 
+## Cars
+
+```sh
+python3 tools/place3d.py roads place3d.json -o roads.json
+```
+
+The lanes, the stops and the turns, in metres. [three/traffic.js](three/traffic.js) makes cars follow them, without any engine: it gives positions, you move your own cars. Tried on Paris and London, in Node.js and in a moving plan; put your own three.js cars on it. For Unity, Godot or Unreal, read the same file: [what is in it](../docs/ROADS.md#11-in-a-game).
+
 ## The axes
 
 Positions are in metres `[east, up, south]`. Headings are in degrees, clockwise seen from above.

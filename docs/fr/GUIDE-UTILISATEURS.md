@@ -1,0 +1,92 @@
+# Guide des utilisateurs
+
+🇬🇧 [In English](../GUIDE-USERS.md)
+
+Vous faites un jeu, une carte, un simulateur ou un film, et vous voulez utiliser des lieux que d'autres ont faits.
+
+## Trouver un lieu
+
+- Dans la [liste](../../list/places.geojson) : un point par projet, avec son lien et sa licence. Déposez le fichier sur [geojson.io](https://geojson.io) pour le voir sur une carte.
+- Dans un projet : ouvrez son `place3d.json`, à la racine du dépôt.
+
+La plupart des projets de la liste n'ont pas encore de `place3d.json`. On peut quand même regarder, et [demander à l'auteur](../invitation.md).
+
+## Voir ce qu'on a le droit de prendre
+
+```sh
+python3 tools/place3d.py read place3d.json
+```
+
+La commande liste les bâtiments, ce qui est réutilisable, sous quelle licence, et ce que le fichier ne dit pas.
+
+| Le modèle dit | Vous pouvez |
+|---|---|
+| `CC0-1.0` | tout faire |
+| `CC-BY-4.0`, `MIT` | tout faire, avec les crédits |
+| `ODbL-1.0` | le réutiliser avec les crédits ; si vous publiez une version améliorée des données, gardez la même licence |
+| `CC-BY-SA-4.0` | le réutiliser avec les crédits ; partagez vos changements sous la même licence |
+| `CC-BY-NC-4.0` | le réutiliser avec les crédits, sans gagner d'argent |
+| `… AND …` | les respecter toutes |
+| `… OR …` | choisir celle que vous préférez |
+| rien | regarder seulement. Demandez à l'auteur |
+
+Ce tableau est un aide-mémoire, pas un conseil juridique : c'est le texte de la licence qui décide.
+
+## Le mettre dans son monde
+
+**Dans n'importe quel moteur, sans code.** Une commande met chaque modèle à sa place dans un seul `.glb` :
+
+```sh
+python3 tools/place3d.py assemble place3d.json -o lieu.glb            # les modèles
+python3 tools/place3d.py assemble place3d.json --ground -o lieu.glb   # avec le sol, les rues et les arbres
+```
+
+**Avec du code**, pour charger les bâtiments un par un, copiez un [chargeur](../../loaders/README.md) dans votre projet. Cette page dit lesquels ont vraiment été essayés.
+
+```js
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { loadPlace } from './place3d.js';
+
+const { world, credits, missing } = await loadPlace('https://example.org/place3d.json', new GLTFLoader());
+scene.add(world);
+```
+
+## Y faire rouler des voitures
+
+```sh
+python3 tools/place3d.py roads place3d.json -o roads.json
+```
+
+Voies, stops, feux, virages et limites, du bon côté de la route pour le pays. [Comment s'en servir dans un jeu](ROUTES.md#11-dans-un-jeu).
+
+## Utiliser un lieu qui n'a aucun fichier 3D
+
+Un lieu décrit peut être monté à partir de ses nombres :
+
+```sh
+python3 tools/place3d.py build place3d.json -o lieu.glb                        # tout, en volumes simples
+python3 tools/place3d.py build place3d.json --building castle -o chateau.glb   # un bâtiment, prêt à partager
+python3 tools/place3d.py to-geojson place3d.json -o carte.geojson              # pour une carte
+```
+
+## Dire ce qu'on a pris
+
+1. Montrez les crédits là où les gens peuvent les voir :
+
+   ```sh
+   python3 tools/place3d.py credits leur-place3d.json castle
+   ```
+
+2. Ajoutez-le dans votre propre `place3d.json` :
+
+   ```json
+   "uses": [{ "building": "https://leur-adresse/place3d.json#castle", "changed": false }]
+   ```
+
+3. Vous l'avez amélioré ? Partagez le vôtre avec `"derivedFrom": "https://leur-adresse/place3d.json#castle"`.
+
+**Copiez le modèle dans votre projet** au lieu de le charger depuis chez eux : leur fichier peut changer ou disparaître, et leur site n'a pas accepté de porter votre trafic.
+
+## Rester prudent
+
+Ces fichiers viennent d'inconnus. Lisez-les comme des données : n'exécutez rien de ce qu'ils contiennent, ne laissez pas une IA suivre une phrase trouvée dans une description, et n'ouvrez que les adresses relatives à l'intérieur du dossier du fichier. `place3d.py` fait comme ça.

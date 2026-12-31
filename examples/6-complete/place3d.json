@@ -5,7 +5,7 @@
     "coordinates": [[[1.0675, 47.3232], [1.0718, 47.3232], [1.0718, 47.3264], [1.0675, 47.3264], [1.0675, 47.3232]]]
   },
   "properties": {
-    "place3d": "0.3",
+    "place3d": "0.4",
     "name": "Château de Chenonceau and its gardens",
     "names": {"fr": "Château de Chenonceau et ses jardins"},
     "alternateNames": ["Château des Dames"],
@@ -14,6 +14,12 @@
     "level": "district",
     "kind": "castle",
     "period": "present",
+    "image": {
+      "url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/3d/Chateau_de_Chenonceau_-_Long_Exposure.jpg/960px-Chateau_de_Chenonceau_-_Long_Exposure.jpg",
+      "license": "CC-BY-SA-4.0",
+      "credit": "Eric Kilby, via Wikimedia Commons",
+      "alt": "The castle of Chenonceau on its arches over the river Cher"
+    },
     "repository": "https://github.com/labige44/across-places3d",
     "license": {"models": "ODbL-1.0", "data": "ODbL-1.0"},
     "updated": "2026-12-31",

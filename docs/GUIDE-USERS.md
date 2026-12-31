@@ -1,5 +1,7 @@
 # Guide for users
 
+🇫🇷 [En français](fr/GUIDE-UTILISATEURS.md)
+
 You are building a game, a map, a simulator or a film, and you want to use places that others made.
 
 ## Find a place
@@ -13,7 +15,7 @@ Most projects on the list have no `place3d.json` yet. You can still look, and [a
 
 ```sh
 python3 tools/place3d.py read place3d.json
-python3 tools/place3d.py read place3d.json --rooms
+python3 tools/place3d.py measure place3d.json     # how big things are, in feet and metres
 ```
 
 It lists the buildings, what can be reused, under which licence, and what the file does not say.
@@ -69,6 +71,14 @@ print(loader.credits, loader.missing)
 4. `anchor.altitude`, or the height of your own ground.
 
 `place3d.py placements` does the geography for you: it lists every model with its position in metres. Then check your work with [example 8](../examples/8-placement/place3d.json).
+
+## Make cars drive in it
+
+```sh
+python3 tools/place3d.py roads place3d.json -o roads.json
+```
+
+Lanes, stops, lights, turns and limits, on the right side of the road for the country. [How to use it in a game](ROADS.md#11-in-a-game).
 
 ## Use a place that has no 3D file
 

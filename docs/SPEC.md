@@ -1,11 +1,12 @@
-# place3d.json, version 0.3
+# place3d.json, version 0.4
 
-One text file that describes a real place in 3D: where it is, what stands there down to the rooms and the furniture, which 3D files show it, who made them and how others may reuse them.
+One text file that describes a real place in 3D: where it is, its roads, its ground, its buildings, what stands there, which 3D files show it, who made them and how others may reuse them. It can go down to the rooms and the furniture.
 
 - [Every field](FIELDS.md), with its meaning, its values and an example
-- [Every word](VOCABULARY.md): 1,161 words for things, buildings, rooms, materials
+- [Every word](VOCABULARY.md): 1,162 words for things, buildings, rooms, materials
 - [Schema](../schema/place3d.schema.json), for your editor and your checks
-- [Seven examples](../examples/README.md), from ten lines to a whole castle
+- [Ten examples](../examples/README.md), from ten lines to a whole district
+- [The rules of the roads](ROADS.md) and [sizes and distances](MEASURES.md), explained with pictures
 
 This page gives the rules that tie the fields together. The words **must** and **should** have their plain meaning: a file that breaks a *must* is wrong.
 
@@ -14,7 +15,7 @@ This page gives the rules that tie the fields together. The words **must** and *
 3. [The file](#3-the-file)
 4. [Positions, sizes and directions](#4-positions-sizes-and-directions)
 5. [3D files](#5-3d-files)
-6. [Outdoors](#6-outdoors)
+6. [Outdoors](#6-outdoors), with the [roads](#roads)
 7. [Buildings](#7-buildings)
 8. [Indoors](#8-indoors)
 9. [Words and materials](#9-words-and-materials)
@@ -123,7 +124,7 @@ A shared file **must** follow these rules, so that it falls into place in any wo
 
 - **`terrain`**: the shape of the ground, as a `.glb`, an image of heights, or one flat `altitude`.
 - **`areas`**: everything that is a surface: square, park, lawn, water, car park, sports pitch.
-- **`ways`**: everything that is followed: street, path, rail, river, quay. The geometry is the middle line; `width` is the full width without the sidewalks. `layer` is 1 for a bridge and -1 for a tunnel.
+- **`ways`**: everything that is followed: street, path, rail, river, quay. The geometry is the middle line; `width` goes from kerb to kerb, without the sidewalks. `layer` is 1 for a bridge and -1 for a tunnel.
 - **`objects`**: everything else: bench, tree, statue, lamp, car.
 
 An object stands in one of three ways: one `anchor`, a list in `repeat` when there are several alike, or a `geometry` when it is long or scattered (fence, hedge, row of posts). `count` says how many there are when their places are not known.
@@ -131,6 +132,22 @@ An object stands in one of three ways: one `anchor`, a list in `repeat` when the
 `like` copies another object: only what is written changes. A hundred chairs take one description and one `repeat`.
 
 The front of an object is its +Z side. At `heading` 0 it looks south.
+
+### Roads
+
+A `way` on which cars drive can say more. The [rules of the roads](ROADS.md) explain each point; here is what a file **must** respect.
+
+- **Roads that meet share a point**, written the same way in both. Roads that pass over each other share none, and have a different `layer`.
+- `class` is the importance of the road, from `motorway` to `track`. Without it, `kind` gives one.
+- **One-way roads and rings follow the traffic**: their points are in the direction of travel. A `ring` is anticlockwise where one drives on the right, clockwise on the left.
+- `ring` is `roundabout` when whoever is on it goes first, `circle` when it has no such rule.
+- **The side comes from the country**: `traffic.side`, then `country`, with the list of [rules/roads.json](../rules/roads.json). None of them: the side is unknown, and a program must say so rather than choose.
+- `lanes` counts both directions. `lanesForward` and `lanesBackward` share them, forward being the order of the points.
+- `controls` are on the line of the road. `direction` says for whom. When nobody mapped it and a program worked it out, `inferred` is true.
+- `maxspeed` is **in km/h, whatever the country**. With `"maxspeedFrom": "default"`, no sign is known: it is the rule of the country.
+- `traffic.restrictions` lists the turns that are forbidden or compulsory, from one way to another, through a point they share.
+
+A program that needs lanes gets them from `place3d.py roads`: they are worked out, not written in the file.
 
 ## 7. Buildings
 
@@ -243,9 +260,10 @@ How to write the numbers, and how to decide: [building numbers](BUILDING-NUMBERS
 
 ## 14. What the format does not cover
 
-- **What lives and moves**: characters, crowds, traffic, stories, dialogues, game rules, physics. An animation inside a `.glb` can be named, nothing more.
+- **What lives and moves**: characters, crowds, vehicles, stories, dialogues, game rules, physics. An animation inside a `.glb` can be named, nothing more. The rules that traffic follows are described; the cars are not.
 - **Live data**: opening hours, events, weather right now, sensors.
 - **Postal addresses and people**: use OpenStreetMap for the first; the second have no place here.
+- **Navigation and driving**: phases of the lights, tolls, roadworks. Never use these files to guide a real vehicle.
 - **Construction**: loads, pipes, wiring. Use IFC, and link it in `downloads`.
 - **Sports**: a `route` is a line to follow. Races, times and results are kept elsewhere.
 - **Loading strategy**: no streaming and no level-of-detail distances. Use 3D Tiles in `tiles`.
@@ -257,9 +275,23 @@ How to write the numbers, and how to decide: [building numbers](BUILDING-NUMBERS
 
 **Why not 1.0.** It will be 1.0 when two programs written by different people read the same files and put things in the same place. From then on, nothing is removed and no meaning changes before 2.0.
 
-**Every 0.1 or 0.2 file is a valid 0.3 file.** `place3d.py upgrade` rewrites one. The [0.1](../schema/0.1/place3d.schema.json) and [0.2](../schema/0.2/place3d.schema.json) schemas stay available.
+**Every 0.1, 0.2 or 0.3 file is a valid 0.4 file.** `place3d.py upgrade` rewrites one. The [0.1](../schema/0.1/place3d.schema.json), [0.2](../schema/0.2/place3d.schema.json) and [0.3](../schema/0.3/place3d.schema.json) schemas stay available.
 
 Until 1.0, a new number can add fields; a removal or a change of meaning is announced here first. New words do not change the number.
+
+### What 0.4 adds to 0.3
+
+The outdoors comes first, and the roads become usable by a game.
+
+| | 0.3 | 0.4 |
+|---|---|---|
+| Roads | a line, a width, a number of lanes | also a class, a number, lanes for each direction, a speed limit and where it comes from |
+| Roundabouts | a line like another | `ring`, with who goes first and which way it turns |
+| Stops, lights, crossings | objects standing near the road | `controls` of the road, with a direction |
+| Side of the road, forbidden turns | none | `traffic`, and the rules of the countries in [rules/roads.json](../rules/roads.json) |
+| `width` | "without the sidewalks" | the same, said better: from kerb to kerb |
+| Tools | plans in metres | plans and lists of sizes in metres or feet, in English or French, lanes for games |
+| Documents | in English, for everyone | for people in English and [French](fr/README.md); for AI assistants, [skills](../skills/README.md) |
 
 ### What 0.3 adds to 0.2
 

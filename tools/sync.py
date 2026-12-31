@@ -1,27 +1,32 @@
 #!/usr/bin/env python3
 """Writes everything that is made from something else. Run it after changing the schema, the words, the registers or the tool.
 
-  python3 tools/sync.py           docs/FIELDS.md, docs/VOCABULARY.md and the files each skill carries
+  python3 tools/sync.py           docs/FIELDS.md, docs/VOCABULARY.md, docs/COUNTRIES.md, docs/fr/PAYS.md, the table of
+                                  classes in docs/ROADS.md and docs/fr/ROUTES.md, and the files each skill carries
   python3 tools/sync.py --check   change nothing, fail when something is out of date
 """
 import json
 import os
+import posixpath
 import re
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-SKILLS = ("place3d-read", "place3d-write", "place3d-validate", "place3d-convert")
+SKILLS = ("place3d-read", "place3d-write", "place3d-roads", "place3d-measure", "place3d-validate", "place3d-convert")
 CARRIED = {
     "scripts/place3d.py": "tools/place3d.py",
     "assets/place3d.schema.json": "schema/place3d.schema.json",
     "assets/vocabulary.json": "vocabulary/vocabulary.json",
     "assets/registers.csv": "sources/registers.csv",
+    "assets/roads.json": "rules/roads.json",
 }
-REFERENCES = {"place3d-write": ("docs/FIELDS.md", "docs/VOCABULARY.md"), "place3d-read": ("docs/FIELDS.md",), "place3d-validate": ("docs/FIELDS.md",)}
+ALSO = {"place3d-roads": {"assets/traffic.js": "loaders/three/traffic.js"}}
+REFERENCES = {"place3d-write": ("docs/FIELDS.md", "docs/VOCABULARY.md"), "place3d-read": ("docs/FIELDS.md",), "place3d-validate": ("docs/FIELDS.md",), "place3d-roads": ("docs/COUNTRIES.md",)}
 SECTIONS = [
     ("The place", ["file", "place", "anchor", "sameAs", "registerNumber", "credit", "source", "image"]),
     ("3D files", ["model", "variant", "download"]),
-    ("Ground and ways", ["terrain", "area", "way", "trees"]),
+    ("Roads", ["way", "traffic", "control", "restriction"]),
+    ("Ground", ["terrain", "area", "trees"]),
     ("Buildings", ["building", "roof", "facade", "buildingPart", "entrance"]),
     ("Inside", ["level", "room", "wall", "opening", "circulation"]),
     ("Things and materials", ["object", "material"]),
@@ -137,14 +142,65 @@ def vocabulary(data):
     return "\n".join(out) + "\n"
 
 
+def classes(rules, fr):
+    """The table of the classes of roads, written inside docs/ROADS.md and docs/fr/ROUTES.md."""
+    if fr:
+        out = ["| | `class` | | OpenStreetMap | Voies par sens | Largeur d'une voie |", "|---|---|---|---|---|---|"]
+    else:
+        out = ["| | `class` | | OpenStreetMap | Lanes each way | Width of a lane |", "|---|---|---|---|---|---|"]
+    for one in rules["classes"]:
+        tags = ", ".join(f"`{tag}`" for tag in one["osm"] if not tag.endswith("_link"))
+        wide = one["laneWidth"]
+        width = f"{wide:g} m".replace(".", ",") if fr else f"{wide:g} m ({wide / 0.3048:.0f} ft)"
+        out.append(f"| {one['rank']} | `{one['key']}` | {one['fr' if fr else 'en']} | {tags} | {one['lanesEachWay']} | {width} |")
+    return "\n".join(out)
+
+
+def countries(rules, fr):
+    say = (lambda en, french: french) if fr else (lambda en, french: en)
+    known, names = rules["countries"], rules["names"]
+    name = lambda code: known[code]["fr" if fr else "en"] if code in known else names[code][1 if fr else 0]
+    plain = lambda text: text.translate(str.maketrans("ÉÎÈ", "EIE"))
+    order = lambda codes: sorted(codes, key=lambda c: plain(name(c)))
+    listed = lambda codes: ", ".join(f"{name(c)} (`{c}`)" for c in order(codes))
+    first = {"right": say("who comes from the right", "priorité à droite"), "none": say("nobody", "personne"), "same_time": say("who arrives first", "le premier arrivé"), None: say("not checked", "non vérifié")}
+    out = ["# " + say("Countries", "Les pays"), "", say("🇫🇷 [En français](fr/PAYS.md)", "🇬🇧 [In English](../COUNTRIES.md)"), "",
+           say(f"On which side one drives, in which unit, how fast. Written by `tools/sync.py` from [rules/roads.json](../rules/roads.json), {rules['updated']}: do not edit by hand.",
+               f"De quel côté on roule, dans quelle unité, à quelle vitesse. Écrit par `tools/sync.py` à partir de [rules/roads.json](../../rules/roads.json), {rules['updated']} : ne pas modifier à la main."), "",
+           say("**The sign always wins.** These are the limits where no sign says otherwise. For a map, a 3D world or a game, not to drive by: laws change, and each country has its exceptions.",
+               "**Le panneau gagne toujours.** Voici les limites quand aucun panneau ne dit autre chose. Pour une carte, un monde en 3D ou un jeu, pas pour conduire : les lois changent, et chaque pays a ses exceptions."), "",
+           "## " + say("Limits", "Les limites"), "",
+           say("In km/h, in mph for Great Britain and the United States. A dash: no single number, read the note. \"Who goes first\": at a junction with no light and no sign.",
+               "En km/h, en mph pour la Grande-Bretagne et les États-Unis. Un tiret : pas de nombre unique, lire la note. « Qui passe » : à un carrefour sans feu ni panneau."), "",
+           say("| Country | Side | In town | Outside | Expressway | Motorway | Shared street | Who goes first | Note |", "| Pays | Côté | En ville | Hors agglomération | Voie rapide | Autoroute | Zone de rencontre | Qui passe | Note |"), "|---|---|---|---|---|---|---|---|---|"]
+    for code in order(known):
+        one = known[code]
+        speeds = [("–" if one[k] is None else f"{one[k]} mph" if code in rules["mph"] else str(one[k])) for k in ("urban", "rural", "express", "motorway", "living")]
+        side = rules["sides"]["left" if code in rules["left"] else "right"]["fr" if fr else "en"]
+        out.append(f"| {name(code)} `{code}` | {side} | " + " | ".join(speeds) + f" | {first[one['unsigned']]} | {cell(one['noteFr' if fr else 'note'])} |")
+    out += ["", "## " + say("Where one drives on the left", "Où l'on roule à gauche"), "",
+            say(f"{len(rules['left'])} countries and territories. Everywhere else, on the right.", f"{len(rules['left'])} pays et territoires. Partout ailleurs, à droite."), "", listed(rules["left"]) + ".", "",
+            say("Not sure, so the tool asks you: ", "Pas sûr, alors l'outil vous le demande : ") + listed(rules["unsure"]) + ".", "",
+            "## " + say("Where signs are in miles per hour", "Où les panneaux sont en miles par heure"), "",
+            say(f"{len(rules['mph'])} countries and territories: ", f"{len(rules['mph'])} pays et territoires : ") + listed(rules["mph"]) + ".", "", "1 mph = 1.609344 km/h." if not fr else "1 mph = 1,609344 km/h.", "",
+            "## Sources", ""]
+    out += [f"- [{one['name']}]({one['url']})" for one in rules["sources"]]
+    out += ["", say("Your country is missing, or a number is wrong? [Tell us](CONTRIBUTING.md#add-or-correct-a-country), with the official page that says it.", "Votre pays manque, ou un nombre est faux ? [Dites-le-nous](CONTRIBUER.md#ajouter-ou-corriger-un-pays), avec la page officielle qui le dit.")]
+    return "\n".join(out) + "\n"
+
+
 def main():
-    made = {"docs/FIELDS.md": fields(json.loads(read("schema/place3d.schema.json"))), "docs/VOCABULARY.md": vocabulary(json.loads(read("vocabulary/vocabulary.json")))}
+    rules = json.loads(read("rules/roads.json"))
+    made = {"docs/FIELDS.md": fields(json.loads(read("schema/place3d.schema.json"))), "docs/VOCABULARY.md": vocabulary(json.loads(read("vocabulary/vocabulary.json"))),
+            "docs/COUNTRIES.md": countries(rules, False), "docs/fr/PAYS.md": countries(rules, True)}
+    for path, fr in (("docs/ROADS.md", False), ("docs/fr/ROUTES.md", True)):
+        made[path] = re.sub(r"(<!-- classes:\w+ -->\n).*?(<!-- /classes -->)", lambda m: m[1] + classes(rules, fr) + "\n" + m[2], read(path), flags=re.S)
     for skill in SKILLS:
-        for target, source in CARRIED.items():
+        for target, source in {**CARRIED, **ALSO.get(skill, {})}.items():
             made[f"skills/{skill}/{target}"] = read(source)
         for source in REFERENCES.get(skill, ()):
             # inside a skill, a link that leaves the folder becomes an address
-            text = re.sub(r"\]\((?!https?:|#|FIELDS\.md|VOCABULARY\.md)(?:\.\./)?([^)#]+)(#[^)]*)?\)", lambda m: f"](https://github.com/labige44/across-places3d/blob/master/{m[1] if '/' in m[1] else 'docs/' + m[1]}{m[2] or ''})", made[source])
+            text = re.sub(r"\]\((?!https?:|#|FIELDS\.md|VOCABULARY\.md)([^)#]+)(#[^)]*)?\)", lambda m: f"](https://github.com/labige44/across-places3d/blob/master/{posixpath.normpath(posixpath.join('docs', m[1]))}{m[2] or ''})", made[source])
             made[f"skills/{skill}/references/{os.path.basename(source)}"] = text if "docs/VOCABULARY.md" in REFERENCES[skill] else text.replace("](VOCABULARY.md", "](https://github.com/labige44/across-places3d/blob/master/docs/VOCABULARY.md")
     late = []
     for path, text in made.items():

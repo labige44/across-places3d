@@ -831,6 +831,7 @@
         {"key": "path", "en": "Path", "fr": "Chemin", "osm": "highway=path"},
         {"key": "footway", "en": "Footway", "fr": "Allée piétonne", "osm": "highway=footway"},
         {"key": "sidewalk", "en": "Sidewalk", "fr": "Trottoir", "osm": "footway=sidewalk"},
+        {"key": "crosswalk", "en": "Crosswalk", "fr": "Traversée piétonne", "osm": "footway=crossing"},
         {"key": "cycle_path", "en": "Cycle path", "fr": "Piste cyclable", "osm": "highway=cycleway"},
         {"key": "bridleway", "en": "Bridleway", "fr": "Piste cavalière", "osm": "highway=bridleway"},
         {"key": "steps", "en": "Steps", "fr": "Marches", "osm": "highway=steps"},

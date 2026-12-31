@@ -1,0 +1,33 @@
+# Documents
+
+🇫🇷 [En français](fr/README.md)
+
+These pages are **for people**. AI assistants have their own, with the same rules written as instructions: the [skills](../skills/README.md).
+
+## Learn
+
+| | |
+|---|---|
+| [Getting started](GETTING-STARTED.md) | the first steps, in a few minutes |
+| [Rebuild the outdoors](OUTDOORS.md) | in which order, by which rules |
+| [The rules of the roads](ROADS.md) | lanes, stops, roundabouts, priorities, speeds, and how to put them in a game |
+| [Countries](COUNTRIES.md) | on which side one drives, how fast, in which unit |
+| [Sizes and distances](MEASURES.md) | metres and feet, plans, lists of sizes |
+
+## Share
+
+| | |
+|---|---|
+| [Guide for authors](GUIDE-AUTHORS.md) | share your buildings |
+| [Guide for users](GUIDE-USERS.md) | reuse those of others |
+| [Contributing](CONTRIBUTING.md) | add a project, a word, a country |
+| [Invitation](invitation.md) | the message sent to a few projects |
+
+## Look up
+
+| | |
+|---|---|
+| [Specification](SPEC.md) | the whole format |
+| [Every field](FIELDS.md) | one line for each |
+| [Every word](VOCABULARY.md) | in English and French |
+| [Building numbers](BUILDING-NUMBERS.md) | say which real building it is |

@@ -12,7 +12,7 @@
     ]
   },
   "properties": {
-    "place3d": "0.3",
+    "place3d": "0.4",
     "name": "Example hamlet",
     "names": {"fr": "Hameau d’exemple"},
     "alternateNames": ["Nowhere"],
@@ -61,6 +61,18 @@
       }
     ],
     "origin": {"lat": 40.0, "lon": -30.0, "altitude": 12},
+    "traffic": {
+      "side": "right",
+      "builtUp": true,
+      "restrictions": [
+        {
+          "kind": "no_left_turn",
+          "from": "main_street",
+          "via": {"lat": 39.9998649, "lon": -29.9999532},
+          "to": "church_lane"
+        }
+      ]
+    },
     "model": {
       "url": "https://example.org/models/hamlet.glb",
       "license": "CC0-1.0",
@@ -280,10 +292,24 @@
         "names": {"fr": "Grande rue"},
         "description": "The only street.",
         "kind": "street",
-        "geometry": {"type": "LineString", "coordinates": [[-30.0007026, 39.9998649], [-29.9992974, 39.9998649]]},
+        "ref": "D 1",
+        "class": "main",
+        "geometry": {
+          "type": "LineString",
+          "coordinates": [[-30.0007026, 39.9998649], [-29.9999532, 39.9998649], [-29.9992974, 39.9998649]]
+        },
         "width": 6,
         "lanes": 2,
+        "lanesForward": 1,
+        "lanesBackward": 1,
+        "laneWidth": 3,
         "oneway": false,
+        "maxspeed": 50,
+        "maxspeedFrom": "sign",
+        "controls": [
+          {"kind": "crossing", "anchor": {"lat": 39.9998649, "lon": -29.9998595}, "marked": true},
+          {"kind": "traffic_light", "anchor": {"lat": 39.9998649, "lon": -30.0002693}, "direction": "forward"}
+        ],
         "surface": "asphalt",
         "material": "asphalt",
         "sidewalk": {"left": 1.5, "right": 1.5, "surface": "paving_stones"},
@@ -302,6 +328,72 @@
           "credits": [{"name": "Example Studio", "url": "https://example.org/", "license": "CC0-1.0", "role": "models"}]
         },
         "derivedFrom": "https://example.org/elsewhere/place3d.json#street"
+      },
+      {
+        "id": "church_lane",
+        "name": "Church lane",
+        "kind": "street",
+        "class": "local",
+        "geometry": {
+          "type": "LineString",
+          "coordinates": [
+            [-29.9999532, 39.9998649], [-29.9999532, 39.9998244], [-29.9999532, 39.9998109],
+            [-29.9999532, 39.9996938], [-29.9999532, 39.9996668]
+          ]
+        },
+        "lanes": 2,
+        "oneway": false,
+        "maxspeed": 30,
+        "maxspeedFrom": "default",
+        "controls": [
+          {
+            "kind": "stop",
+            "anchor": {"lat": 39.9998244, "lon": -29.9999532},
+            "direction": "backward",
+            "inferred": true
+          },
+          {"kind": "level_crossing", "anchor": {"lat": 39.9998109, "lon": -29.9999532}},
+          {"kind": "give_way", "anchor": {"lat": 39.9996938, "lon": -29.9999532}, "direction": "forward"}
+        ]
+      },
+      {
+        "id": "little_roundabout",
+        "name": "Little roundabout",
+        "kind": "roundabout",
+        "class": "local",
+        "ring": "roundabout",
+        "geometry": {
+          "type": "LineString",
+          "coordinates": [
+            [-29.9999532, 39.9996668], [-29.9999941, 39.9996583], [-30.0000241, 39.9996352],
+            [-30.0000351, 39.9996037], [-30.0000241, 39.9995722], [-29.9999941, 39.9995491],
+            [-29.9999532, 39.9995407], [-29.9999122, 39.9995491], [-29.9998822, 39.9995722],
+            [-29.9998712, 39.9996037], [-29.9998822, 39.9996352], [-29.9999122, 39.9996583],
+            [-29.9999532, 39.9996668]
+          ]
+        },
+        "lanes": 1,
+        "laneWidth": 4,
+        "oneway": true
+      },
+      {
+        "id": "quay",
+        "name": "The quay",
+        "kind": "service_road",
+        "class": "service",
+        "geometry": {
+          "type": "LineString",
+          "coordinates": [
+            [-29.9998712, 39.9996037], [-29.9998243, 39.9996037], [-29.9996487, 39.9996037],
+            [-29.9992985, 39.9996037]
+          ]
+        },
+        "width": 4,
+        "oneway": false,
+        "controls": [
+          {"kind": "give_way", "anchor": {"lat": 39.9996037, "lon": -29.9998243}, "direction": "backward"},
+          {"kind": "speed_bump", "anchor": {"lat": 39.9996037, "lon": -29.9996487}}
+        ]
       },
       {
         "id": "tram",

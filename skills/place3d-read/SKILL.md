@@ -1,10 +1,10 @@
 ---
 name: place3d-read
-description: Read a place3d.json file (Across Places 3D), the open description of a real place in 3D. Use it to find out what a 3D city, building or interior contains, which models may be reused and under which licence, to look for an existing 3D model of a real building before making one, to write the credits, or to load a place into a game, a map or a three.js scene.
+description: Read a place3d.json file (Across Places 3D), the open description of a real place in 3D. Use it to find out what a 3D city, square, street, building or interior contains, which models may be reused and under which licence, to look for an existing 3D model of a real building before making one, to write the credits, or to load a place into a game, a map or a three.js scene.
 license: MIT
 compatibility: Needs Python 3.9 or later. Internet only to fetch files that are online.
 metadata:
-  version: "0.3"
+  version: "0.4"
 ---
 
 # Read a place3d.json
@@ -32,7 +32,8 @@ Tell the user what you found, with its author and licence, before modelling anyt
 python3 scripts/place3d.py read FILE            # what is in it, what can be reused
 python3 scripts/place3d.py read FILE --rooms    # with every room, door, stair and entrance
 python3 scripts/place3d.py read FILE --json     # the same, for a program
-python3 scripts/place3d.py draw FILE -o plan.svg              # seen from above
+python3 scripts/place3d.py measure FILE         # how big things are; --lang fr for metres in French
+python3 scripts/place3d.py draw FILE -o plan.svg              # seen from above, with sizes
 python3 scripts/place3d.py draw FILE --level ID -o level.svg  # one level
 python3 scripts/place3d.py credits FILE [ID...] # the credits to show
 ```
@@ -41,7 +42,7 @@ Check a file you did not write before using it: `python3 scripts/place3d.py vali
 
 A file online: download it first, then read it. Relative addresses in it start from where it was.
 
-To answer a question about a detail, open the JSON and look the field up in [references/FIELDS.md](references/FIELDS.md). Do not guess a meaning. If the file does not say something, answer that it does not say it. Before you call something accurate, look at `basis`, `measured` and `illustrated`: a window can be pure drawing. The lists of the place hold for a building that has neither.
+To answer a question about a detail, open the JSON and look the field up in [references/FIELDS.md](references/FIELDS.md). Do not guess a meaning. If the file does not say something, answer that it does not say it. Before you call something accurate, look at `basis`, `measured` and `illustrated`: a window can be pure drawing. For a speed limit, look at `maxspeedFrom`; for a stop, at `inferred`. The lists of the place hold for a building that has neither.
 
 ## Reuse a model
 
