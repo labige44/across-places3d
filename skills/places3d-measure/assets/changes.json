@@ -1,0 +1,36 @@
+{
+  "title": "Across Places 3D, places3d.json 0.9-next (working version)",
+  "description": "The version we are working on. It may change any day: keep a places3d.json beside it for everybody else.",
+  "properties": {
+    "properties": {
+      "properties": {
+        "places3d": {
+          "enum": ["0.9-next"],
+          "examples": ["0.9-next"]
+        }
+      }
+    }
+  },
+  "$defs": {
+    "object": {
+      "properties": {
+        "replaces": {
+          "type": "array",
+          "items": {"type": "string", "pattern": "^(node|way|relation)/[0-9]+$"},
+          "description": "OpenStreetMap elements to hide when this model is shown on a map, as for a building.",
+          "examples": [["way/396606878"]]
+        }
+      }
+    },
+    "model": {
+      "properties": {
+        "paidUse": {
+          "type": "string",
+          "pattern": "^https://",
+          "description": "Page of the author for those the licence does not cover, for example a company that is too big for it: where to ask, or to pay.",
+          "examples": ["https://example.org/licence"]
+        }
+      }
+    }
+  }
+}

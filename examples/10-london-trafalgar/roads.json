@@ -1,5 +1,5 @@
 {
-  "place3d": "0.7",
+  "places3d": "0.8",
   "name": "Trafalgar Square",
   "origin": {"lat": 51.50795, "lon": -0.1282},
   "axes": "metres from the origin: [east, south]. Speeds in km/h.",

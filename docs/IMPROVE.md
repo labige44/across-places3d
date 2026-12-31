@@ -9,7 +9,7 @@
 | ![A block with a square opening](../.github/img/version-arc-v1.jpg) | ![The Arc with its vaults and statues, in one colour](../.github/img/version-arc-v2.jpg) | ![The Arc with its blocks of stone](../.github/img/version-arc-v3.jpg) |
 | the volume of the map | **the shape**: vaults, cornice, statues | **the materials**: the stone. The shape does not move |
 
-*The Arc de Triomphe, `arc_de_triomphe` in [example 9](../examples/9-paris-etoile/place3d.json). Three files, one id. The statues and the reliefs are suggested, not copied.*
+*The Arc de Triomphe, `arc_de_triomphe` in [example 9](../examples/9-paris-etoile/places3d.json). Three files, one id. The statues and the reliefs are suggested, not copied.*
 
 1. [The rule in six steps](#1-the-rule-in-six-steps)
 2. [What never changes](#2-what-never-changes)
@@ -57,7 +57,7 @@ Without a `contract`, the tool still compares the size and the zero with the ver
 ## 3. Make a new version
 
 ```sh
-python3 tools/place3d.py versions place3d.json arc_de_triomphe
+python3 tools/places3d.py versions places3d.json arc_de_triomphe
 ```
 
 ```text
@@ -70,15 +70,15 @@ arc_de_triomphe  Arc de Triomphe
 Your new model is ready:
 
 ```sh
-python3 tools/place3d.py add place3d.json arc_de_triomphe --model try.glb --changed light --note "Lit at night" --by "Your name"
+python3 tools/places3d.py add places3d.json arc_de_triomphe --model try.glb --changed light --note "Lit at night" --by "Your name"
 ```
 
 The tool checks it, stores it as `models/arc_de_triomphe-v4.glb` and adds it to the list. **Nothing is replaced yet.** Compare, then decide:
 
 ```sh
-python3 tools/place3d.py use place3d.json arc_de_triomphe 4                          # take it
-python3 tools/place3d.py use place3d.json arc_de_triomphe 3                          # go back
-python3 tools/place3d.py refuse place3d.json arc_de_triomphe 4 --why "Too yellow"    # not wanted
+python3 tools/places3d.py use places3d.json arc_de_triomphe 4                          # take it
+python3 tools/places3d.py use places3d.json arc_de_triomphe 3                          # go back
+python3 tools/places3d.py refuse places3d.json arc_de_triomphe 4 --why "Too yellow"    # not wanted
 ```
 
 A refused version stays in the list with its reason, so that nobody spends time on it again. A shared file is never overwritten: a correction, even a small one, is a new version.
@@ -92,11 +92,11 @@ A tree is described once and repeated everywhere. So one new file changes them a
 | ![A ball on a stick](../.github/img/version-tree-v1.jpg) | ![A trunk, branches, leaves](../.github/img/version-tree-v2.jpg) | ![A cherry tree in blossom](../.github/img/version-tree-cherry.jpg) |
 | ![A car made of two boxes](../.github/img/version-car-v1.jpg) | ![A car with windows and wheels](../.github/img/version-car-v2.jpg) | ![A taxi](../.github/img/version-car-taxi.jpg) |
 
-They come from [our collection](../examples/11-trees-and-cars/place3d.json), free to take. To take one:
+They come from [our collection](../examples/11-trees-and-cars/places3d.json), free to take. To take one:
 
 ```sh
-C=https://raw.githubusercontent.com/labige44/across-places3d/master/examples/11-trees-and-cars/place3d.json
-python3 tools/place3d.py add place3d.json plane_trees --from "$C#cherry_tree" --use
+C=https://raw.githubusercontent.com/labige44/across-places3d/master/examples/11-trees-and-cars/places3d.json
+python3 tools/places3d.py add places3d.json plane_trees --from "$C#cherry_tree" --use
 ```
 
 | Place de l'Étoile, everything in version 1 | Everything up to date | Cherry trees instead of plane trees |
@@ -114,13 +114,13 @@ The cherry trees are pretty, but not true: plane trees grow at the Étoile. So t
 Each model taken elsewhere keeps the address of its author, in `model.from`. One command goes and asks:
 
 ```sh
-python3 tools/place3d.py outdated place3d.json
+python3 tools/places3d.py outdated places3d.json
 ```
 
 ```text
-NEWER         the_arch  2 -> 3   …/9-paris-etoile/place3d.json#arc_de_triomphe
+NEWER         the_arch  2 -> 3   …/9-paris-etoile/places3d.json#arc_de_triomphe
               3  2026-12-31  Blocks of stone. The shape does not move
-up to date    lime_trees  version 1   …/11-trees-and-cars/place3d.json#lime_tree
+up to date    lime_trees  version 1   …/11-trees-and-cars/places3d.json#lime_tree
 ```
 
 | The tool says | It means |
@@ -137,10 +137,10 @@ up to date    lime_trees  version 1   …/11-trees-and-cars/place3d.json#lime_tr
 To take the new ones:
 
 ```sh
-python3 tools/place3d.py update place3d.json the_arch          # only one
-python3 tools/place3d.py update place3d.json --all --look      # see what would pass, change nothing
-python3 tools/place3d.py update place3d.json --all --wait      # bring them back, without putting them in place
-python3 tools/place3d.py update place3d.json --all             # all of them
+python3 tools/places3d.py update places3d.json the_arch          # only one
+python3 tools/places3d.py update places3d.json --all --look      # see what would pass, change nothing
+python3 tools/places3d.py update places3d.json --all --wait      # bring them back, without putting them in place
+python3 tools/places3d.py update places3d.json --all             # all of them
 ```
 
 Each goes through the same checks, and the old one stays, to go back.
@@ -152,7 +152,7 @@ Each goes through the same checks, and the old one stays, to go back.
 **A few models**: take them with `add --from`. **The whole place**: copy the folder, and write where it comes from:
 
 ```json
-"copyOf": "https://example.org/town/place3d.json"
+"copyOf": "https://example.org/town/places3d.json"
 ```
 
 Then `outdated` also says what was added, removed or described differently over there. What you changed yourself is marked `yours`, and is never replaced.
@@ -161,12 +161,12 @@ Then `outdated` also says what was added, removed or described differently over 
 |---|---|
 | ![A town with a grey arch, trees like balls and cars like boxes](../.github/img/version-town-before.jpg) | ![The same town with the stone, real trees and real cars](../.github/img/version-town-after.jpg) |
 
-**Try**: [example 12](../examples/12-another-world/place3d.json) is behind on purpose: six models have a newer version, and two can also be had in light.
+**Try**: [example 12](../examples/12-another-world/places3d.json) is behind on purpose: six models have a newer version, and two can also be had in light.
 
 ```sh
 cp -r examples/12-another-world try
-python3 tools/place3d.py outdated try/place3d.json
-python3 tools/place3d.py update try/place3d.json --all
+python3 tools/places3d.py outdated try/places3d.json
+python3 tools/places3d.py update try/places3d.json --all
 ```
 
 **You improved someone's model?** It is no longer their version, it is yours: write `derivedFrom` instead of `from`, and share it. They can take it back.

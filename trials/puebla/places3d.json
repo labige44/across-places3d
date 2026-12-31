@@ -1,0 +1,219 @@
+{
+  "type": "Feature",
+  "geometry": {
+    "type": "Point",
+    "coordinates": [
+      -98.1984,
+      19.0428
+    ]
+  },
+  "properties": {
+    "places3d": "0.8",
+    "name": "Puebla Centro 3D, three landmarks",
+    "description": "Three landmarks of Puebla Centro 3D, described where they are. Nothing is copied: each link leads to the file of the authors.",
+    "country": "MX",
+    "level": "city",
+    "kind": "city",
+    "period": "present",
+    "repository": "https://github.com/zach-is-my-name/puebla-centro-3d",
+    "license": {
+      "code": "MIT",
+      "models": "MIT"
+    },
+    "authors": [
+      {
+        "name": "Puebla Centro 3D",
+        "url": "https://github.com/zach-is-my-name/puebla-centro-3d"
+      }
+    ],
+    "updated": "2026-12-31",
+    "sources": [
+      {
+        "name": "OpenStreetMap contributors",
+        "url": "https://www.openstreetmap.org/copyright",
+        "license": "ODbL-1.0",
+        "used": "outlines"
+      }
+    ],
+    "buildings": [
+      {
+        "id": "catedral_de_puebla",
+        "name": "Catedral de Puebla",
+        "kind": "church",
+        "anchor": {
+          "lat": 19.0428456,
+          "lon": -98.198387
+        },
+        "sameAs": {
+          "osm": "way/1113187115",
+          "wikidata": "Q1994735"
+        },
+        "replaces": [
+          "way/1113187115",
+          "way/1113187116",
+          "way/1113187117",
+          "way/1113187118"
+        ],
+        "detail": "detailed",
+        "style": "realistic",
+        "model": {
+          "url": "https://raw.githubusercontent.com/zach-is-my-name/puebla-centro-3d/f83d6e0cff42f1b671963ca2d12781e0fec01ee7/landmark/catedral-de-puebla/lod1.glb",
+          "license": "MIT",
+          "credits": [
+            {
+              "name": "Puebla Centro 3D",
+              "url": "https://github.com/zach-is-my-name/puebla-centro-3d",
+              "license": "MIT",
+              "role": "models"
+            },
+            {
+              "name": "OpenStreetMap contributors",
+              "url": "https://www.openstreetmap.org/copyright",
+              "license": "ODbL-1.0",
+              "role": "outlines"
+            }
+          ],
+          "size": [
+            112.2,
+            70,
+            94.3
+          ],
+          "triangles": 33912,
+          "bytes": 602224,
+          "requires": [
+            "EXT_meshopt_compression"
+          ],
+          "sha256": "ebe44c84bbb9b0c389be2b2dd368aefb1670e1e5dbd5b182db1056ba229a67d3",
+          "adjust": {
+            "heading": 0.26
+          },
+          "qualities": {
+            "light": {
+              "url": "https://raw.githubusercontent.com/zach-is-my-name/puebla-centro-3d/f83d6e0cff42f1b671963ca2d12781e0fec01ee7/landmark/catedral-de-puebla/lod0.glb",
+              "triangles": 12348,
+              "bytes": 262928,
+              "requires": [
+                "EXT_meshopt_compression"
+              ],
+              "sha256": "e8854a56373ef368e53ad14d69aa4ad124f9a29a90c4db04f1279246ca81490d"
+            }
+          }
+        }
+      },
+      {
+        "id": "palacio_municipal",
+        "name": "Palacio Municipal",
+        "kind": "town_hall",
+        "anchor": {
+          "lat": 19.0441698,
+          "lon": -98.1973744
+        },
+        "sameAs": {
+          "osm": "way/527759243"
+        },
+        "detail": "detailed",
+        "style": "realistic",
+        "model": {
+          "url": "https://raw.githubusercontent.com/zach-is-my-name/puebla-centro-3d/f83d6e0cff42f1b671963ca2d12781e0fec01ee7/landmark/palacio-municipal/lod1.glb",
+          "license": "MIT",
+          "credits": [
+            {
+              "name": "Puebla Centro 3D",
+              "url": "https://github.com/zach-is-my-name/puebla-centro-3d",
+              "license": "MIT",
+              "role": "models"
+            },
+            {
+              "name": "OpenStreetMap contributors",
+              "url": "https://www.openstreetmap.org/copyright",
+              "license": "ODbL-1.0",
+              "role": "outlines"
+            }
+          ],
+          "size": [
+            79.2,
+            22.6,
+            94.4
+          ],
+          "triangles": 4728,
+          "bytes": 105528,
+          "requires": [
+            "EXT_meshopt_compression"
+          ],
+          "sha256": "fd02ef57010e4010fe04d081ad5253f480596dab89f71ff219fd5bd357cdaed9",
+          "adjust": {
+            "heading": 0.26
+          },
+          "qualities": {
+            "light": {
+              "url": "https://raw.githubusercontent.com/zach-is-my-name/puebla-centro-3d/f83d6e0cff42f1b671963ca2d12781e0fec01ee7/landmark/palacio-municipal/lod0.glb",
+              "triangles": 2570,
+              "bytes": 70952,
+              "requires": [
+                "EXT_meshopt_compression"
+              ],
+              "sha256": "82b3204ea3264879b69609c3ff59d968df956b9b2e91800a5a92f6b3d30feccf"
+            }
+          }
+        }
+      },
+      {
+        "id": "teatro_principal",
+        "name": "Teatro Principal",
+        "kind": "theatre",
+        "anchor": {
+          "lat": 19.044566,
+          "lon": -98.1923762
+        },
+        "sameAs": {
+          "osm": "way/159973373"
+        },
+        "detail": "detailed",
+        "style": "realistic",
+        "model": {
+          "url": "https://raw.githubusercontent.com/zach-is-my-name/puebla-centro-3d/f83d6e0cff42f1b671963ca2d12781e0fec01ee7/landmark/teatro-principal/lod1.glb",
+          "license": "MIT",
+          "credits": [
+            {
+              "name": "Puebla Centro 3D",
+              "url": "https://github.com/zach-is-my-name/puebla-centro-3d",
+              "license": "MIT",
+              "role": "models"
+            },
+            {
+              "name": "OpenStreetMap contributors",
+              "url": "https://www.openstreetmap.org/copyright",
+              "license": "ODbL-1.0",
+              "role": "outlines"
+            }
+          ],
+          "size": [
+            54.2,
+            16.4,
+            63.8
+          ],
+          "triangles": 2020,
+          "bytes": 55040,
+          "requires": [
+            "EXT_meshopt_compression"
+          ],
+          "sha256": "7b272f5dba80b801c322c7d1ccc78d5f06290bac0eb573e83cb86b5ec2b30690",
+          "adjust": {
+            "heading": 0.26
+          },
+          "qualities": {
+            "light": {
+              "url": "https://raw.githubusercontent.com/zach-is-my-name/puebla-centro-3d/f83d6e0cff42f1b671963ca2d12781e0fec01ee7/landmark/teatro-principal/lod0.glb",
+              "triangles": 1260,
+              "bytes": 40724,
+              "requires": [
+                "EXT_meshopt_compression"
+              ],
+              "sha256": "01b9153854bcabd8c974fa645243d052c549892d0e6193b05c1dedd4fd17a579"
+            }
+          }
+        }
+      }
+    ]
+  }
+}

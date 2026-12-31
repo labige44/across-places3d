@@ -1,0 +1,196 @@
+{
+  "type": "Feature",
+  "geometry": {
+    "type": "Point",
+    "coordinates": [
+      76.9574,
+      43.2453
+    ]
+  },
+  "properties": {
+    "places3d": "0.8",
+    "name": "Almaty, three landmarks",
+    "description": "Three landmarks of Almaty 3D, described where they are. Nothing is copied: each link leads to the file of the authors.",
+    "country": "KZ",
+    "level": "city",
+    "kind": "city",
+    "period": "present",
+    "repository": "https://github.com/Talentless-Studio/almaty-3d",
+    "license": {
+      "code": "MIT",
+      "models": "MIT"
+    },
+    "authors": [
+      {
+        "name": "Talentless Studio (Almaty 3D)",
+        "url": "https://github.com/Talentless-Studio/almaty-3d"
+      }
+    ],
+    "updated": "2026-12-31",
+    "sources": [
+      {
+        "name": "OpenStreetMap contributors",
+        "url": "https://www.openstreetmap.org/copyright",
+        "license": "ODbL-1.0",
+        "used": "outlines"
+      }
+    ],
+    "buildings": [
+      {
+        "id": "ascension_cathedral",
+        "name": "Ascension Cathedral (Zenkov Cathedral)",
+        "kind": "church",
+        "anchor": {
+          "lat": 43.2587774,
+          "lon": 76.9531114
+        },
+        "sameAs": {
+          "osm": "way/50648292",
+          "wikidata": "Q1078589"
+        },
+        "replaces": [
+          "way/50648292",
+          "way/1456470529",
+          "way/1456470530",
+          "way/1456470531",
+          "way/1456470532",
+          "way/1456470533",
+          "way/1456470534",
+          "way/1456470535",
+          "way/1456470536",
+          "way/1456470537"
+        ],
+        "detail": "detailed",
+        "style": "realistic",
+        "model": {
+          "url": "https://raw.githubusercontent.com/Talentless-Studio/almaty-3d/79997142fd56dad122e175ab986d5526d7e76d2e/landmarks/out/ascension_cathedral.glb",
+          "license": "MIT",
+          "credits": [
+            {
+              "name": "Talentless Studio (Almaty 3D)",
+              "url": "https://github.com/Talentless-Studio/almaty-3d",
+              "license": "MIT",
+              "role": "models"
+            },
+            {
+              "name": "OpenStreetMap contributors",
+              "url": "https://www.openstreetmap.org/copyright",
+              "license": "ODbL-1.0",
+              "role": "outlines"
+            }
+          ],
+          "size": [
+            40,
+            48.5,
+            56.6
+          ],
+          "triangles": 26189,
+          "bytes": 1455528,
+          "sha256": "de685af8b8caf943247133876b4f27770aab5f5d4574ee49dabc68f05a0a70ce",
+          "adjust": {
+            "heading": 85.2
+          },
+          "qualities": {
+            "detailed": {
+              "url": "https://raw.githubusercontent.com/Talentless-Studio/almaty-3d/79997142fd56dad122e175ab986d5526d7e76d2e/landmarks/out/ascension_cathedral_hi.glb",
+              "triangles": 43353,
+              "bytes": 2273668,
+              "sha256": "9cab84a64208cad6b89ccf636bf040a10b2c7fae454ea8b38ade23959173d63e"
+            }
+          }
+        }
+      },
+      {
+        "id": "auezov_theatre",
+        "name": "Auezov Kazakh National Drama Theatre",
+        "kind": "theatre",
+        "anchor": {
+          "lat": 43.24167,
+          "lon": 76.917893
+        },
+        "sameAs": {
+          "osm": "way/42650899",
+          "wikidata": "Q258180"
+        },
+        "replaces": [
+          "way/42650899",
+          "way/1311709585"
+        ],
+        "detail": "detailed",
+        "style": "realistic",
+        "model": {
+          "url": "https://raw.githubusercontent.com/Talentless-Studio/almaty-3d/79997142fd56dad122e175ab986d5526d7e76d2e/landmarks/out/auezov_theatre.glb",
+          "license": "MIT",
+          "credits": [
+            {
+              "name": "Talentless Studio (Almaty 3D)",
+              "url": "https://github.com/Talentless-Studio/almaty-3d",
+              "license": "MIT",
+              "role": "models"
+            },
+            {
+              "name": "OpenStreetMap contributors",
+              "url": "https://www.openstreetmap.org/copyright",
+              "license": "ODbL-1.0",
+              "role": "outlines"
+            }
+          ],
+          "size": [
+            95.2,
+            42.7,
+            127.8
+          ],
+          "triangles": 15953,
+          "bytes": 1047620,
+          "sha256": "c517bbdbd8bf4e19887d1821b3d8e65fd22370497a9897ce7ac93efb1dd644bd",
+          "adjust": {
+            "heading": 355.04
+          }
+        }
+      }
+    ],
+    "objects": [
+      {
+        "id": "abay_monument",
+        "name": "Monument to Abay Qunanbaiuly",
+        "object": "monument",
+        "anchor": {
+          "lat": 43.2431128,
+          "lon": 76.9574977
+        },
+        "sameAs": {
+          "osm": "way/1263428387"
+        },
+        "model": {
+          "url": "https://raw.githubusercontent.com/Talentless-Studio/almaty-3d/79997142fd56dad122e175ab986d5526d7e76d2e/landmarks/out/abay_monument.glb",
+          "license": "MIT",
+          "credits": [
+            {
+              "name": "Talentless Studio (Almaty 3D)",
+              "url": "https://github.com/Talentless-Studio/almaty-3d",
+              "license": "MIT",
+              "role": "models"
+            },
+            {
+              "name": "OpenStreetMap contributors",
+              "url": "https://www.openstreetmap.org/copyright",
+              "license": "ODbL-1.0",
+              "role": "outlines"
+            }
+          ],
+          "size": [
+            11.8,
+            15.6,
+            15.9
+          ],
+          "triangles": 3950,
+          "bytes": 217244,
+          "sha256": "7af5b45a14e4978373046ba04f6d88b87695140fecf9391ce6a728a950f1686c",
+          "adjust": {
+            "heading": 84.9
+          }
+        }
+      }
+    ]
+  }
+}

@@ -6,7 +6,7 @@
 
 ![Place de l'Étoile in Paris, rebuilt from its file](img/world-paris.jpg)
 
-*Place de l'Étoile, Paris. Everything comes from [one file](../examples/9-paris-etoile/place3d.json), itself made from the map in one command. The Arc, the trees and the cars are models, in [versions that get better](../docs/IMPROVE.md). Data © OpenStreetMap contributors, ODbL 1.0.*
+*Place de l'Étoile, Paris. Everything comes from [one file](../examples/9-paris-etoile/places3d.json), itself made from the map in one command. The Arc, the trees and the cars are models, in [versions that get better](../docs/IMPROVE.md). Data © OpenStreetMap contributors, ODbL 1.0.*
 
 [Get started](../docs/GETTING-STARTED.md) · [Outdoors](../docs/OUTDOORS.md) · [Roads](../docs/ROADS.md) · [Sizes](../docs/MEASURES.md) · [Better versions](../docs/IMPROVE.md) · [Qualities](../docs/QUALITY.md) · [Slopes](../docs/SLOPES.md) · [Examples](../examples/README.md) · [Add your project](#add-your-project)
 
@@ -56,8 +56,8 @@ The Arc keeps its id, only its 3D file changes. The size, the ways through and t
 **Did someone make a better one?** One command asks the author of each model you took. Another takes the new ones:
 
 ```sh
-python3 tools/place3d.py outdated place3d.json
-python3 tools/place3d.py update place3d.json --all
+python3 tools/places3d.py outdated places3d.json
+python3 tools/places3d.py update places3d.json --all
 ```
 
 | A town that is behind | The same, up to date |
@@ -115,14 +115,14 @@ Here, the trees and the Arc take 108,632 triangles instead of 656,004. [How it w
 
 ## Add your project
 
-Put a `place3d.json` at the root of your repository:
+Put a `places3d.json` at the root of your repository:
 
 ```json
 {
   "type": "Feature",
   "geometry": { "type": "Point", "coordinates": [6.931, 46.99] },
   "properties": {
-    "place3d": "0.7",
+    "places3d": "0.8",
     "name": "My town in 3D",
     "level": "city",
     "url": "https://example.org"
@@ -142,6 +142,7 @@ Then open an "Add a project" issue. Your project gets its point on the map and i
 |---|---|
 | [docs](../docs/README.md) | guides and rules, in [English](../docs/README.md) and in [French](../docs/fr/README.md) |
 | [examples](../examples/README.md) | fourteen files, from ten lines to a whole district, and trees and cars to take |
+| [trials](../trials/README.md) | the format tried on the buildings of other projects, and what it taught us |
 
 **For AI assistants**
 
@@ -153,16 +154,16 @@ Then open an "Add a project" issue. Your project gets its point on the map and i
 
 | | |
 |---|---|
-| [tools](../tools/place3d.py) | one Python file, nothing to install: check, read, draw, measure, build, assemble, convert, update |
+| [tools](../tools/places3d.py) | one Python file, nothing to install: check, read, draw, measure, build, assemble, convert, update |
 | [rules](../rules/roads.json) | the roads and the countries, as data |
-| [schema](../schema/place3d.schema.json) | the rules a program can check |
-| [vocabulary](../vocabulary/vocabulary.json) | 1,162 words in English and French |
+| [schema](../schema/places3d.schema.json) | the rules a program can check |
+| [vocabulary](../vocabulary/vocabulary.json) | 1,163 words in English and French |
 | [loaders](../loaders/README.md) | code to copy for each engine, and what was really tried |
 | [list](../list/places.geojson) | the projects known so far |
 
 ## And the inside?
 
-It comes last, when people can go in. The format goes down to the rooms and the chairs: see [the castle of Chenonceau](../examples/5-interior/place3d.json), whose rooms were drawn by OpenStreetMap volunteers. [Where this plan comes from, and what it is worth](../docs/MEASURES.md#plans-of-an-inside).
+It comes last, when people can go in. The format goes down to the rooms and the chairs: see [the castle of Chenonceau](../examples/5-interior/places3d.json), whose rooms were drawn by OpenStreetMap volunteers. [Where this plan comes from, and what it is worth](../docs/MEASURES.md#plans-of-an-inside).
 
 ## Good to know
 
@@ -174,4 +175,4 @@ It comes last, when people can go in. The format goes down to the rooms and the 
 
 Created by [Kévin Bigeard](https://github.com/labige44), founder of **[Across The Line](https://www.acrosstheline.fr/)**, a sports platform for clubs, races and athletes.
 
-Version 0.7, a draft: [tell us what is missing](../docs/CONTRIBUTING.md#change-the-format).
+Version 0.8. It stays as it is while projects try it, and old files are read for at least a year: [versions](../docs/VERSIONS.md). [Tell us what is missing](../docs/CONTRIBUTING.md#change-the-format).

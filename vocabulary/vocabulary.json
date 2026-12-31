@@ -715,6 +715,7 @@
       ]},
       {"key": "historic", "en": "Historic", "fr": "Historique", "words": [
         {"key": "castle", "en": "Castle", "fr": "Château fort", "osm": "historic=castle"},
+        {"key": "memorial", "en": "Memorial one can walk in", "fr": "Mémorial où l'on entre"},
         {"key": "palace", "en": "Palace", "fr": "Palais", "osm": "building=palace"},
         {"key": "manor", "en": "Manor", "fr": "Manoir", "osm": "historic=manor"},
         {"key": "fort", "en": "Fort", "fr": "Fort", "osm": "historic=fort"},

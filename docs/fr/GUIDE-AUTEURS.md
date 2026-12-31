@@ -47,7 +47,7 @@ Donnez ensuite son `anchor` : le point sur Terre où se trouve le zéro du fichi
 
 ### Mes fichiers ne suivent pas les règles
 
-N'exportez pas tout à nouveau : dites comment les corriger. [L'exemple 3](../../examples/3-shared-models/place3d.json) le fait pour sept bâtiments de Barcelone.
+N'exportez pas tout à nouveau : dites comment les corriger. [L'exemple 3](../../examples/3-shared-models/places3d.json) le fait pour sept bâtiments de Barcelone.
 
 - Tout est en centimètres : `"adjust": { "scale": 0.01 }`
 - Le bâtiment est tourné : `"adjust": { "heading": 45 }` le tourne de 45° dans le sens des aiguilles d'une montre, vu de dessus
@@ -60,7 +60,7 @@ N'exportez pas tout à nouveau : dites comment les corriger. [L'exemple 3](../..
 Des contours et des hauteurs suffisent. Si vous les avez en GeoJSON :
 
 ```sh
-python3 tools/place3d.py from-geojson batiments.geojson --name "Ma ville" --height hauteur --floors etages --title nom --license "CC-BY-4.0 AND ODbL-1.0" --credit "Ville d'Exemple, OpenStreetMap contributors" -o place3d.json
+python3 tools/places3d.py from-geojson batiments.geojson --name "Ma ville" --height hauteur --floors etages --title nom --license "CC-BY-4.0 AND ODbL-1.0" --credit "Ville d'Exemple, OpenStreetMap contributors" -o places3d.json
 ```
 
 `--height`, `--floors` et `--title` sont les noms des colonnes de votre fichier.
@@ -90,14 +90,14 @@ Un fichier 3D montre une porte. Il ne dit pas que c'est une porte. Décrire, c'e
 Dessinez au fur et à mesure : une erreur se voit tout de suite.
 
 ```sh
-python3 tools/place3d.py draw place3d.json --lang fr -o plan.svg
-python3 tools/place3d.py draw place3d.json --level ground --lang fr -o rez-de-chaussee.svg
+python3 tools/places3d.py draw places3d.json --lang fr -o plan.svg
+python3 tools/places3d.py draw places3d.json --level ground --lang fr -o rez-de-chaussee.svg
 ```
 
 **Quel mot ?** Demandez, en français ou en anglais :
 
 ```sh
-python3 tools/place3d.py words fauteuil
+python3 tools/places3d.py words fauteuil
 ```
 
 **Et si je ne connais pas une taille ?** Ne l'écrivez pas, ou écrivez votre estimation avec `"basis": "estimated"`. Une estimation est utile ; une estimation qui a l'air mesurée ne l'est pas.

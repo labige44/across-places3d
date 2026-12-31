@@ -4,11 +4,11 @@ The format belongs to no engine. A place described once stands at the same spot,
 
 | | How | Tried? |
 |---|---|---|
-| **three.js** | [three/place3d.js](three/place3d.js) reads the file and loads the models | yes, r186 |
-| **Godot 4** | [godot/place3d_loader.gd](godot/place3d_loader.gd) reads the file and loads the models | yes, 4.8 |
+| **three.js** | [three/places3d.js](three/places3d.js) reads the file and loads the models | yes, r186 |
+| **Godot 4** | [godot/places3d_loader.gd](godot/places3d_loader.gd) reads the file and loads the models | yes, 4.8 |
 | **Blender** | `assemble`, then File > Import > glTF | yes, 5.2 |
-| **Unity** | [unity/Place3DLoader.cs](unity/Place3DLoader.cs), with the package glTFast | **not in Unity yet**. It compiles and its positions are right against a stand-in |
-| **Unreal Engine 5** | [unreal/place3d_unreal.py](unreal/place3d_unreal.py), in the editor | **not in Unreal yet**. Only its positions are checked |
+| **Unity** | [unity/Places3DLoader.cs](unity/Places3DLoader.cs), with the package glTFast | **not in Unity yet**. It compiles and its positions are right against a stand-in |
+| **Unreal Engine 5** | [unreal/places3d_unreal.py](unreal/places3d_unreal.py), in the editor | **not in Unreal yet**. Only its positions are checked |
 | **Anything that opens glTF** | `assemble` | not tried one by one |
 
 You tried one that is not marked "yes"? [Tell us](https://github.com/labige44/across-places3d/issues), even when it works.
@@ -18,10 +18,10 @@ You tried one that is not marked "yes"? [Tell us](https://github.com/labige44/ac
 The simplest way, for any engine. No code: one `.glb`, every model at its place, nothing compressed.
 
 ```sh
-python3 tools/place3d.py assemble place3d.json -o place.glb
-python3 tools/place3d.py assemble place3d.json --models downloaded/ -o place.glb   # the models are online: put them in a folder first
-python3 tools/place3d.py assemble place3d.json --ground -o place.glb               # with the ground, the streets and the trees, as plain volumes
-python3 tools/place3d.py assemble place3d.json --quality light -o phone.glb        # or detailed, where the authors made it
+python3 tools/places3d.py assemble places3d.json -o place.glb
+python3 tools/places3d.py assemble places3d.json --models downloaded/ -o place.glb   # the models are online: put them in a folder first
+python3 tools/places3d.py assemble places3d.json --ground -o place.glb               # with the ground, the streets and the trees, as plain volumes
+python3 tools/places3d.py assemble places3d.json --quality light -o phone.glb        # or detailed, where the authors made it
 ```
 
 Buildings that have no model become plain volumes, from their outline and height. The credits are printed, and written in the file. A model without a licence is left out.
@@ -31,7 +31,7 @@ It undoes Meshopt and quantization. It cannot undo Draco: open the file in Blend
 ## One list for your own loader
 
 ```sh
-python3 tools/place3d.py placements place3d.json -o placements.json
+python3 tools/places3d.py placements places3d.json -o placements.json
 ```
 
 One line for each model: its file, its position in metres, its heading, its scale, its correction, its licence and its credits. The loaders for Unity and Unreal read this list, so they hold no geography. `--quality light` lists the light files.
@@ -64,7 +64,7 @@ A house on a slope may leave a gap on its low side. `assemble` fills it. Elsewhe
 ## Cars
 
 ```sh
-python3 tools/place3d.py roads place3d.json -o roads.json
+python3 tools/places3d.py roads places3d.json -o roads.json
 ```
 
 The lanes, the stops and the turns, in metres. [three/traffic.js](three/traffic.js) makes cars follow them, without any engine: it gives positions, you move your own cars. Tried on Paris and London, in Node.js and in a moving plan; put your own three.js cars on it. For Unity, Godot or Unreal, read the same file: [what is in it](../docs/ROADS.md#11-in-a-game).
@@ -85,6 +85,6 @@ Positions are in metres `[east, up, south]`. Headings are in degrees, clockwise 
 
 ## Test yours
 
-[Example 8](../examples/8-placement/place3d.json) is made for it: figures with a red cube to the east, a green one above and a blue one to the south, turned, scaled, repaired, copied, taken out of a bigger file, on a part, in a room and on a floor upstairs. For the inside, use `--inside`, or `inside` in the loader. [expected.json](../examples/8-placement/expected.json) gives the middle of each cube, to the millimetre. A correct loader is within 2 cm everywhere.
+[Example 8](../examples/8-placement/places3d.json) is made for it: figures with a red cube to the east, a green one above and a blue one to the south, turned, scaled, repaired, copied, taken out of a bigger file, on a part, in a room and on a floor upstairs. For the inside, use `--inside`, or `inside` in the loader. [expected.json](../examples/8-placement/expected.json) gives the middle of each cube, to the millimetre. A correct loader is within 2 cm everywhere.
 
 ![What a correct reader shows](../examples/8-placement/expected.png)

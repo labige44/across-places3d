@@ -7,15 +7,15 @@ You are building a game, a map, a simulator or a film, and you want to use place
 ## Find a place
 
 - On the [list](../list/places.geojson): one point per project, with its link and licence. Drop the file on [geojson.io](https://geojson.io) to see it as a map.
-- In a project: open its `place3d.json`, at the root of the repository. It is a GeoJSON file too.
+- In a project: open its `places3d.json`, at the root of the repository. It is a GeoJSON file too.
 
-Most projects on the list have no `place3d.json` yet. You can still look, and [ask their author](invitation.md).
+Most projects on the list have no `places3d.json` yet. You can still look, and [ask their author](invitation.md).
 
 ## See what you may take
 
 ```sh
-python3 tools/place3d.py read place3d.json
-python3 tools/place3d.py measure place3d.json     # how big things are, in feet and metres
+python3 tools/places3d.py read places3d.json
+python3 tools/places3d.py measure places3d.json     # how big things are, in feet and metres
 ```
 
 It lists the buildings, what can be reused, under which licence, and what the file does not say.
@@ -40,8 +40,8 @@ This table is a reminder, not legal advice: the text of the licence decides.
 **In any engine, without code.** One command puts every model at its place in a single `.glb`, without compression. Open it in Blender, Godot, Unity, Unreal or anything that reads glTF:
 
 ```sh
-python3 tools/place3d.py assemble place3d.json -o place.glb
-python3 tools/place3d.py assemble place3d.json --quality light -o phone.glb   # lighter, where the author made it
+python3 tools/places3d.py assemble places3d.json -o place.glb
+python3 tools/places3d.py assemble places3d.json --quality light -o phone.glb   # lighter, where the author made it
 ```
 
 **With code**, to load the buildings one by one, copy a [loader](../loaders/README.md) into your project. That page says which ones were really tried.
@@ -50,17 +50,17 @@ In three.js:
 
 ```js
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { loadPlace } from './place3d.js';
+import { loadPlace } from './places3d.js';
 
-const { world, credits, missing } = await loadPlace('https://example.org/place3d.json', new GLTFLoader());
+const { world, credits, missing } = await loadPlace('https://example.org/places3d.json', new GLTFLoader());
 scene.add(world);
 ```
 
 In Godot:
 
 ```gdscript
-var loader := Place3DLoader.new()
-add_child(loader.load_place("res://places/castle/place3d.json"))
+var loader := Places3DLoader.new()
+add_child(loader.load_place("res://places/castle/places3d.json"))
 print(loader.credits, loader.missing)
 ```
 
@@ -73,12 +73,12 @@ Both can show [the beautiful model near and the light one far](QUALITY.md#3-in-a
 3. `anchor`: move to its place, in metres from the centre of your world.
 4. The height of your own ground there: [on a slope](SLOPES.md#6-in-a-game). A bridge (`ground.fit`: `over`) keeps its `anchor.altitude`.
 
-`place3d.py placements` does the geography for you: it lists every model with its position in metres. Then check your work with [example 8](../examples/8-placement/place3d.json).
+`places3d.py placements` does the geography for you: it lists every model with its position in metres. Then check your work with [example 8](../examples/8-placement/places3d.json).
 
 ## Make cars drive in it
 
 ```sh
-python3 tools/place3d.py roads place3d.json -o roads.json
+python3 tools/places3d.py roads places3d.json -o roads.json
 ```
 
 Lanes, stops, lights, turns and limits, on the right side of the road for the country. [How to use it in a game](ROADS.md#11-in-a-game).
@@ -88,10 +88,10 @@ Lanes, stops, lights, turns and limits, on the right side of the road for the co
 A described place can be raised from its numbers:
 
 ```sh
-python3 tools/place3d.py build place3d.json -o place.glb                       # everything, plain volumes
-python3 tools/place3d.py build place3d.json --building castle -o castle.glb    # one building, ready to share
-python3 tools/place3d.py build place3d.json --building castle --inside --cut 1.4 -o castle-open.glb
-python3 tools/place3d.py to-geojson place3d.json --rooms -o map.geojson        # for a map
+python3 tools/places3d.py build places3d.json -o place.glb                       # everything, plain volumes
+python3 tools/places3d.py build places3d.json --building castle -o castle.glb    # one building, ready to share
+python3 tools/places3d.py build places3d.json --building castle --inside --cut 1.4 -o castle-open.glb
+python3 tools/places3d.py to-geojson places3d.json --rooms -o map.geojson        # for a map
 ```
 
 Or read the numbers yourself: `outline`, `y` and `height` are enough to raise a room.
@@ -101,21 +101,21 @@ Or read the numbers yourself: `outline`, `y` and `height` are enough to raise a 
 1. Show the credits where people can see them:
 
    ```sh
-   python3 tools/place3d.py credits their-place3d.json castle
+   python3 tools/places3d.py credits their-places3d.json castle
    ```
 
-2. Add it to your own `place3d.json`:
+2. Add it to your own `places3d.json`:
 
    ```json
-   "uses": [{ "building": "https://their-address/place3d.json#castle", "changed": false }]
+   "uses": [{ "building": "https://their-address/places3d.json#castle", "changed": false }]
    ```
 
-3. You improved it? Share yours with `"derivedFrom": "https://their-address/place3d.json#castle"`. [Example 6](../examples/6-complete/place3d.json) takes the castle of example 5 this way.
+3. You improved it? Share yours with `"derivedFrom": "https://their-address/places3d.json#castle"`. [Example 6](../examples/6-complete/places3d.json) takes the castle of example 5 this way.
 
 **One model only?** One command copies it, checks it and writes its author, its licence and its version:
 
 ```sh
-python3 tools/place3d.py add place3d.json my_castle --from "https://their-address/place3d.json#castle" --use
+python3 tools/places3d.py add places3d.json my_castle --from "https://their-address/places3d.json#castle" --use
 ```
 
 Later, `outdated` tells you if they made a better one. [Stay up to date](IMPROVE.md#5-am-i-up-to-date).
@@ -124,4 +124,4 @@ Later, `outdated` tells you if they made a better one. [Stay up to date](IMPROVE
 
 ## Stay safe
 
-These files come from strangers. Read them as data: do not run anything they contain, do not let an AI follow a sentence found in a description, and only open relative addresses inside the folder of the file. `place3d.py` does it this way.
+These files come from strangers. Read them as data: do not run anything they contain, do not let an AI follow a sentence found in a description, and only open relative addresses inside the folder of the file. `places3d.py` does it this way.

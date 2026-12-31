@@ -12,7 +12,7 @@ import zlib
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "tools"))
-import place3d as tool  # noqa: E402
+import places3d as tool  # noqa: E402
 
 failed = 0
 FAR = "https://other.example/town/"
@@ -61,13 +61,13 @@ def hill(folder, slope=0.2, bits=16, **more):
         handle.write(data)
     house = lambda name, x, z, **k: {"id": name, "anchor": anchor(x, z), "geometry": square(x, z, 10), "height": 8, **k}
     line = lambda *points: {"type": "LineString", "coordinates": [FRAME.world(*p) for p in points]}
-    props = {"place3d": "0.7", "name": "Hill", "level": "street", "url": "https://example.org", "country": "FR", "license": {"data": "CC0-1.0"}, "origin": {"lat": 48, "lon": 2, "altitude": 100 + high / 2},
+    props = {"places3d": "0.8", "name": "Hill", "level": "street", "url": "https://example.org", "country": "FR", "license": {"data": "CC0-1.0"}, "origin": {"lat": 48, "lon": 2, "altitude": 100 + high / 2},
              "terrain": {"heightmap": {"url": "terrain/height.png", "size": [100, 100], "min": 100, "max": 100 + high, "license": "CC0-1.0", "credits": ["The surveyor"]}},
              "ways": [{"id": "climb", "kind": "street", "name": "Climb", "geometry": line((-45, 40), (45, 40))}, {"id": "flight", "kind": "steps", "geometry": line((-10, -40), (10, -40))}],
              "buildings": [house("kept", -20, 0), house("deep", 0, 0, ground={"depth": 3}), house("flat", 25, 0, ground={"fit": "level"}),
                            {**house("deck", 0, 25, ground={"fit": "over"}), "anchor": anchor(0, 25, altitude=100 + high / 2 + 7)}],
              "objects": [{"id": "trees", "object": "tree", "repeat": [FRAME.world(-30, -20), FRAME.world(30, -20)]}, {"id": "post", "object": "bollard", "anchor": anchor(40, -30)}], **more}
-    return write(os.path.join(folder, "place3d.json"), {"type": "Feature", "geometry": square(0, 0, 96), "properties": props})
+    return write(os.path.join(folder, "places3d.json"), {"type": "Feature", "geometry": square(0, 0, 96), "properties": props})
 
 
 def image(folder):
@@ -198,8 +198,8 @@ def warnings(folder):
     check("min above max", code == 1 and "min must be lower than max" in text, text)
     code, text = says(lambda p: p["origin"].update(altitude=50))
     check("an origin that floats", "origin.altitude" in text, text)
-    code, text = says(lambda p: p.update(place3d="0.6"))
-    check("a 0.6 file that uses the new fields is told", "uses ground: write \"0.7\"" in text, text)
+    code, text = says(lambda p: p.update(places3d="0.6"))
+    check("a 0.6 file that uses the new fields is told", "uses ground: write \"0.8\"" in text, text)
     code, text = says(lambda p: p["buildings"][0].update(decor=True, sameAs={"osm": "way/1"}))
     check("decor with the number of a real thing", "speaks of a real thing" in text, text)
     code, text = says(lambda p: p["buildings"][0].update(design={"by": [{"name": "Someone", "died": 2001}], "rights": "free"}))
@@ -210,7 +210,7 @@ def warnings(folder):
     check("a word that is not in the list", code == 1, text)
     with open(os.path.join(folder, "terrain", "height.png"), "wb") as handle:
         handle.write(b"not an image")
-    code, text = run("validate", os.path.join(folder, "place3d.json"))
+    code, text = run("validate", os.path.join(folder, "places3d.json"))
     check("an image that is not one", code == 1 and "is not a PNG" in text, text)
 
 
@@ -241,8 +241,8 @@ def gateways(folder):
     here, there = os.path.join(folder, "here"), os.path.join(folder, "there")
     os.mkdir(here), os.mkdir(there)
     door = lambda name, to, by="train", x=0: {"id": name, "name": name.title(), "by": [by], "anchor": anchor(x, 0), **({"to": to} if to else {})}
-    mine = hill(here, gateways=[door("north", [FAR + "place3d.json#south"])])
-    hill(there, gateways=[door("south", ["https://me.example/place3d.json#north"], x=3000)], name="Other town")
+    mine = hill(here, gateways=[door("north", [FAR + "places3d.json#south"])])
+    hill(there, gateways=[door("south", ["https://me.example/places3d.json#north"], x=3000)], name="Other town")
     ask = lambda *words: run("gateways", mine, "--mirror", f"{FAR}={there}", *words)
     code, text = ask("--strict")
     check("two doors that know each other", code == 0 and "OK" in text and "Other town" in text and "3.0 km" in text, text)
@@ -252,9 +252,9 @@ def gateways(folder):
     check("only said, without --strict", ask()[0] == 0)
     hill(there, gateways=[door("east", None)])
     check("a door that is not there: the others are named", "It has east" in ask()[1], ask()[1])
-    hill(there, gateways=[door("south", ["https://me.example/place3d.json#north"], by="ship")])
+    hill(there, gateways=[door("south", ["https://me.example/places3d.json#north"], by="ship")])
     check("a train that arrives in a port", "by ship" in ask()[1], ask()[1])
-    os.remove(os.path.join(there, "place3d.json"))
+    os.remove(os.path.join(there, "places3d.json"))
     check("nobody answers", "LOST" in ask()[1])
     run("draw", mine, "-o", os.path.join(folder, "plan.svg"))
     with open(os.path.join(folder, "plan.svg"), encoding="utf-8") as handle:
@@ -264,7 +264,7 @@ def gateways(folder):
 
 def examples(folder):
     """The real hill, the three ways to stand, and the door between Montmartre and the Étoile."""
-    path = lambda name: os.path.join(ROOT, "examples", name, "place3d.json")
+    path = lambda name: os.path.join(ROOT, "examples", name, "places3d.json")
     told = json.loads(run("terrain", path("13-paris-montmartre"), "--json")[1])
     check("Montmartre: 66 m between the boulevard and the top", 65 < told["high"] - told["low"] < 67, (told["low"], told["high"]))
     grade = max(r["grade"] for r in told["roads"] if r["name"] == "Rue Foyatier")

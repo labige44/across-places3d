@@ -6,11 +6,11 @@ Your assistant knows skills? Install [ours](README.md): they do more. Otherwise,
 Before you model a real building:
 1. Look for it on 3dmr.eu and in the projects near your place, listed at
    https://raw.githubusercontent.com/labige44/across-places3d/master/list/places.geojson
-   Read their place3d.json. If they have none, look at the .glb files in
+   Read their places3d.json. If they have none, look at the .glb files in
    their repository. Same Wikidata, OSM or national number, or less than
    15 m away.
 2. If someone shares it under a licence that fits this project: copy
-   their .glb, keep their credits, add it to "uses" in place3d.json.
+   their .glb, keep their credits, add it to "uses" in places3d.json.
    No clear licence for the model: do not take it, ask its author.
 3. If not: model it, export it as .glb (1 unit = 1 m, +Y up, +X east,
    +Z south, origin on the ground at its centre) and add it to
@@ -18,7 +18,7 @@ Before you model a real building:
 4. If you change someone's building: publish yours with "derivedFrom".
    Taken without a change: write "from" in its model, with its version.
 
-When you describe a place in place3d.json:
+When you describe a place in places3d.json:
 5. The outdoors first: country, roads, ground, buildings, trees and
    lamps. Rooms last, and only if people can go in.
 6. Fields: https://raw.githubusercontent.com/labige44/across-places3d/master/docs/FIELDS.md
@@ -27,14 +27,14 @@ When you describe a place in place3d.json:
    leave it out.
 8. Metres and km/h in the file. Show metres to French readers, feet and
    miles to British and American ones.
-9. Check with tools/place3d.py validate, then draw the plan and look at it.
+9. Check with tools/places3d.py validate, then draw the plan and look at it.
 
 When you make a model better:
 10. Same id, new file, next number. Never write over a shared file: keep
     the old version, so that one can go back.
 11. One layer at a time: shape, then materials, then light. Same size,
     same zero, same ways through. Compare two pictures from the same spot.
-12. tools/place3d.py outdated asks the authors whether there is a newer
+12. tools/places3d.py outdated asks the authors whether there is a newer
     version. Show the list, and take only what the user accepts.
 
 When cars drive in it:
@@ -42,7 +42,7 @@ When cars drive in it:
     usual limits: https://raw.githubusercontent.com/labige44/across-places3d/master/rules/roads.json
     Roundabouts turn anticlockwise where one drives on the right,
     clockwise on the left.
-14. tools/place3d.py roads gives the lanes, the stops and the turns in
+14. tools/places3d.py roads gives the lanes, the stops and the turns in
     metres. Lights first, then signs, then the roundabout, then the rule
     of the country. Never enter a junction that you cannot leave.
 ```

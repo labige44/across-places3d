@@ -11,7 +11,7 @@ import tempfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "tools"))
-import place3d as tool  # noqa: E402
+import places3d as tool  # noqa: E402
 from shapes import Model, box  # noqa: E402
 
 failed = 0
@@ -71,9 +71,9 @@ def gate(path, wide=10, high=8, gap=4, up=0, aside=0, color="#cccccc", lamp=(0, 
 
 
 def world(folder, thing, **more):
-    path = os.path.join(folder, "place3d.json")
+    path = os.path.join(folder, "places3d.json")
     write(path, {"type": "Feature", "geometry": {"type": "Point", "coordinates": [2, 48]}, "properties": {
-        "place3d": "0.7", "name": "Test", "level": "street", "url": "https://example.org", "license": {"data": "CC0-1.0"}, "updated": "2026-01-01", **more,
+        "places3d": "0.8", "name": "Test", "level": "street", "url": "https://example.org", "license": {"data": "CC0-1.0"}, "updated": "2026-01-01", **more,
         "objects": [{"id": "gate", "object": "gate", "anchor": {"lat": 48, "lon": 2}, **thing}]}})
     return path
 
@@ -148,7 +148,7 @@ def refused(action):
 def wrong_files(folder):
     here = os.path.join(folder, "wrong")
     shutil.copytree(os.path.join(ROOT, "examples", "12-another-world"), here)
-    path = os.path.join(here, "place3d.json")
+    path = os.path.join(here, "places3d.json")
     good = load(path)
 
     def says(change, word):
@@ -177,7 +177,7 @@ def origin(folder):
     theirs, mine = world(there, {"contract": CONTRACT}), world(here, {})
     new = lambda name, **how: gate(os.path.join(folder, name + ".glb"), **how)
     mirror = ("--mirror", f"{FAR}={there}")
-    link = FAR + "place3d.json#gate"
+    link = FAR + "places3d.json#gate"
     give = lambda file, *words: run("add", theirs, "gate", "--model", file, "--license", "CC-BY-4.0", "--credit", "The author", "--by", "The author", "--use", *words)
 
     def state(*words):
@@ -241,8 +241,8 @@ def origin(folder):
     os.remove(theirs)
     code, text = run("validate", mine)
     check("no answer is said, and breaks nothing", state()["state"] == "unreachable" and code == 0, text)
-    check("only https", refused(lambda: tool.Web().read("http://127.0.0.1/place3d.json")) and refused(lambda: tool.Web().read("file:///etc/passwd")))
-    check("no way out of a mirror", refused(lambda: tool.Web([f"{FAR}={there}"]).read(FAR + "../mine/place3d.json")))
+    check("only https", refused(lambda: tool.Web().read("http://127.0.0.1/places3d.json")) and refused(lambda: tool.Web().read("file:///etc/passwd")))
+    check("no way out of a mirror", refused(lambda: tool.Web([f"{FAR}={there}"]).read(FAR + "../mine/places3d.json")))
 
 
 def copied(folder):
@@ -250,9 +250,9 @@ def copied(folder):
     there, here = os.path.join(folder, "town"), os.path.join(folder, "copy")
     shutil.copytree(os.path.join(ROOT, "examples", "11-trees-and-cars"), there)
     shutil.copytree(there, here)
-    path, source = os.path.join(here, "place3d.json"), os.path.join(there, "place3d.json")
+    path, source = os.path.join(here, "places3d.json"), os.path.join(there, "places3d.json")
     data = load(path)
-    data["properties"]["copyOf"] = FAR + "place3d.json"
+    data["properties"]["copyOf"] = FAR + "places3d.json"
     data["properties"]["objects"] = data["properties"]["objects"][:-1]
     write(path, data)
     run("use", path, "plane_tree", 1)
@@ -314,7 +314,7 @@ def qualities(folder):
     with open(theirs, "wb") as handle:
         handle.write(kept)
     # they travel with the version
-    mirror, link = ("--mirror", f"{FAR}={there}"), FAR + "place3d.json#gate"
+    mirror, link = ("--mirror", f"{FAR}={there}"), FAR + "places3d.json#gate"
     code, text = run("add", mine, "gate", "--from", link, "--use", *mirror)
     check("taken from its author, with its qualities", code == 0 and list(thing(mine)["model"]["qualities"]) == ["light", "detailed"] and raw(os.path.join(here, "models", "gate-v1-detailed.glb")) == raw(detailed), text)
     run("add", theirs, "gate", "--model", new("stone", extra=5, color="#aa9977"), "--license", "CC0-1.0", "--by", "Test", "--changed", "materials", "--note", "Stone", "--use")
@@ -361,7 +361,7 @@ def qualities(folder):
     check("wrong: light and detailed the other way round", says(both(lambda m: m.update(qualities={"light": m["qualities"]["detailed"], "detailed": m["qualities"]["light"]})), "is not lighter"))
     check("wrong: a quality called otherwise", says(both(lambda m: m["qualities"].update(ultra=m["qualities"]["light"])), "ultra"))
     check("wrong: a fingerprint that is not that of the file", says(both(lambda m: m["qualities"]["light"].update(sha256="0" * 64)), "sha256"))
-    check("an older number of the format is said", says(lambda p, t: p.update(place3d="0.5"), "qualities"))
+    check("an older number of the format is said", says(lambda p, t: p.update(places3d="0.5"), "qualities"))
 
     def as_before(place, item):
         item["variants"] = [{"role": "light", "model": {"url": "models/gate-v1-light.glb", "license": "CC0-1.0", "credits": ["Test"]}}]
@@ -373,7 +373,7 @@ def worlds(folder):
     """The examples themselves: the Étoile goes back and returns, the other world catches up."""
     here = os.path.join(folder, "world")
     shutil.copytree(os.path.join(ROOT, "examples", "12-another-world"), here)
-    path = os.path.join(here, "place3d.json")
+    path = os.path.join(here, "places3d.json")
     mirror = ("--mirror", f"https://raw.githubusercontent.com/labige44/across-places3d/master/={ROOT}")
     show = lambda name: (run("assemble", path, "--ground", "--cars", "-o", os.path.join(folder, name)), raw(os.path.join(folder, name)))[1]
     before, file = show("a.glb"), raw(path)
@@ -390,11 +390,11 @@ def worlds(folder):
     check("the cars follow the lanes in both", json.loads(file)["properties"]["traffic"] == load(path)["properties"]["traffic"])
     etoile = os.path.join(folder, "etoile")
     shutil.copytree(os.path.join(ROOT, "examples", "9-paris-etoile"), etoile)
-    path = os.path.join(etoile, "place3d.json")
+    path = os.path.join(etoile, "places3d.json")
     file, used = raw(path), {name: one["model"]["version"] for name, one in tool.things(tool.Place(path)).items() if "versions" in one}
     for number in (1, None):
         for name in used:
-            run("use", path, name, number or used[name], "--date", load(os.path.join(ROOT, "examples", "9-paris-etoile", "place3d.json"))["properties"]["updated"])
+            run("use", path, name, number or used[name], "--date", load(os.path.join(ROOT, "examples", "9-paris-etoile", "places3d.json"))["properties"]["updated"])
         if number:
             check("the Étoile in version 1 is valid", raw(path) != file and run("validate", path)[0] == 0)
     check("and comes back, the same to the byte", raw(path) == file and used["arc_de_triomphe"] == 3)

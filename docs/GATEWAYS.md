@@ -8,11 +8,11 @@
 "gateways": [{
   "id": "metro_anvers", "name": "Anvers", "by": ["metro"], "lines": ["2"],
   "anchor": { "lat": 48.88288, "lon": 2.34406 },
-  "to": ["https://raw.githubusercontent.com/labige44/across-places3d/master/examples/9-paris-etoile/place3d.json#metro_etoile"]
+  "to": ["https://raw.githubusercontent.com/labige44/across-places3d/master/examples/9-paris-etoile/places3d.json#metro_etoile"]
 }]
 ```
 
-*A real one: line 2 joins Montmartre ([example 13](../examples/13-paris-montmartre/place3d.json)) and the Étoile ([example 9](../examples/9-paris-etoile/place3d.json)).*
+*A real one: line 2 joins Montmartre ([example 13](../examples/13-paris-montmartre/places3d.json)) and the Étoile ([example 9](../examples/9-paris-etoile/places3d.json)).*
 
 | Field | What it says |
 |---|---|
@@ -31,7 +31,7 @@
 ## Check the doors
 
 ```sh
-python3 tools/place3d.py gateways place3d.json
+python3 tools/places3d.py gateways places3d.json
 ```
 
 It opens the other file, looks for the door, gives the distance, and says if it leads back. Nothing is changed.

@@ -32,6 +32,8 @@ These pages are **for people**. AI assistants have their own, with the same rule
 | | |
 |---|---|
 | [Specification](SPEC.md) | the whole format |
+| [Trials](../trials/README.md) | the format tried on other people's worlds, with pictures |
+| [Versions](VERSIONS.md) | what stays, what is being prepared, until when an old file is read |
 | [Every field](FIELDS.md) | one line for each |
 | [Every word](VOCABULARY.md) | in English and French |
 | [Building numbers](BUILDING-NUMBERS.md) | say which real building it is |

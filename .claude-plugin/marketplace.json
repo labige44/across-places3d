@@ -4,9 +4,9 @@
   "description": "Skills for real places in 3D.",
   "plugins": [
     {
-      "name": "place3d",
+      "name": "places3d",
       "source": "./",
-      "description": "Rebuild real places in 3D, outdoors first: streets, roads and traffic rules, buildings, plans with sizes in metres or feet. Read, write, check, convert and improve place3d.json."
+      "description": "Rebuild real places in 3D, outdoors first: streets, roads and traffic rules, buildings, plans with sizes in metres or feet. Read, write, check, convert and improve places3d.json."
     }
   ]
 }

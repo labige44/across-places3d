@@ -4,7 +4,7 @@ The message we send to a few projects that already keep their buildings as separ
 
 ## Before writing
 
-1. **Prepare their file.** Describe two or three of their buildings, from their public files, as in [example 3](../examples/3-shared-models/place3d.json) with Barcelona 3D: nothing is copied, `adjust` puts right what needs to be. Run `validate`, then look at the result next to the original.
+1. **Prepare their file.** Describe two or three of their buildings, from their public files, as in [example 3](../examples/3-shared-models/places3d.json) with Barcelona 3D: nothing is copied, `adjust` puts right what needs to be. Run `validate`, then look at the result next to the original.
 2. **Read their licence.** No licence for the models: ask for it first, share nothing.
 3. **Write the first sentence yourself**, about something precise in their project.
 
@@ -14,7 +14,7 @@ One issue per project, never by e-mail, no reminder. We stop at the first compla
 
 | They ask | Show |
 |---|---|
-| What does it look like? | [Example 3](../examples/3-shared-models/place3d.json), or the file prepared for them |
+| What does it look like? | [Example 3](../examples/3-shared-models/places3d.json), or the file prepared for them |
 | How long does it take? | [Getting started](GETTING-STARTED.md): 2 minutes for a card, 10 for a building |
 | My files are not in metres, or turned | [`adjust`](GUIDE-AUTHORS.md#my-files-do-not-follow-the-rules): no new export |
 | What do I gain? | [Guide for authors](GUIDE-AUTHORS.md#what-do-i-gain) |
@@ -28,7 +28,7 @@ One issue per project, never by e-mail, no reminder. We stop at the first compla
 Hi,
 <one sentence about their project>
 
-I'm working on place3d.json: one small file at the root of a repository that says which buildings it shares, where they stand and under which licence. Someone else building the same city can then reuse yours, with your name on it, instead of making it again.
+I'm working on places3d.json: one small file at the root of a repository that says which buildings it shares, where they stand and under which licence. Someone else building the same city can then reuse yours, with your name on it, instead of making it again.
 
 Format: https://github.com/labige44/across-places3d
 
@@ -46,7 +46,7 @@ Kevin
 Bonjour,
 <one sentence about their project>
 
-Je travaille sur place3d.json : un petit fichier à la racine d'un dépôt, qui dit quels bâtiments il partage, où ils sont et sous quelle licence. Quelqu'un qui recrée la même ville peut alors reprendre les vôtres, avec votre nom, au lieu de les refaire.
+Je travaille sur places3d.json : un petit fichier à la racine d'un dépôt, qui dit quels bâtiments il partage, où ils sont et sous quelle licence. Quelqu'un qui recrée la même ville peut alors reprendre les vôtres, avec votre nom, au lieu de les refaire.
 
 Le format : https://github.com/labige44/across-places3d
 
@@ -64,7 +64,7 @@ Kevin
 Hola:
 <one sentence about their project>
 
-Estoy trabajando en place3d.json: un pequeño archivo en la raíz de un repositorio que dice qué edificios comparte, dónde están y con qué licencia. Quien recree la misma ciudad puede así reutilizar los tuyos, con tu nombre, en lugar de volver a hacerlos.
+Estoy trabajando en places3d.json: un pequeño archivo en la raíz de un repositorio que dice qué edificios comparte, dónde están y con qué licencia. Quien recree la misma ciudad puede así reutilizar los tuyos, con tu nombre, en lugar de volver a hacerlos.
 
 Formato: https://github.com/labige44/across-places3d
 

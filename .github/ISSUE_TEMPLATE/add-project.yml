@@ -29,5 +29,5 @@ body:
   - type: input
     id: file
     attributes:
-      label: Address of your place3d.json
+      label: Address of your places3d.json
       description: Optional.

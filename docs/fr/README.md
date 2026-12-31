@@ -6,7 +6,7 @@
 
 ![La place de l'Étoile à Paris, refaite à partir de son fichier](../../.github/img/world-paris.jpg)
 
-*Place de l'Étoile, Paris. Tout vient d'[un seul fichier](../../examples/9-paris-etoile/place3d.json), tiré lui-même de la carte en une commande. L'Arc, les arbres et les voitures sont des modèles, dans des [versions qui s'améliorent](AMELIORER.md). Données © contributeurs OpenStreetMap, ODbL 1.0.*
+*Place de l'Étoile, Paris. Tout vient d'[un seul fichier](../../examples/9-paris-etoile/places3d.json), tiré lui-même de la carte en une commande. L'Arc, les arbres et les voitures sont des modèles, dans des [versions qui s'améliorent](AMELIORER.md). Données © contributeurs OpenStreetMap, ODbL 1.0.*
 
 [Démarrer](DEMARRER.md) · [Le monde extérieur](MONDE-EXTERIEUR.md) · [Les routes](ROUTES.md) · [Les mesures](MESURES.md) · [Améliorer](AMELIORER.md) · [Les qualités](QUALITE.md) · [Exemples](../../examples/README.md)
 
@@ -56,8 +56,8 @@ L'Arc garde son identifiant, seul son fichier 3D change. La taille, les passages
 **Quelqu'un en a fait une plus belle ?** Une commande va demander à l'auteur de chaque modèle que vous avez pris. Une autre prend les nouveautés :
 
 ```sh
-python3 tools/place3d.py outdated place3d.json
-python3 tools/place3d.py update place3d.json --all
+python3 tools/places3d.py outdated places3d.json
+python3 tools/places3d.py update places3d.json --all
 ```
 
 | Une ville en retard | La même, à jour |
@@ -101,6 +101,8 @@ Ici, les arbres et l'Arc demandent 108 632 triangles au lieu de 656 004. [Commen
 | [Une 3D, plusieurs qualités](QUALITE.md) | légère pour un téléphone, belle de près et légère de loin dans un jeu |
 | [Les pentes](PENTES.md) | obtenir la forme du sol, et y poser bâtiments, rues et escaliers |
 | [Les portes](PORTES.md) | un train, un bateau ou une route qui mène au lieu de quelqu'un d'autre |
+| [Les essais](ESSAIS.md) | le format essayé sur les mondes des autres, avec des images |
+| [Les versions](VERSIONS.md) | ce qui ne bouge plus, ce qui se prépare, jusqu'à quand un ancien fichier est lu |
 | [Guide des auteurs](GUIDE-AUTEURS.md) | partager ses bâtiments |
 | [Guide des utilisateurs](GUIDE-UTILISATEURS.md) | reprendre ceux des autres |
 | [Contribuer](CONTRIBUER.md) | ajouter un projet, un mot, un pays |
@@ -111,10 +113,10 @@ Les pages techniques n'existent qu'en anglais : [spécification](../SPEC.md), [t
 
 ## Et l'intérieur ?
 
-Il vient en dernier, quand on peut entrer. Le format descend jusqu'aux pièces et aux chaises : voir [le château de Chenonceau](../../examples/5-interior/place3d.json), dont les pièces ont été dessinées par des bénévoles d'OpenStreetMap. [D'où vient ce plan, et ce qu'il vaut](MESURES.md#les-plans-dintérieur).
+Il vient en dernier, quand on peut entrer. Le format descend jusqu'aux pièces et aux chaises : voir [le château de Chenonceau](../../examples/5-interior/places3d.json), dont les pièces ont été dessinées par des bénévoles d'OpenStreetMap. [D'où vient ce plan, et ce qu'il vaut](MESURES.md#les-plans-dintérieur).
 
 ## Qui le fait
 
 Créé par [Kévin Bigeard](https://github.com/labige44), fondateur d'**[Across The Line](https://www.acrosstheline.fr/)**, une plateforme de sport pour les clubs, les courses et les athlètes.
 
-Version 0.7, un brouillon : [dites-nous ce qui manque](CONTRIBUER.md#changer-le-format).
+Version 0.8. Elle ne bouge plus pendant que des projets l'essaient, et les anciens fichiers sont lus pendant au moins un an : [les versions](VERSIONS.md). [Dites-nous ce qui manque](CONTRIBUER.md#changer-le-format).

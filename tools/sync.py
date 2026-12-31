@@ -12,16 +12,20 @@ import re
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-SKILLS = ("place3d-read", "place3d-write", "place3d-roads", "place3d-measure", "place3d-validate", "place3d-convert", "place3d-improve")
+sys.path.insert(0, os.path.join(ROOT, "tools"))
+from places3d import merged  # noqa: E402
+SKILLS = ("places3d-read", "places3d-write", "places3d-roads", "places3d-measure", "places3d-validate", "places3d-convert", "places3d-improve")
 CARRIED = {
-    "scripts/place3d.py": "tools/place3d.py",
-    "assets/place3d.schema.json": "schema/place3d.schema.json",
+    "scripts/places3d.py": "tools/places3d.py",
+    "assets/places3d.schema.json": "schema/places3d.schema.json",
+    "assets/versions.json": "schema/versions.json",
+    "assets/changes.json": "schema/next/changes.json",
     "assets/vocabulary.json": "vocabulary/vocabulary.json",
     "assets/registers.csv": "sources/registers.csv",
     "assets/roads.json": "rules/roads.json",
 }
-ALSO = {"place3d-roads": {"assets/traffic.js": "loaders/three/traffic.js"}}
-REFERENCES = {"place3d-write": ("docs/FIELDS.md", "docs/VOCABULARY.md"), "place3d-read": ("docs/FIELDS.md",), "place3d-validate": ("docs/FIELDS.md",), "place3d-roads": ("docs/COUNTRIES.md",), "place3d-improve": ("docs/FIELDS.md",)}
+ALSO = {"places3d-roads": {"assets/traffic.js": "loaders/three/traffic.js"}}
+REFERENCES = {"places3d-write": ("docs/FIELDS.md", "docs/VOCABULARY.md"), "places3d-read": ("docs/FIELDS.md",), "places3d-validate": ("docs/FIELDS.md",), "places3d-roads": ("docs/COUNTRIES.md",), "places3d-improve": ("docs/FIELDS.md",)}
 SECTIONS = [
     ("The place", ["file", "place", "anchor", "sameAs", "registerNumber", "credit", "source", "image"]),
     ("3D files", ["model", "quality", "version", "contract", "variant", "download"]),
@@ -96,7 +100,7 @@ def fields(schema):
                     if not (before == "" and name == "properties"):
                         yield from rows(one, f"{before}{name}{'[]' if 'items' in item else ''}.")
 
-    out = ["# Every field", "", "Written by `tools/sync.py` from the [schema](../schema/place3d.schema.json): do not edit by hand. The rules that link fields together are in the [specification](SPEC.md).", "",
+    out = ["# Every field", "", "Written by `tools/sync.py` from the [schema](../schema/places3d.schema.json): do not edit by hand. The rules that link fields together are in the [specification](SPEC.md).", "",
            "Lengths are in metres, angles in degrees clockwise. `geometry` and `anchor` are positions on Earth; `outline`, `at` and `line` are metres from the anchor of the building, x to its right and z towards its front.", ""]
     for title, names in SECTIONS:
         out += [f"- **{title}**: " + ", ".join(link(n) for n in names)]
@@ -124,7 +128,7 @@ def vocabulary(data):
     total = sum(len(g["words"]) for l in data["lists"] for g in l["groups"])
     out = ["# Every word", "", f"Written by `tools/sync.py` from [vocabulary.json](../vocabulary/vocabulary.json): do not edit by hand. {total} words in {len(data['lists'])} lists, in English and French.", "",
            "**The lists are open.** Use the closest word. If none fits, write your own in the same style (`lower_case_with_underscores`): the file stays valid, the checker only says that other tools may not know it. Then [open an issue](CONTRIBUTING.md#add-a-word) so that it joins the list.", "",
-           "Search from the command line: `python3 tools/place3d.py words bench`.", "",
+           "Search from the command line: `python3 tools/places3d.py words bench`.", "",
            "Neighbour lists are accepted where it makes sense: an object may take a building or area word (a small kiosk, a flower bed), a place may take a building or area word (a castle, a park), a material may take a surface word (grass, asphalt).", "",
            "The last column is the OpenStreetMap tag with the same meaning, when there is one.", ""]
     for one in data["lists"]:
@@ -191,8 +195,9 @@ def countries(rules, fr):
 
 def main():
     rules = json.loads(read("rules/roads.json"))
-    made = {"docs/FIELDS.md": fields(json.loads(read("schema/place3d.schema.json"))), "docs/VOCABULARY.md": vocabulary(json.loads(read("vocabulary/vocabulary.json"))),
+    made = {"docs/FIELDS.md": fields(json.loads(read("schema/places3d.schema.json"))), "docs/VOCABULARY.md": vocabulary(json.loads(read("vocabulary/vocabulary.json"))),
             "docs/COUNTRIES.md": countries(rules, False), "docs/fr/PAYS.md": countries(rules, True)}
+    made["schema/next/places3d.schema.json"] = json.dumps(merged(json.loads(read("schema/places3d.schema.json")), json.loads(read("schema/next/changes.json"))), ensure_ascii=False, indent=1) + "\n"
     for path, fr in (("docs/ROADS.md", False), ("docs/fr/ROUTES.md", True)):
         made[path] = re.sub(r"(<!-- classes:\w+ -->\n).*?(<!-- /classes -->)", lambda m: m[1] + classes(rules, fr) + "\n" + m[2], read(path), flags=re.S)
     for skill in SKILLS:

@@ -1,13 +1,13 @@
 // Draws the cars of loaders/three/traffic.js on the roads of a place, seen from above, as a moving SVG.
 // node tools/traffic_picture.mjs examples/9-paris-etoile [cars] [half size in metres] [middle x] [middle z]
-// Writes traffic.svg in the folder of the example, from its place3d.json and its roads.json.
+// Writes traffic.svg in the folder of the example, from its places3d.json and its roads.json.
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 const [folder, cars = 90, size = 150, middleX = 0, middleZ = 0] = process.argv.slice(2);
 const source = readFileSync(new URL('../loaders/three/traffic.js', import.meta.url), 'utf8');
 const { Traffic } = await import('data:text/javascript;base64,' + Buffer.from(source).toString('base64'));
-const roads = JSON.parse(readFileSync(join(folder, 'roads.json'), 'utf8')), place = JSON.parse(readFileSync(join(folder, 'place3d.json'), 'utf8')).properties;
+const roads = JSON.parse(readFileSync(join(folder, 'roads.json'), 'utf8')), place = JSON.parse(readFileSync(join(folder, 'places3d.json'), 'utf8')).properties;
 
 const SECONDS = 24, STEP = 0.4, half = +size, [left, top] = [middleX - half, middleZ - half * 0.6];
 const { lat, lon } = roads.origin, east = 111320 * Math.cos(lat * Math.PI / 180);

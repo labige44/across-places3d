@@ -6,6 +6,6 @@
   "additionalProperties": false,
   "properties": {
     "type": { "const": "FeatureCollection" },
-    "features": { "type": "array", "items": { "$ref": "place3d.schema.json" } }
+    "features": { "type": "array", "items": { "$ref": "places3d.schema.json" } }
   }
 }

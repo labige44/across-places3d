@@ -1,6 +1,6 @@
 # Every field
 
-Written by `tools/sync.py` from the [schema](../schema/place3d.schema.json): do not edit by hand. The rules that link fields together are in the [specification](SPEC.md).
+Written by `tools/sync.py` from the [schema](../schema/places3d.schema.json): do not edit by hand. The rules that link fields together are in the [specification](SPEC.md).
 
 Lengths are in metres, angles in degrees clockwise. `geometry` and `anchor` are positions on Earth; `outline`, `at` and `line` are metres from the anchor of the building, x to its right and z towards its front.
 
@@ -24,7 +24,7 @@ A GeoJSON `Feature`.
 
 | Field | Required | Value | Meaning | Example |
 |---|---|---|---|---|
-| `$schema` |  | text | Address of this schema, so that your editor helps you. | `"https://raw.githubusercontent.com/labige44/across-places3d/master/schema/place3d.schema.json"` |
+| `$schema` |  | text | Address of this schema, so that your editor helps you. | `"https://raw.githubusercontent.com/labige44/across-places3d/master/schema/places3d.schema.json"` |
 | `type` | yes | `Feature` |  |  |
 | `bbox` |  | list of number | Bounding box (GeoJSON). | `[6.8, 46.38, 6.81, 46.4]` |
 | `geometry` | yes | GeoJSON Point or GeoJSON LineString or GeoJSON Polygon or GeoJSON MultiPolygon or null | Where the place is: a point, a line or an outline, longitude first (GeoJSON, WGS84). null for a collection, which is nowhere. |  |
@@ -40,7 +40,7 @@ At least one of: `url`, `repository`.
 
 | Field | Required | Value | Meaning | Example |
 |---|---|---|---|---|
-| `place3d` | yes | `0.1` \| `0.2` \| `0.3` \| `0.4` \| `0.5` \| `0.6` \| `0.7` | Version of the format. | `"0.7"` |
+| `places3d` | yes | `0.1` \| `0.2` \| `0.3` \| `0.4` \| `0.5` \| `0.6` \| `0.7` \| `0.8` | Version of the format. | `"0.8"` |
 | `name` | yes | text | Name of the project or of the place it shows. | `"Saint-Gingolph in 3D"` |
 | `names` |  | language: text | The name in other languages. | `{"fr": "Mairie", "de": "Rathaus"}` |
 | `alternateNames` |  | list of text | Other names of the place. | `["San Gingolfo"]` |
@@ -65,11 +65,11 @@ At least one of: `url`, `repository`.
 | `measured` |  | list of `position` \| `outline` \| `height` \| `floors` \| `roof` \| `walls` \| `windows` \| `doors` \| `colors` \| `materials` \| `interior` \| `objects` | What is measured on every building that does not say it itself. | `["outline", "height"]` |
 | `illustrated` |  | list of `position` \| `outline` \| `height` \| `floors` \| `roof` \| `walls` \| `windows` \| `doors` \| `colors` \| `materials` \| `interior` \| `objects` | What is made up on every building that does not say it itself. | `["windows", "colors"]` |
 | `sameAs` |  | [sameAs](#sameas) | Which real place this is. | `{"wikidata": "Q68136"}` |
-| `copyOf` |  | text | Address of the place3d.json this file is a copy of. With it, one command says what changed there since. | `"https://example.org/village/place3d.json"` |
-| `partOf` |  | text | Address of the place3d.json this one is a part of. | `"https://example.org/city/place3d.json"` |
+| `copyOf` |  | text | Address of the places3d.json this file is a copy of. With it, one command says what changed there since. | `"https://example.org/village/places3d.json"` |
+| `partOf` |  | text | Address of the places3d.json this one is a part of. | `"https://example.org/city/places3d.json"` |
 | `hasPart` |  | list of object | Parts kept in their own files, for a big place. |  |
 | `hasPart[].name` |  | text | Name people know it by. | `"Town hall"` |
-| `hasPart[].url` | yes | text | Address of the place3d.json of the part, full or relative to this file. | `"districts/harbour.place3d.json"` |
+| `hasPart[].url` | yes | text | Address of the places3d.json of the part, full or relative to this file. | `"districts/harbour.places3d.json"` |
 | `hasPart[].geometry` |  | GeoJSON Point or GeoJSON Polygon or GeoJSON MultiPolygon | Where the part is, to load only what is near. |  |
 | `origin` |  | [anchor](#anchor) | Zero of the files made for the whole place: ground, whole model, files with origin place. |  |
 | `model` |  | [model](#model) | The whole place in one file. Its origin is the origin of the place. |  |
@@ -198,7 +198,7 @@ The shared file. glTF binary. 1 unit = 1 metre, +Y up, +X east, +Z south, y = 0 
 | `bytes` |  | whole number (≥ 1) | Size of the file in bytes. | `812000` |
 | `version` |  | whole number (≥ 1) | Number of this version. One more for each new file; the id of the thing never changes. | `2` |
 | `from` |  | object | Where this file was taken from, without a change. With it, one command asks its author whether there is a newer version. |  |
-| `from.thing` | yes | address`#id` | The thing in the file of its author. | `"https://example.org/place3d.json#plane_tree"` |
+| `from.thing` | yes | address`#id` | The thing in the file of its author. | `"https://example.org/places3d.json#plane_tree"` |
 | `from.version` |  | whole number (≥ 1) | Its number there, on the day it was taken. | `2` |
 | `sha256` |  | text | Fingerprint of the file, to know if it changed. | `"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"` |
 | `qualities` |  | object | The same version, lighter or richer: same thing, same size, same zero. The file in url is the normal quality. A program that does not know this takes it, and is right. |  |
@@ -332,7 +332,7 @@ Something long that is followed: street, path, rail, river.
 | `model` |  | [model](#model) | The shared 3D file. |  |
 | `versions` |  | list of [versions (of a model)](#version) | Every version of the model, the one in use included. The id of the thing stays the same. model is a copy of the version in use, so that one goes forward or back by changing nothing else. |  |
 | `contract` |  | [contract (what never changes)](#contract) | What no version may change. A new file that breaks it is refused. |  |
-| `derivedFrom` |  | address`#id` | The version by someone else that this one was made from. | `"https://example.org/place3d.json#town_hall"` |
+| `derivedFrom` |  | address`#id` | The version by someone else that this one was made from. | `"https://example.org/places3d.json#town_hall"` |
 
 <a id="traffic"></a>
 
@@ -443,7 +443,7 @@ A piece of ground seen from above: square, park, water, field, car park.
 | `model` |  | [model](#model) | The shared 3D file. |  |
 | `versions` |  | list of [versions (of a model)](#version) | Every version of the model, the one in use included. The id of the thing stays the same. model is a copy of the version in use, so that one goes forward or back by changing nothing else. |  |
 | `contract` |  | [contract (what never changes)](#contract) | What no version may change. A new file that breaks it is refused. |  |
-| `derivedFrom` |  | address`#id` | The version by someone else that this one was made from. | `"https://example.org/place3d.json#town_hall"` |
+| `derivedFrom` |  | address`#id` | The version by someone else that this one was made from. | `"https://example.org/places3d.json#town_hall"` |
 
 <a id="trees"></a>
 
@@ -507,7 +507,7 @@ A building.
 | `contract` |  | [contract (what never changes)](#contract) | What no version may change. A new file that breaks it is refused. |  |
 | `variants` |  | list of [variant](#variant) | Other files of the same building. |  |
 | `downloads` |  | list of [download](#download) | The same building in other formats, or the data it is drawn from. |  |
-| `derivedFrom` |  | address`#id` | The version by someone else that this one was made from. | `"https://example.org/place3d.json#town_hall"` |
+| `derivedFrom` |  | address`#id` | The version by someone else that this one was made from. | `"https://example.org/places3d.json#town_hall"` |
 
 <a id="design"></a>
 
@@ -747,7 +747,7 @@ A thing: bench, tree, statue, car, table. Say what it is with object, or copy an
 | `versions` |  | list of [versions (of a model)](#version) | Every version of the model, the one in use included. The id of the thing stays the same. model is a copy of the version in use, so that one goes forward or back by changing nothing else. |  |
 | `contract` |  | [contract (what never changes)](#contract) | What no version may change. A new file that breaks it is refused. |  |
 | `variants` |  | list of [variant](#variant) | Other files of the same thing. |  |
-| `derivedFrom` |  | address`#id` | The version by someone else that this one was made from. | `"https://example.org/place3d.json#town_hall"` |
+| `derivedFrom` |  | address`#id` | The version by someone else that this one was made from. | `"https://example.org/places3d.json#town_hall"` |
 
 <a id="material"></a>
 
@@ -868,9 +868,9 @@ At least one of: `building`, `object`, `area`.
 
 | Field | Required | Value | Meaning | Example |
 |---|---|---|---|---|
-| `building` |  | address`#id` | A building taken from another project. | `"https://example.org/place3d.json#town_hall"` |
-| `object` |  | address`#id` | An object taken from another project. | `"https://example.org/place3d.json#bench"` |
-| `area` |  | address`#id` | A piece of ground taken from another project. | `"https://example.org/place3d.json#market_square"` |
+| `building` |  | address`#id` | A building taken from another project. | `"https://example.org/places3d.json#town_hall"` |
+| `object` |  | address`#id` | An object taken from another project. | `"https://example.org/places3d.json#bench"` |
+| `area` |  | address`#id` | A piece of ground taken from another project. | `"https://example.org/places3d.json#market_square"` |
 | `as` |  | id | Id it has in this file, if it is described here too. | `"town_hall"` |
 | `changed` |  | yes/no | Did you change the file? | `false` |
 
@@ -891,4 +891,4 @@ A door to another place. One arrives and leaves through it.
 | `lines` |  | list of text | Lines or roads, as written on the signs. | `["2"]` |
 | `code` |  | text | Its public code, such as the three letters of an airport. | `"CDG"` |
 | `sameAs` |  | [sameAs](#sameas) | Which real thing this is. Two entries sharing one of these numbers are the same thing. |  |
-| `to` |  | list of address`#id` | The gateways one can reach in other files: address of their place3d.json, # and the id of the gateway. | `["https://example.org/harbour/place3d.json#ferry"]` |
+| `to` |  | list of address`#id` | The gateways one can reach in other files: address of their places3d.json, # and the id of the gateway. | `["https://example.org/harbour/places3d.json#ferry"]` |

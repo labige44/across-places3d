@@ -9,17 +9,17 @@ git clone https://github.com/labige44/across-places3d
 cd across-places3d
 ```
 
-**You work with an AI assistant?** Install the [skills](../skills/README.md) and tell it: "describe the main square of my town in a place3d.json". It does what follows.
+**You work with an AI assistant?** Install the [skills](../skills/README.md) and tell it: "describe the main square of my town in a places3d.json". It does what follows.
 
 ## 1. Start from the map: 1 minute
 
 OpenStreetMap already knows the outlines, the streets, the trees, and often the stops and the speed limits.
 
 ```sh
-python3 tools/place3d.py from-osm square.osm.json --download --bbox 48.6927,6.1818,48.6947,6.1846 --country FR --built-up yes --name "Place Stanislas" --repository https://github.com/you/your-project -o place3d.json
-python3 tools/place3d.py draw place3d.json -o plan.svg
-python3 tools/place3d.py measure place3d.json -o measures.md
-python3 tools/place3d.py build place3d.json --cars -o place.glb
+python3 tools/places3d.py from-osm square.osm.json --download --bbox 48.6927,6.1818,48.6947,6.1846 --country FR --built-up yes --name "Place Stanislas" --repository https://github.com/you/your-project -o places3d.json
+python3 tools/places3d.py draw places3d.json -o plan.svg
+python3 tools/places3d.py measure places3d.json -o measures.md
+python3 tools/places3d.py build places3d.json --cars -o place.glb
 ```
 
 You get a description, a plan with its sizes in feet and metres, a list of sizes and plain volumes in 3D. The box is south, west, north, east; keep it under one kilometre.
@@ -31,7 +31,7 @@ You get a description, a plan with its sizes in feet and metres, a list of sizes
 Is it for a game? Add the lanes, the stops and the speeds:
 
 ```sh
-python3 tools/place3d.py roads place3d.json -o roads.json
+python3 tools/places3d.py roads places3d.json -o roads.json
 ```
 
 Then read [rebuild the outdoors](OUTDOORS.md) and [the rules of the roads](ROADS.md). To put the result in three.js, Godot, Blender, Unity or Unreal, see [loaders](../loaders/README.md).
@@ -40,14 +40,14 @@ You have your own outlines and heights? [`from-geojson`](GUIDE-AUTHORS.md#i-have
 
 ## 2. Put your project on the map: 2 minutes
 
-Copy this into a file named `place3d.json`, at the root of your repository, and change the values.
+Copy this into a file named `places3d.json`, at the root of your repository, and change the values.
 
 ```json
 {
   "type": "Feature",
   "geometry": { "type": "Point", "coordinates": [2.1744, 41.4036] },
   "properties": {
-    "place3d": "0.7",
+    "places3d": "0.8",
     "name": "My town in 3D",
     "level": "city",
     "url": "https://example.org",
@@ -61,7 +61,7 @@ Copy this into a file named `place3d.json`, at the root of your repository, and 
 Check it:
 
 ```sh
-python3 tools/place3d.py validate path/to/place3d.json
+python3 tools/places3d.py validate path/to/places3d.json
 ```
 
 Then [add your project to the list](CONTRIBUTING.md#add-a-project).

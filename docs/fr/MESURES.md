@@ -39,8 +39,8 @@ Arrondi : un chiffre après la virgule sous 20 m, aucun au-dessus. Un nombre plu
 6. **« Tracé d'après la carte, non mesuré sur place »**, sauf si quelqu'un a vraiment mesuré.
 
 ```sh
-python3 tools/place3d.py draw place3d.json --lang fr -o plan.fr.svg       # en mètres, en français
-python3 tools/place3d.py draw place3d.json -o plan.svg                    # en pieds et en mètres, en anglais
+python3 tools/places3d.py draw places3d.json --lang fr -o plan.fr.svg       # en mètres, en français
+python3 tools/places3d.py draw places3d.json -o plan.svg                    # en pieds et en mètres, en anglais
 ```
 
 ## L'état des lieux
@@ -48,7 +48,7 @@ python3 tools/place3d.py draw place3d.json -o plan.svg                    # en p
 La même chose en tableaux, à lire ou à imprimer : routes, ronds-points, feux, bâtiments, sols et pièces.
 
 ```sh
-python3 tools/place3d.py measure place3d.json --lang fr -o mesures.md
+python3 tools/places3d.py measure places3d.json --lang fr -o mesures.md
 ```
 
 Voir [la place de l'Étoile](../../examples/9-paris-etoile/measures.fr.md) et [Trafalgar Square](../../examples/10-london-trafalgar/measures.fr.md).

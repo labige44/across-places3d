@@ -8,7 +8,7 @@ The roads, the units and the plans are in test_roads.py, the cars in test_traffi
 4. broken files are refused, for the right reason;
 5. every thing of example 8 is where expected.json says, also once assembled in one file;
 6. drawing, building and converting work, and what is built can be read back;
-7. the small checker of place3d.py agrees with the official jsonschema, when it is installed.
+7. the small checker of places3d.py agrees with the official jsonschema, when it is installed.
 """
 import base64
 import contextlib
@@ -25,11 +25,11 @@ import tempfile
 sys.dont_write_bytecode = True
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-import place3d as tool  # noqa: E402
+import places3d as tool  # noqa: E402
 
 ROOT = os.path.dirname(HERE)
 EXAMPLES = os.path.join(ROOT, "examples")
-SCHEMA = json.load(open(os.path.join(ROOT, "schema", "place3d.schema.json"), encoding="utf-8"))
+SCHEMA = json.load(open(os.path.join(ROOT, "schema", "places3d.schema.json"), encoding="utf-8"))
 failures = []
 
 
@@ -87,7 +87,7 @@ def fields_defined(node, name, out):
         fields_defined(node["items"], name, out)
 
 
-paths = sorted(os.path.join(EXAMPLES, d, "place3d.json") for d in os.listdir(EXAMPLES) if os.path.isdir(os.path.join(EXAMPLES, d)))
+paths = sorted(os.path.join(EXAMPLES, d, "places3d.json") for d in os.listdir(EXAMPLES) if os.path.isdir(os.path.join(EXAMPLES, d)))
 examples = {os.path.basename(os.path.dirname(p)): json.load(open(p, encoding="utf-8")) for p in paths}
 
 # 1
@@ -148,23 +148,23 @@ def gaps(world):
 
 with tempfile.TemporaryDirectory() as folder:
     world = os.path.join(folder, "world.glb")
-    code, said = run("assemble", os.path.join(PLACED, "place3d.json"), "--inside", "-o", world)
+    code, said = run("assemble", os.path.join(PLACED, "places3d.json"), "--inside", "-o", world)
     worst, whole = gaps(world)
     check("assemble puts every mark where expected.json says", code == 0 and whole and worst < WANTED["tolerance"], f"{worst} {said}")
     listed = os.path.join(folder, "placements.json")
-    run("placements", os.path.join(PLACED, "place3d.json"), "--inside", "-o", listed)
+    run("placements", os.path.join(PLACED, "places3d.json"), "--inside", "-o", listed)
     with open(listed, encoding="utf-8") as handle:
         things = json.load(handle)["things"]
     check("placements lists every thing, each time it appears", len(things) == sum(map(len, WANTED["things"].values())))
     sys.path.insert(0, os.path.join(ROOT, "loaders", "unreal"))
-    import place3d_unreal
+    import places3d_unreal
     worst, seen = 0, {}
     for thing in things:
         spot = WANTED["things"][thing["id"]][seen.setdefault(thing["id"], 0)]
         seen[thing["id"]] += 1
         if thing["node"]:
             continue
-        (x, y, z), yaw, scale = place3d_unreal.to_unreal(thing)
+        (x, y, z), yaw, scale = places3d_unreal.to_unreal(thing)
         source = tool.Glb(os.path.join(PLACED, thing["url"]))
         for mark, at in spot.items():
             low, high = source.box(mark)
@@ -172,14 +172,28 @@ with tempfile.TemporaryDirectory() as folder:
             east, south = tool.turn((east, south), yaw)
             worst = max(worst, abs(x / 100 + east - at[0]), abs(z / 100 + up - at[1]), abs(y / 100 + south - at[2]))
     check("the positions for Unreal are the same", worst < WANTED["tolerance"], str(worst))
-    bare = copy.deepcopy(tool.load_json(os.path.join(PLACED, "place3d.json")))
+    bare = copy.deepcopy(tool.load_json(os.path.join(PLACED, "places3d.json")))
     del bare["properties"]["buildings"][0]["model"]["license"]
     bare["properties"]["buildings"][1]["model"]["url"] = "https://example.org/far.glb"
     shutil.copytree(os.path.join(PLACED, "models"), os.path.join(folder, "models"))
-    with open(os.path.join(folder, "place3d.json"), "w", encoding="utf-8") as handle:
+    with open(os.path.join(folder, "places3d.json"), "w", encoding="utf-8") as handle:
         json.dump(bare, handle)
-    code, said = run("assemble", os.path.join(folder, "place3d.json"), "-o", world)
+    code, said = run("assemble", os.path.join(folder, "places3d.json"), "-o", world)
     check("assemble leaves out what has no licence or is online, and says it", code == 1 and "straight" in said and "no licence" in said and "--models" in said, said)
+    # many projects call every file lod1.glb: the folder of the file tells them apart
+    import shutil
+    marks = [b for b in json.load(open(os.path.join(PLACED, "places3d.json"), encoding="utf-8"))["properties"]["buildings"] if b.get("model")][:2]
+    twins = {"type": "Feature", "geometry": {"type": "Point", "coordinates": [marks[0]["anchor"]["lon"], marks[0]["anchor"]["lat"]]}, "properties": {"places3d": tool.VERSION, "name": "Twins", "buildings": []}}
+    for name, mark in zip(("tower", "church"), marks):
+        os.makedirs(os.path.join(folder, "theirs", name), exist_ok=True)
+        shutil.copy(os.path.join(PLACED, mark["model"]["url"]), os.path.join(folder, "theirs", name, "lod1.glb"))
+        twins["properties"]["buildings"].append({"id": name, "anchor": mark["anchor"], "model": {"url": f"https://example.org/data/{name}/lod1.glb", "license": "MIT"}})
+    json.dump(twins, open(os.path.join(folder, "twins.json"), "w"))
+    code, said = run("assemble", os.path.join(folder, "twins.json"), "--models", os.path.join(folder, "theirs"), "-o", world)
+    check("two models with the same file name are told apart by their folder", code == 0 and "Left out" not in said, said)
+    shutil.move(os.path.join(folder, "theirs", "tower", "lod1.glb"), os.path.join(folder, "theirs", "lod1.glb"))
+    code, said = run("assemble", os.path.join(folder, "twins.json"), "--models", os.path.join(folder, "theirs"), "-o", world)
+    check("and never mixed up", "tower" in said and "same name as another model" in said and "tower/lod1.glb" in said, said)
 
 with open(os.path.join(ROOT, "tools", "samples", "meshopt.json"), encoding="utf-8") as handle:
     for sample in json.load(handle):
@@ -193,7 +207,7 @@ with open(os.path.join(ROOT, "tools", "samples", "meshopt.json"), encoding="utf-
         check(f"Meshopt {sample['mode'].lower()} {sample['filter'].lower()} {size}", got == base64.b64decode(sample["expected"]))
 
 with tempfile.TemporaryDirectory() as folder:
-    source, made = os.path.join(folder, "city.geojson"), os.path.join(folder, "place3d.json")
+    source, made = os.path.join(folder, "city.geojson"), os.path.join(folder, "places3d.json")
     square = lambda x, y: [[x, y], [x + 0.0002, y], [x + 0.0002, y + 0.0002], [x, y + 0.0002], [x, y]]
     features = [{"type": "Feature", "properties": {"h": 12.5, "n": "3", "title": "Hall"}, "geometry": {"type": "Polygon", "coordinates": [square(2, 48)]}},
                 {"type": "Feature", "properties": {"h": None, "n": 2}, "geometry": {"type": "MultiPolygon", "coordinates": [[square(2.001, 48)], [square(2.002, 48)]]}},
@@ -242,7 +256,7 @@ with tempfile.TemporaryDirectory() as folder:
     os.makedirs(os.path.join(folder, "models"))
     with open(os.path.join(EXAMPLES, "7-every-field", "models", "hall.glb"), "rb") as source, open(os.path.join(folder, "models", "hall.glb"), "wb") as copyfile:
         copyfile.write(source.read())
-    path = os.path.join(folder, "place3d.json")
+    path = os.path.join(folder, "places3d.json")
     for level, cases in (("ERROR", CASES), ("WARNING", DOUBTS)):
         for name, change, words in cases:
             data = copy.deepcopy(BASE)
@@ -285,16 +299,16 @@ with tempfile.TemporaryDirectory() as folder:
     glb = tool.Glb(os.path.join(folder, "level.glb"))
     check("a counter along a line is built, and the credit is inside", code == 0 and abs(glb.box("long_counter")[1][1] - 1.1) < 0.01 and glb.json["asset"].get("copyright", "").startswith("Data: "), text)
     check("words in any order", "bike_rack" in run("words", "bicycle rack")[1])
-    code, text = run("read", os.path.join(EXAMPLES, "5-interior", "place3d.json"), "--rooms")
+    code, text = run("read", os.path.join(EXAMPLES, "5-interior", "places3d.json"), "--rooms")
     check("read shows the levels, the doors and every model", all(w in text for w in ("(id chateau_de_chenonceau_l0)", "door at", "castle-open.glb", "measures 53.5")), text)
     for name in ("4-square", "6-complete"):
-        code, text = run("build", os.path.join(EXAMPLES, name, "place3d.json"), "-o", os.path.join(folder, "all.glb"))
+        code, text = run("build", os.path.join(EXAMPLES, name, "places3d.json"), "-o", os.path.join(folder, "all.glb"))
         glb = tool.Glb(os.path.join(folder, "all.glb"))
         check(f"build {name}", code == 0 and glb.triangles() > 1000 and glb.box()[1][1] > 5, text)
-    code, text = run("to-geojson", os.path.join(EXAMPLES, "5-interior", "place3d.json"), "--rooms", "-o", os.path.join(folder, "map.geojson"))
+    code, text = run("to-geojson", os.path.join(EXAMPLES, "5-interior", "places3d.json"), "--rooms", "-o", os.path.join(folder, "map.geojson"))
     rooms = [f for f in json.load(open(os.path.join(folder, "map.geojson"), encoding="utf-8"))["features"] if f["properties"]["layer"] == "rooms"]
     check("rooms on a map", code == 0 and len(rooms) > 20 and abs(rooms[0]["geometry"]["coordinates"][0][0][0] - 1.07) < 0.01, text)
-    code, text = run("draw", os.path.join(EXAMPLES, "5-interior", "place3d.json"), "--level", "nowhere")
+    code, text = run("draw", os.path.join(EXAMPLES, "5-interior", "places3d.json"), "--level", "nowhere")
     check("draw an unknown level", code == 1 and "Levels:" in text, text)
     osm = {"elements": [{"type": "way", "id": 1, "tags": {"building": "church", "name": "Test", "height": "12 m", "roof:shape": "gabled"},
                          "geometry": [{"lat": 45.0, "lon": 6.0}, {"lat": 45.0, "lon": 6.0002}, {"lat": 45.0001, "lon": 6.0002}, {"lat": 45.0001, "lon": 6.0}, {"lat": 45.0, "lon": 6.0}]}]}
@@ -310,9 +324,9 @@ with tempfile.TemporaryDirectory() as folder:
     still = run("validate", path)[0] == 0
     code, text = run("upgrade", path, "-o", path)
     after = json.load(open(path, encoding="utf-8"))["properties"]
-    check("0.1 is still read, and becomes 0.7", was and still and code == 0 and after["place3d"] == "0.7" and isinstance(after["buildings"][0]["sameAs"]["national"], list) and run("validate", path)[0] == 0, text)
+    check("0.1 is still read, and becomes 0.8", was and still and code == 0 and "place3d" not in after and after["places3d"] == "0.8" and isinstance(after["buildings"][0]["sameAs"]["national"], list) and run("validate", path)[0] == 0, text)
     base = {"id": "a", "anchor": {"lat": 45, "lon": 6}, "height": 9, "basis": "official", "measured": ["outline", "height"], "illustrated": ["windows", "colors"]}
-    city = {"type": "Feature", "geometry": {"type": "Point", "coordinates": [6, 45]}, "properties": {"place3d": "0.7", "name": "City", "level": "city", "url": "https://example.org", "license": {"data": "CC-BY-4.0 AND ODbL-1.0"},
+    city = {"type": "Feature", "geometry": {"type": "Point", "coordinates": [6, 45]}, "properties": {"places3d": "0.8", "name": "City", "level": "city", "url": "https://example.org", "license": {"data": "CC-BY-4.0 AND ODbL-1.0"},
             "downloads": [{"url": "https://example.org/b.geojson", "format": "geojson", "license": "CC-BY-4.0 AND ODbL-1.0"}], "measured": ["outline"], "buildings": [base]}}
 
     def says(change=None):
@@ -327,18 +341,69 @@ with tempfile.TemporaryDirectory() as folder:
     check("read says what is made up and what may be taken", code == 0 and "illustrated: windows, colors" in text and "all of them apply" in text and "b.geojson" in text, text)
     code, text = says(lambda p: p["buildings"][0].update(illustrated=["height"]))
     check("measured and illustrated at once", code == 1 and "both measured and illustrated" in text, text)
-    code, text = says(lambda p: p.update(place3d="0.2"))
+    code, text = says(lambda p: p.update(places3d="0.2"))
     check("0.2 with fields of 0.3", code == 0 and "says 0.2 but uses" in text, text)
     refused = [w for w in ("CC BY 4.0", "CC-BY-4.0 and ODbL-1.0", "MIT AND", "(MIT OR CC0-1.0", "MIT, CC0-1.0") if says(lambda p: p["license"].update(data=w))[0] == 0]
     taken = [w for w in ("MIT", "(MIT OR CC0-1.0) AND ODbL-1.0", "GPL-3.0-only WITH Classpath-exception-2.0", "LicenseRef-mine") if says(lambda p: p["license"].update(data=w))[0]]
     check("how licences are written", not refused and not taken, f"{refused} {taken}")
-    for number in ("0.2", "0.3", "0.4"):
+    for number in ("0.2", "0.3", "0.4", "0.5", "0.6", "0.7"):
         earlier = json.load(open(os.path.join(ROOT, "schema", number, "place3d.schema.json"), encoding="utf-8"))
         card = copy.deepcopy(examples["1-card"])
         card["properties"].pop("image", None)
-        card["properties"]["place3d"] = number
+        card["properties"] = {"place3d": number, **{k: v for k, v in card["properties"].items() if k != "places3d"}}  # the name it had then
         json.dump(card, open(path, "w", encoding="utf-8"))
-        check(number + " is still read", not tool.Schema(earlier).check(card, earlier) and run("validate", path)[0] == 0)
+        code, text = run("validate", path)
+        check(number + " is still read, and says until when", not tool.Schema(earlier).check(card, earlier) and code == 0 and f"{number} is an old version" in text and "old name" in text and "2027-12-31" in text, text)
+    table = json.load(open(os.path.join(ROOT, "schema", "versions.json"), encoding="utf-8"))
+    known = tool.load_json(os.path.join(ROOT, "schema", "places3d.schema.json"))["properties"]["properties"]["properties"]["places3d"]["enum"]
+    check("every version is in the table, with its end", table["current"] == tool.VERSION and sorted(v["version"] for v in table["versions"]) == sorted(known)
+          and all(v["readUntil"] >= str(int(v["replaced"][:4]) + 1) + v["replaced"][4:] for v in table["versions"] if v["status"] == "old") and all(os.path.isdir(os.path.join(ROOT, "schema", v["version"])) for v in table["versions"] if v["status"] == "old"))
+    late = tool.Report()
+    tool.check_age(tool.Place(path), late, today="2028-01-01")
+    check("after that date, it is a warning, never an error", late.count("warning") == 2 and not late.count("error"))
+    check("the name of the file counts too", (json.dump(city, open(os.path.join(folder, "place3d.json"), "w")), run("validate", os.path.join(folder, "place3d.json")))[1][1].count("old name") == 1)
+    code, text = says()
+    check("a file of today says nothing about its age", "old " not in text and "working on" not in text, text)
+    # the working version, beside the one everybody reads
+    json.dump(city, open(path, "w"))
+    trial = os.path.join(folder, "places3d.next.json")
+    code, text = run("upgrade", path, "--next", "-o", trial)
+    following = json.load(open(trial, encoding="utf-8"))
+    check("upgrade --next writes the working version", code == 0 and following["properties"]["places3d"] == table["next"], text)
+    code, text = run("validate", trial)
+    check("it is valid, with a warning", code == 0 and "may change any day" in text, text)
+    shared = {"url": "https://example.org/a.glb", "license": "PolyForm-Small-Business-1.0.0", "paidUse": "https://example.org/licence"}
+    following["properties"]["buildings"][0]["model"] = shared
+    json.dump(following, open(trial, "w"))
+    code, text = run("validate", trial)
+    check("a new field is accepted there", code == 0, text)
+    code, text = run("upgrade", trial, "-o", os.path.join(folder, "back.json"))
+    check("and stops the way back while the current version does not know it", code == 1 and "paidUse" in text and not os.path.exists(os.path.join(folder, "back.json")), text)
+    code, text = says(lambda p: p["buildings"][0].update(model=shared))
+    check("the current version refuses it", code == 1 and "paidUse" in text, text)
+    following["properties"]["buildings"][0]["model"].pop("paidUse")
+    json.dump(following, open(trial, "w"))
+    code, text = run("upgrade", trial, "-o", os.path.join(folder, "back.json"))
+    check("without it, the way back is open", code == 0 and json.load(open(os.path.join(folder, "back.json"), encoding="utf-8"))["properties"]["places3d"] == tool.VERSION, text)
+    wheel = {"id": "wheel", "object": "ferris_wheel", "anchor": {"lat": 47.6, "lon": -122.3}, "replaces": ["way/396606878"]}
+    code, text = says(lambda p: p.setdefault("objects", []).append(wheel))
+    check("an object cannot hide the map in the current version", code == 1 and "replaces" in text, text)
+    following["properties"].setdefault("objects", []).append(wheel)
+    json.dump(following, open(trial, "w"))
+    code, text = run("validate", trial)
+    check("it can in the working version", code == 0, text)
+    for name in ("london", "seattle"):
+        path_of = os.path.join(ROOT, "trials", name, "places3d")
+        now, later = (json.load(open(path_of + end, encoding="utf-8"))["properties"] for end in (".json", ".next.json"))
+        for thing in later["objects"]:
+            thing.pop("replaces", None)
+        later["places3d"] = now["places3d"]
+        check(f"the trial of {name} says the same in both versions", now == later)
+    code, text = says(lambda p: p.update(places3d="0.8-next"))
+    check("a working version that is over is refused", code == 1, text)
+    import subprocess
+    was = subprocess.run([sys.executable, os.path.join(ROOT, "tools", "place3d.py"), "validate", os.path.join(EXAMPLES, "1-card", "places3d.json")], capture_output=True, text=True)
+    check("the old command still works, and says so", was.returncode == 0 and "now called places3d.py" in was.stderr, was.stderr)
 
 # 6
 try:

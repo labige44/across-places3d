@@ -1,0 +1,104 @@
+{
+  "type": "Feature",
+  "geometry": {
+    "type": "Point",
+    "coordinates": [
+      -122.34249,
+      47.60615
+    ]
+  },
+  "properties": {
+    "places3d": "0.9-next",
+    "name": "Open Seattle, the Great Wheel",
+    "description": "The Great Wheel of Open Seattle, drawn again as a .glb from the figures of its authors. Its pier is not included.",
+    "country": "US",
+    "level": "building",
+    "kind": "city",
+    "period": "present",
+    "repository": "https://github.com/mjspeck/open-seattle",
+    "license": {
+      "code": "MIT",
+      "models": "MIT"
+    },
+    "authors": [
+      {
+        "name": "Open Seattle contributors",
+        "url": "https://github.com/mjspeck/open-seattle"
+      }
+    ],
+    "sources": [
+      {
+        "name": "U.S. Geological Survey, 3D Elevation Program",
+        "url": "https://www.usgs.gov/3d-elevation-program",
+        "used": "place, heading, legs, canopy and deck, to about 0.5 m"
+      },
+      {
+        "name": "OpenStreetMap contributors",
+        "url": "https://www.openstreetmap.org/copyright",
+        "license": "ODbL-1.0",
+        "used": "checked against its outline"
+      }
+    ],
+    "updated": "2026-12-31",
+    "objects": [
+      {
+        "id": "great_wheel",
+        "name": "Seattle Great Wheel",
+        "object": "ferris_wheel",
+        "anchor": {
+          "lat": 47.6061458,
+          "lon": -122.3424881,
+          "altitude": 5.3
+        },
+        "sameAs": {
+          "osm": "way/1582075567",
+          "wikidata": "Q7442108"
+        },
+        "replaces": [
+          "node/1809238334",
+          "way/1582075567",
+          "way/396606878"
+        ],
+        "model": {
+          "url": "models/great_wheel.glb",
+          "triangles": 8403,
+          "bytes": 338016,
+          "sha256": "f32178d25acede7601c3eb9d04928a1047a39943ecd5e014b13d504b82be29f1",
+          "requires": [
+            "KHR_mesh_quantization"
+          ],
+          "license": "MIT",
+          "credits": [
+            {
+              "name": "Open Seattle contributors",
+              "url": "https://github.com/mjspeck/open-seattle/blob/3ce795b5923caf51455c8d1e14e54ed4f23f541e/src/world/great-wheel.ts",
+              "license": "MIT",
+              "role": "models"
+            },
+            {
+              "name": "U.S. Geological Survey",
+              "url": "https://www.usgs.gov/3d-elevation-program",
+              "role": "measures"
+            }
+          ],
+          "size": [
+            75.42,
+            61.54,
+            54.63
+          ],
+          "qualities": {
+            "light": {
+              "url": "models/great_wheel-light.glb",
+              "triangles": 2297,
+              "bytes": 100100,
+              "sha256": "e8fed9283c56d54ccd2bbb3411fe8e1b74a1985b4d5faede5f0232ecff0b3579",
+              "requires": [
+                "KHR_mesh_quantization"
+              ]
+            }
+          }
+        }
+      }
+    ]
+  }
+}

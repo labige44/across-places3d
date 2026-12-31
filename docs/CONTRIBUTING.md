@@ -8,7 +8,7 @@ Add one `Feature` to `list/places.geojson`, or open an "Add a project" issue and
 
 - The place is real.
 - Facts only: name, place, link, licence.
-- An image only if your `place3d.json` declares it, with its licence and credit.
+- An image only if your `places3d.json` declares it, with its licence and credit.
 - No personal data beyond the public link to the project.
 - No project that copies someone else's work: it is removed as soon as it is reported.
 - One entry per project, sorted by the place's name.
@@ -37,11 +37,11 @@ See [sources](../sources/README.md).
 
 ## Change the format
 
-Open a "Change the format" issue with **a real case that the current version cannot describe**: the place, what you want to say, who will read it. A field enters the format when it serves two different projects.
+Open a "Change the format" issue with **a real case that the current version cannot describe**: the place, what you want to say, who will read it. It first goes into the [working version](VERSIONS.md#how-an-idea-gets-in), and enters the format when it serves two different projects.
 
 ## Try an engine
 
-Unity and Unreal are written but not tried. Load [example 8](../examples/8-placement/place3d.json) with the [loader](../loaders/README.md), compare with [expected.json](../examples/8-placement/expected.json), and open an issue with the version of your engine and what you saw. A picture is enough.
+Unity and Unreal are written but not tried. Load [example 8](../examples/8-placement/places3d.json) with the [loader](../loaders/README.md), compare with [expected.json](../examples/8-placement/expected.json), and open an issue with the version of your engine and what you saw. A picture is enough.
 
 ## Check your changes
 

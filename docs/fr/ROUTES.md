@@ -159,9 +159,9 @@ C'est assez pour un jeu ou un dessin. **Pas pour conduire une vraie voiture, ni 
 Une commande transforme les routes en voies, en mètres :
 
 ```sh
-python3 tools/place3d.py from-osm carte.json --download --bbox 48.8716,2.2917,48.8760,2.2984 --country FR --built-up yes --name "Place de l'Étoile" --repository https://github.com/vous/votre-jeu -o place3d.json
-python3 tools/place3d.py roads place3d.json -o roads.json
-python3 tools/place3d.py build place3d.json --cars -o monde.glb      # le monde, avec des voitures immobiles pour voir
+python3 tools/places3d.py from-osm carte.json --download --bbox 48.8716,2.2917,48.8760,2.2984 --country FR --built-up yes --name "Place de l'Étoile" --repository https://github.com/vous/votre-jeu -o places3d.json
+python3 tools/places3d.py roads places3d.json -o roads.json
+python3 tools/places3d.py build places3d.json --cars -o monde.glb      # le monde, avec des voitures immobiles pour voir
 ```
 
 `roads.json` contient trois listes. Deux sont déjà prêtes : [Paris](../../examples/9-paris-etoile/roads.json), [Londres](../../examples/10-london-trafalgar/roads.json).

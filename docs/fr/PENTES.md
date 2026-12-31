@@ -8,7 +8,7 @@
 |---|---|
 | ![Montmartre à plat](../../.github/img/slope-paris-flat.jpg) | ![Montmartre et sa butte](../../.github/img/slope-paris.jpg) |
 
-*[Exemple 13](../../examples/13-paris-montmartre/place3d.json) : 66 m entre le boulevard et le sommet. Carte © les contributeurs d'OpenStreetMap, ODbL 1.0. Altitudes : IGN, RGE ALTI, Licence Ouverte 2.0.*
+*[Exemple 13](../../examples/13-paris-montmartre/places3d.json) : 66 m entre le boulevard et le sommet. Carte © les contributeurs d'OpenStreetMap, ODbL 1.0. Altitudes : IGN, RGE ALTI, Licence Ouverte 2.0.*
 
 1. [Obtenir la forme du sol](#1-obtenir-la-forme-du-sol)
 2. [Trois façons de se poser sur une pente](#2-trois-façons-de-se-poser-sur-une-pente)
@@ -21,8 +21,8 @@
 ## 1. Obtenir la forme du sol
 
 ```sh
-python3 tools/place3d.py terrain place3d.json --download ign      # la France, précis
-python3 tools/place3d.py terrain place3d.json --download world    # partout, moins précis
+python3 tools/places3d.py terrain places3d.json --download ign      # la France, précis
+python3 tools/places3d.py terrain places3d.json --download world    # partout, moins précis
 ```
 
 Une petite image est écrite à côté du fichier : plus un point est clair, plus le sol est haut. La licence et le crédit sont écrits aussi. `--size LARGEUR PROFONDEUR` sert quand le lieu n'est qu'un point, `--step 2` donne un sol plus fin.
@@ -33,7 +33,7 @@ Vous avez déjà la vôtre ? Écrivez-la dans `terrain.heightmap` : un PNG gris 
 
 ![Deux maisons et un pont couvert à flanc de colline](../../.github/img/slope-three.jpg)
 
-*[Exemple 14](../../examples/14-slope/place3d.json), une colline inventée. De gauche à droite : `keep`, `level`, `over`.*
+*[Exemple 14](../../examples/14-slope/places3d.json), une colline inventée. De gauche à droite : `keep`, `level`, `over`.*
 
 | `ground.fit` | Ce que devient le sol | Quand |
 |---|---|---|
@@ -59,7 +59,7 @@ Vous avez déjà la vôtre ? Écrivez-la dans `terrain.heightmap` : un PNG gris 
 ## 3. Voir ce qui ne va pas
 
 ```sh
-python3 tools/place3d.py terrain place3d.json
+python3 tools/places3d.py terrain places3d.json
 ```
 
 La commande donne le point le plus bas et le plus haut, les bâtiments qui laisseraient un vide et de combien, puis les rues et les escaliers les plus raides. `validate` prévient quand une altitude ne va pas avec le sol, ou quand `level` creuserait une falaise.
@@ -69,8 +69,8 @@ La commande donne le point le plus bas et le plus haut, les bâtiments qui laiss
 ## 4. Faire la 3D
 
 ```sh
-python3 tools/place3d.py assemble place3d.json --ground --terrain -o lieu.glb   # avec les modèles
-python3 tools/place3d.py build place3d.json --terrain -o lieu.glb               # seulement des volumes simples
+python3 tools/places3d.py assemble places3d.json --ground --terrain -o lieu.glb   # avec les modèles
+python3 tools/places3d.py build places3d.json --terrain -o lieu.glb               # seulement des volumes simples
 ```
 
 Sans `--terrain`, tout est posé sur un sol plat, comme avant.

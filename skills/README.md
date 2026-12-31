@@ -6,13 +6,13 @@ Seven [Agent Skills](https://agentskills.io): folders with instructions and a sm
 
 | Skill | What it does |
 |---|---|
-| [place3d-write](place3d-write/SKILL.md) | describes a place: the outdoors first, then its buildings, its rooms if needed |
-| [place3d-roads](place3d-roads/SKILL.md) | roads, lanes, stops, roundabouts, side of the road, speed limits, and cars that follow them in a game |
-| [place3d-measure](place3d-measure/SKILL.md) | plans and lists of sizes, in metres or in feet, in French or in English |
-| [place3d-read](place3d-read/SKILL.md) | says what a place contains and what may be reused, looks for an existing model before making one |
-| [place3d-validate](place3d-validate/SKILL.md) | checks a file and its models, explains and repairs |
-| [place3d-convert](place3d-convert/SKILL.md) | from OpenStreetMap or a GeoJSON, to 3D, to one file for any engine, to a map |
-| [place3d-improve](place3d-improve/SKILL.md) | makes a model better version after version, replaces it, goes back, asks its origin whether there is a newer one |
+| [places3d-write](places3d-write/SKILL.md) | describes a place: the outdoors first, then its buildings, its rooms if needed |
+| [places3d-roads](places3d-roads/SKILL.md) | roads, lanes, stops, roundabouts, side of the road, speed limits, and cars that follow them in a game |
+| [places3d-measure](places3d-measure/SKILL.md) | plans and lists of sizes, in metres or in feet, in French or in English |
+| [places3d-read](places3d-read/SKILL.md) | says what a place contains and what may be reused, looks for an existing model before making one |
+| [places3d-validate](places3d-validate/SKILL.md) | checks a file and its models, explains and repairs |
+| [places3d-convert](places3d-convert/SKILL.md) | from OpenStreetMap or a GeoJSON, to 3D, to one file for any engine, to a map |
+| [places3d-improve](places3d-improve/SKILL.md) | makes a model better version after version, replaces it, goes back, asks its origin whether there is a newer one |
 
 Each folder is complete: it carries the program, the schema, the words and the rules of the roads. It needs Python 3.9 or later, and nothing else.
 
@@ -22,7 +22,7 @@ Each folder is complete: it carries the program, the schema, the words and the r
 
 ```sh
 claude plugin marketplace add labige44/across-places3d
-claude plugin install place3d@across-places3d
+claude plugin install places3d@across-places3d
 ```
 
 **One skill, or another assistant**: copy its folder where your assistant looks for skills. For Claude Code it is `.claude/skills/` in your project, or `~/.claude/skills/` for all of them.
@@ -38,7 +38,7 @@ claude plugin install place3d@across-places3d
 - "Is there already a 3D model of the Sagrada Família that I can use?"
 - "Make this fountain look better, without breaking my game."
 - "Are the trees and the cars of my world up to date?"
-- "My building appears lying on its side. What is wrong with my place3d.json?"
+- "My building appears lying on its side. What is wrong with my places3d.json?"
 
 ## Safety
 

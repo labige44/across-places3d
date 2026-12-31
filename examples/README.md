@@ -4,7 +4,7 @@ The outdoors first, then the smallest files, then the inside. All are valid, and
 
 ## The outdoors
 
-### [Place de l'Étoile, Paris](9-paris-etoile/place3d.json)
+### [Place de l'Étoile, Paris](9-paris-etoile/places3d.json)
 
 Twelve avenues, a ring with eight lanes and no painted line that gives way to whoever arrives, traffic on the right.
 
@@ -14,7 +14,7 @@ Twelve avenues, a ring with eight lanes and no painted line that gives way to wh
 
 [Sizes](9-paris-etoile/measures.md) · [Lanes for a game](9-paris-etoile/roads.json) · [Moving traffic](9-paris-etoile/traffic.svg) · in French: [plan](9-paris-etoile/plan.fr.svg), [sizes in metres](9-paris-etoile/measures.fr.md)
 
-### [Trafalgar Square, London](10-london-trafalgar/place3d.json)
+### [Trafalgar Square, London](10-london-trafalgar/places3d.json)
 
 Traffic on the left, limits in miles per hour, a square with its statues, benches and lamps.
 
@@ -24,7 +24,7 @@ Traffic on the left, limits in miles per hour, a square with its statues, benche
 
 [Sizes](10-london-trafalgar/measures.md) · [Lanes for a game](10-london-trafalgar/roads.json) · [Moving traffic](10-london-trafalgar/traffic.svg) · in French: [plan](10-london-trafalgar/plan.fr.svg), [sizes in metres](10-london-trafalgar/measures.fr.md)
 
-### [Montmartre, Paris](13-paris-montmartre/place3d.json)
+### [Montmartre, Paris](13-paris-montmartre/places3d.json)
 
 A hill: 66 m from the boulevard to the top, stairs at 43 %, houses held by their base. Its métro door leads to the Étoile.
 
@@ -34,7 +34,7 @@ A hill: 66 m from the boulevard to the top, stairs at 43 %, houses held by their
 
 [Sizes and slopes](13-paris-montmartre/measures.md) · [How slopes work](../docs/SLOPES.md) · in French: [plan](13-paris-montmartre/plan.fr.svg), [sizes in metres](13-paris-montmartre/measures.fr.md)
 
-### [Place Stanislas, Nancy](4-square/place3d.json)
+### [Place Stanislas, Nancy](4-square/places3d.json)
 
 A square for people on foot: ground, streets, buildings, trees, lamps.
 
@@ -50,9 +50,9 @@ A square for people on foot: ground, streets, buildings, trees, lamps.
 |---|---|---|
 | ![A block with a square opening](../.github/img/version-arc-v1.jpg) | ![The Arc with its vaults and statues](../.github/img/version-arc-v2.jpg) | ![The Arc with its blocks of stone](../.github/img/version-arc-v3.jpg) |
 
-- **[Place de l'Étoile](9-paris-etoile/place3d.json)** holds every version of its Arc, its trees and its cars. Look: `python3 tools/place3d.py versions examples/9-paris-etoile/place3d.json`.
-- **[Trees and cars to take](11-trees-and-cars/place3d.json)** is a collection. The Étoile, Trafalgar Square and Archtown take theirs from it.
-- **[Archtown](12-another-world/place3d.json)** is an invented town, **behind on purpose**: six things have a newer version at their author's, and two can also be had in light. Copy it, then try `outdated` and `update`.
+- **[Place de l'Étoile](9-paris-etoile/places3d.json)** holds every version of its Arc, its trees and its cars. Look: `python3 tools/places3d.py versions examples/9-paris-etoile/places3d.json`.
+- **[Trees and cars to take](11-trees-and-cars/places3d.json)** is a collection. The Étoile, Trafalgar Square and Archtown take theirs from it.
+- **[Archtown](12-another-world/places3d.json)** is an invented town, **behind on purpose**: six things have a newer version at their author's, and two can also be had in light. Copy it, then try `outdated` and `update`.
 
 The recipes are here too: [the Arc](9-paris-etoile/recipes/arc.py), [the trees](11-trees-and-cars/recipes/trees.py), [the cars](11-trees-and-cars/recipes/cars.py). They draw with [tools/shapes.py](../tools/shapes.py): boxes, vaults, trunks, wheels, and pictures made by numbers. Each can draw a [light or a detailed quality](../docs/QUALITY.md) of the same thing. Change one, run it, and `add` the next number. Or use Blender, or any other tool: the format does not care. [How it works](../docs/IMPROVE.md).
 
@@ -60,20 +60,20 @@ The recipes are here too: [the Arc](9-paris-etoile/recipes/arc.py), [the trees](
 
 | | What it shows | Real? |
 |---|---|---|
-| [1. A card](1-card/place3d.json) | The minimum: a project, its position, its link, its licence. Barcelona 3D | yes |
-| [2. A building](2-building/place3d.json) | Outline, height, numbers in two countries, a `.glb` to share. Castle of Saint-Gingolph | yes |
-| [3. Shared models](3-shared-models/place3d.json) | Seven files by someone else, described where they are and put right with `adjust`. Barcelona 3D | yes |
-| [4. A square](4-square/place3d.json) | Ground, streets, buildings, trees, lamps. Made in one command. Place Stanislas, Nancy | yes |
-| [5. An interior](5-interior/place3d.json) | Four levels, rooms, doors, stairs, and two `.glb`. Castle of Chenonceau | yes |
-| [6. A castle in its gardens](6-complete/place3d.json) | The castle of example 5 reused in its gardens, with a visit, viewpoints and materials | yes |
-| [7. Every field](7-every-field/place3d.json) | An invented hamlet in the ocean that uses every field once, to test a reader. Its addresses in `example.org` lead nowhere | **no** |
-| [8. Placement](8-placement/place3d.json) | Figures in the ocean, turned and placed in every way, and [where each must stand](8-placement/expected.json), to test a loader | **no** |
-| [9. A big roundabout](9-paris-etoile/place3d.json) | Roads, lanes, lights and limits, on the right. Place de l'Étoile, Paris | yes |
-| [10. A district](10-london-trafalgar/place3d.json) | The same on the left, in miles per hour. Trafalgar Square, London | yes |
-| [11. A collection](11-trees-and-cars/place3d.json) | Three trees and five cars to take, that stand nowhere, each with its versions and a light quality | **no** |
-| [12. Another world](12-another-world/place3d.json) | A game world that took its arch, trees and cars elsewhere, and is not up to date | **no** |
-| [13. A hill](13-paris-montmartre/place3d.json) | The real slope, streets, stairs and contour lines, an architect, a door to example 9. Montmartre, Paris | yes |
-| [14. Three ways to stand](14-slope/place3d.json) | The same house on a slope and on ground made flat, and a bridge that passes over | **no** |
+| [1. A card](1-card/places3d.json) | The minimum: a project, its position, its link, its licence. Barcelona 3D | yes |
+| [2. A building](2-building/places3d.json) | Outline, height, numbers in two countries, a `.glb` to share. Castle of Saint-Gingolph | yes |
+| [3. Shared models](3-shared-models/places3d.json) | Seven files by someone else, described where they are and put right with `adjust`. Barcelona 3D | yes |
+| [4. A square](4-square/places3d.json) | Ground, streets, buildings, trees, lamps. Made in one command. Place Stanislas, Nancy | yes |
+| [5. An interior](5-interior/places3d.json) | Four levels, rooms, doors, stairs, and two `.glb`. Castle of Chenonceau | yes |
+| [6. A castle in its gardens](6-complete/places3d.json) | The castle of example 5 reused in its gardens, with a visit, viewpoints and materials | yes |
+| [7. Every field](7-every-field/places3d.json) | An invented hamlet in the ocean that uses every field once, to test a reader. Its addresses in `example.org` lead nowhere | **no** |
+| [8. Placement](8-placement/places3d.json) | Figures in the ocean, turned and placed in every way, and [where each must stand](8-placement/expected.json), to test a loader | **no** |
+| [9. A big roundabout](9-paris-etoile/places3d.json) | Roads, lanes, lights and limits, on the right. Place de l'Étoile, Paris | yes |
+| [10. A district](10-london-trafalgar/places3d.json) | The same on the left, in miles per hour. Trafalgar Square, London | yes |
+| [11. A collection](11-trees-and-cars/places3d.json) | Three trees and five cars to take, that stand nowhere, each with its versions and a light quality | **no** |
+| [12. Another world](12-another-world/places3d.json) | A game world that took its arch, trees and cars elsewhere, and is not up to date | **no** |
+| [13. A hill](13-paris-montmartre/places3d.json) | The real slope, streets, stairs and contour lines, an architect, a door to example 9. Montmartre, Paris | yes |
+| [14. Three ways to stand](14-slope/places3d.json) | The same house on a slope and on ground made flat, and a bridge that passes over | **no** |
 
 ## The inside: Chenonceau
 
@@ -94,7 +94,7 @@ The other levels: [cellars](5-interior/level-b1.svg), [first floor](5-interior/l
 - In Chenonceau, the heights of the floors are **estimated**, and there is no furniture.
 - **The Arc de Triomphe**: its outside comes from the map, its two vaults from published sizes ([Wikipedia](https://fr.wikipedia.org/wiki/Arc_de_triomphe_de_l%27%C3%89toile)). Its statues, its reliefs and its stones are drawn to suggest them, not copied.
 - **The trees and the cars** are the same everywhere: the place says where a tree stands, not what this one looks like. The cars have no brand.
-- The other buildings are plain volumes, by `place3d.py build`. They show the format, not the beauty of the places.
+- The other buildings are plain volumes, by `places3d.py build`. They show the format, not the beauty of the places.
 
 ## Licences
 

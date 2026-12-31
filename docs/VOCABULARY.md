@@ -1,17 +1,17 @@
 # Every word
 
-Written by `tools/sync.py` from [vocabulary.json](../vocabulary/vocabulary.json): do not edit by hand. 1162 words in 14 lists, in English and French.
+Written by `tools/sync.py` from [vocabulary.json](../vocabulary/vocabulary.json): do not edit by hand. 1163 words in 14 lists, in English and French.
 
 **The lists are open.** Use the closest word. If none fits, write your own in the same style (`lower_case_with_underscores`): the file stays valid, the checker only says that other tools may not know it. Then [open an issue](CONTRIBUTING.md#add-a-word) so that it joins the list.
 
-Search from the command line: `python3 tools/place3d.py words bench`.
+Search from the command line: `python3 tools/places3d.py words bench`.
 
 Neighbour lists are accepted where it makes sense: an object may take a building or area word (a small kiosk, a flower bed), a place may take a building or area word (a castle, a park), a material may take a surface word (grass, asphalt).
 
 The last column is the OpenStreetMap tag with the same meaning, when there is one.
 
 - [object](#object): what a thing is (`objects[].object`), 498 words
-- [building](#building): what a building is (`buildings[].kind`), 140 words
+- [building](#building): what a building is (`buildings[].kind`), 141 words
 - [area](#area): what a piece of ground is (`areas[].kind`), 77 words
 - [way](#way): what a way is (`ways[].kind`), 42 words
 - [surface](#surface): what the ground is made of (`surface`), 26 words
@@ -866,6 +866,7 @@ What a building is. Field: `buildings[].kind`.
 | Word | English | French | OpenStreetMap |
 |---|---|---|---|
 | `castle` | Castle | Château fort | `historic=castle` |
+| `memorial` | Memorial one can walk in | Mémorial où l'on entre |  |
 | `palace` | Palace | Palais | `building=palace` |
 | `manor` | Manor | Manoir | `historic=manor` |
 | `fort` | Fort | Fort | `historic=fort` |

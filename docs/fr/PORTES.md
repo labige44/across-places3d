@@ -8,11 +8,11 @@
 "gateways": [{
   "id": "metro_anvers", "name": "Anvers", "by": ["metro"], "lines": ["2"],
   "anchor": { "lat": 48.88288, "lon": 2.34406 },
-  "to": ["https://raw.githubusercontent.com/labige44/across-places3d/master/examples/9-paris-etoile/place3d.json#metro_etoile"]
+  "to": ["https://raw.githubusercontent.com/labige44/across-places3d/master/examples/9-paris-etoile/places3d.json#metro_etoile"]
 }]
 ```
 
-*Une vraie porte : la ligne 2 relie Montmartre ([exemple 13](../../examples/13-paris-montmartre/place3d.json)) et l'Étoile ([exemple 9](../../examples/9-paris-etoile/place3d.json)).*
+*Une vraie porte : la ligne 2 relie Montmartre ([exemple 13](../../examples/13-paris-montmartre/places3d.json)) et l'Étoile ([exemple 9](../../examples/9-paris-etoile/places3d.json)).*
 
 | Champ | Ce qu'il dit |
 |---|---|
@@ -31,7 +31,7 @@
 ## Vérifier les portes
 
 ```sh
-python3 tools/place3d.py gateways place3d.json
+python3 tools/places3d.py gateways places3d.json
 ```
 
 La commande ouvre l'autre fichier, cherche la porte, donne la distance, et dit si elle ramène ici. Rien n'est modifié.

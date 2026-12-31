@@ -22,7 +22,7 @@ import tempfile
 sys.dont_write_bytecode = True
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-import place3d as tool  # noqa: E402
+import places3d as tool  # noqa: E402
 
 ROOT = os.path.dirname(HERE)
 failures = []
@@ -45,7 +45,7 @@ def run(*args):
     return code or 0, out.getvalue() + err.getvalue()
 
 
-def example(name, file="place3d.json"):
+def example(name, file="places3d.json"):
     return os.path.join(ROOT, "examples", name, file)
 
 
@@ -164,7 +164,7 @@ with tempfile.TemporaryDirectory() as folder:
         """Two streets that cross at zero, 100 m each way; the one from the south has a stop sign."""
         line = lambda *points: {"type": "LineString", "coordinates": [degrees(*p) for p in points]}
         return {"type": "Feature", "geometry": {"type": "Point", "coordinates": degrees(0, 0)}, "properties": {
-            "place3d": "0.7", "name": "Crossroads", "level": "district", "url": "https://example.org", "country": country, "origin": {"lat": 48, "lon": 2}, "traffic": {"builtUp": True},
+            "places3d": "0.8", "name": "Crossroads", "level": "district", "url": "https://example.org", "country": country, "origin": {"lat": 48, "lon": 2}, "traffic": {"builtUp": True},
             "ways": [{"id": "west_east", "kind": "street", "class": "main", "lanes": 2, "width": 6.5, "geometry": line((-100, 0), (0, 0), (100, 0))},
                      {"id": "south_north", "kind": "street", "class": "local", "lanes": 2, "width": 6, "geometry": line((0, 100), (0, 0), (0, -100)),
                       "controls": [{"kind": "stop", "anchor": dict(zip(("lon", "lat"), degrees(0, 6))), "direction": "forward"}]}], **more}}
@@ -173,9 +173,9 @@ with tempfile.TemporaryDirectory() as folder:
         place = crossroads(country, **more)
         if change:
             change(place["properties"])
-        with open(made("place3d.json"), "w", encoding="utf-8") as handle:
+        with open(made("places3d.json"), "w", encoding="utf-8") as handle:
             json.dump(place, handle)
-        return made("place3d.json")
+        return made("places3d.json")
     for country, side, limit in (("FR", 1, 50), ("GB", -1, 48.28)):
         net = network(cross(country))
         north = next(l for l in net["lanes"] if l["road"].startswith("south_north") and l["line"][0][1] > 90)
@@ -202,7 +202,7 @@ with tempfile.TemporaryDirectory() as folder:
     check("no sign, town or not unknown: no speed", "speed" not in net["roads"][0] and net["roads"][0]["speedFrom"] == "unknown")
     code, said = run("roads", cross("FR", lambda p: (p.pop("country"), p["traffic"].pop("side", None))), "-o", made("x.json"))
     check("no country: the tool asks, it does not choose", code == 1 and "--side" in said, said)
-    check("and takes the side it is given", network(made("place3d.json"), "--side", "left")["side"] == "left")
+    check("and takes the side it is given", network(made("places3d.json"), "--side", "left")["side"] == "left")
     bridge = lambda p: p["ways"][1].update(layer=1, geometry={"type": "LineString", "coordinates": [degrees(0.4, 100), degrees(0.4, -100)]}, controls=[])
     check("a bridge does not meet the road below", not any(len(j["roads"]) > 1 for j in network(cross("FR", bridge))["junctions"]))
 
@@ -217,7 +217,7 @@ with tempfile.TemporaryDirectory() as folder:
         ("a street too narrow for its lanes", "FR", lambda p: p["ways"][0].update(width=2.5), "a car does not fit"),
         ("a limit written in mph", "GB", lambda p: p["ways"][0].update(maxspeed=30), "signs are in mph"),
         ("a turn towards nothing", "FR", lambda p: p["traffic"].update(restrictions=[{"kind": "no_left_turn", "from": "south_north", "via": zero, "to": "west_est"}]), "Did you mean \"west_east\"?"),
-        ("roads in a 0.3 file", "FR", lambda p: p.update(place3d="0.3"), "says 0.3 but uses"),
+        ("roads in a 0.3 file", "FR", lambda p: p.update(places3d="0.3"), "says 0.3 but uses"),
         ("a class that does not exist", "FR", lambda p: p["ways"][0].update({"class": "primary"}), "must be one of"),
     ]
     code, said = run("validate", cross("FR"))
@@ -284,13 +284,13 @@ with tempfile.TemporaryDirectory() as folder:
     osm["elements"][0]["geometry"].insert(1, spot(-66, 0))
     with open(made("osm.json"), "w", encoding="utf-8") as handle:
         json.dump(osm, handle)
-    code, said = run("from-osm", made("osm.json"), "--country", "FR", "--built-up", "yes", "--name", "Test", "--repository", "https://example.org", "-o", made("place3d.json"))
-    ways = {w.get("name", w["id"]): w for w in json.loads(read(made("place3d.json")))["properties"]["ways"]} if code == 0 else {}
+    code, said = run("from-osm", made("osm.json"), "--country", "FR", "--built-up", "yes", "--name", "Test", "--repository", "https://example.org", "-o", made("places3d.json"))
+    ways = {w.get("name", w["id"]): w for w in json.loads(read(made("places3d.json")))["properties"]["ways"]} if code == 0 else {}
     high = ways.get("High Street", {})
     check("from the map: class, number, limit", code == 0 and high.get("class") == "main" and high.get("ref") == "A1" and abs(high.get("maxspeed", 0) - 48.28) < 0.01 and high.get("maxspeedFrom", "sign") == "sign", said + json.dumps(high))
     check("from the map: the light faces the junction", [(c["kind"], c.get("direction"), c.get("inferred")) for c in high.get("controls", [])] == [("traffic_light", "forward", True)], json.dumps(high.get("controls")))
     check("from the map: painted lines or not", high.get("laneMarkings") is False, json.dumps(high))
-    check("from the map: the outline of the roadway", code == 0 and [a["kind"] for a in json.loads(read(made("place3d.json")))["properties"].get("areas", [])] == ["road"], said)
+    check("from the map: the outline of the roadway", code == 0 and [a["kind"] for a in json.loads(read(made("places3d.json")))["properties"].get("areas", [])] == ["road"], said)
     check("from the map: a roundabout", any(w.get("ring") == "roundabout" and w.get("oneway") for w in ways.values()), json.dumps(list(ways.values()))[:400])
     back = [w for w in ways.values() if w.get("oneway") and not w.get("ring")]
     check("from the map: a one-way street written backwards is turned over", len(back) == 1 and back[0]["geometry"]["coordinates"][0][1] > back[0]["geometry"]["coordinates"][-1][1], json.dumps(back))

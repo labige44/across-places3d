@@ -39,9 +39,9 @@ Rounding: one decimal under 20 m or 10 ft, none above. A sharper number would cl
 6. **"Drawn from the map, not measured on site"**, unless someone really measured.
 
 ```sh
-python3 tools/place3d.py draw place3d.json -o plan.svg                    # feet and metres
-python3 tools/place3d.py draw place3d.json --lang fr -o plan.fr.svg       # metres, in French
-python3 tools/place3d.py draw place3d.json --units metric -o plan.svg     # metres, in English
+python3 tools/places3d.py draw places3d.json -o plan.svg                    # feet and metres
+python3 tools/places3d.py draw places3d.json --lang fr -o plan.fr.svg       # metres, in French
+python3 tools/places3d.py draw places3d.json --units metric -o plan.svg     # metres, in English
 ```
 
 ## The list of sizes
@@ -49,7 +49,7 @@ python3 tools/place3d.py draw place3d.json --units metric -o plan.svg     # metr
 The same thing as a table, to read or to print: roads, roundabouts, lights, buildings, grounds and rooms.
 
 ```sh
-python3 tools/place3d.py measure place3d.json -o measures.md
+python3 tools/places3d.py measure places3d.json -o measures.md
 ```
 
 See [Trafalgar Square](../examples/10-london-trafalgar/measures.md) and [Place de l'Étoile](../examples/9-paris-etoile/measures.md).

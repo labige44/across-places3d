@@ -10,7 +10,7 @@ Ajoutez une `Feature` dans `list/places.geojson`, ou ouvrez un ticket « Add a p
 
 - Le lieu est réel.
 - Des faits seulement : nom, lieu, lien, licence.
-- Une image seulement si votre `place3d.json` la déclare, avec sa licence et son crédit.
+- Une image seulement si votre `places3d.json` la déclare, avec sa licence et son crédit.
 - Aucune donnée personnelle en dehors du lien public vers le projet.
 - Aucun projet qui copie le travail d'un autre : il est retiré dès qu'on nous le signale.
 - Une entrée par projet, classée par nom de lieu.
@@ -29,11 +29,11 @@ Ouvrez un ticket « Change the format », ou ajoutez une ligne dans `vocabulary/
 
 ## Changer le format
 
-Ouvrez un ticket « Change the format » avec **un cas réel que la version actuelle ne sait pas décrire** : le lieu, ce que vous voulez dire, qui le lira. Un champ entre dans le format quand il sert à deux projets différents.
+Ouvrez un ticket « Change the format » avec **un cas réel que la version actuelle ne sait pas décrire** : le lieu, ce que vous voulez dire, qui le lira. Il va d'abord dans la [version de travail](VERSIONS.md#comment-une-idée-entre), et entre dans le format quand il sert à deux projets différents.
 
 ## Essayer un moteur
 
-Unity et Unreal sont écrits mais pas essayés. Chargez [l'exemple 8](../../examples/8-placement/place3d.json) avec le [chargeur](../../loaders/README.md), comparez avec [expected.json](../../examples/8-placement/expected.json), et ouvrez un ticket avec la version de votre moteur et ce que vous avez vu. Une image suffit.
+Unity et Unreal sont écrits mais pas essayés. Chargez [l'exemple 8](../../examples/8-placement/places3d.json) avec le [chargeur](../../loaders/README.md), comparez avec [expected.json](../../examples/8-placement/expected.json), et ouvrez un ticket avec la version de votre moteur et ce que vous avez vu. Une image suffit.
 
 ## Contrôler ses changements
 

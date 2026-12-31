@@ -1,5 +1,5 @@
 {
-  "about": "The rules of the road that a program needs: how important a road is, which side to drive on, in which unit a speed is posted, and what applies without a sign. Read by tools/place3d.py. The pages docs/COUNTRIES.md and docs/fr/PAYS.md are written from it.",
+  "about": "The rules of the road that a program needs: how important a road is, which side to drive on, in which unit a speed is posted, and what applies without a sign. Read by tools/places3d.py. The pages docs/COUNTRIES.md and docs/fr/PAYS.md are written from it.",
   "updated": "2026-12-31",
   "classes": [
     {"key":"motorway","rank":1,"en":"Motorway","fr":"Autoroute","osm":["motorway","motorway_link"],"lanesEachWay":2,"laneWidth":3.5,"speed":"motorway","color":"#e58a6f"},

@@ -1,4 +1,4 @@
-// Cars that follow the rules of the road, from the file written by `place3d.py roads`.
+// Cars that follow the rules of the road, from the file written by `places3d.py roads`.
 // No engine needed: it only gives positions, in metres, x to the east and z to the south.
 //
 //   const traffic = new Traffic(await (await fetch('roads.json')).json(), { cars: 80 });

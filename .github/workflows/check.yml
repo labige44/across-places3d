@@ -14,5 +14,8 @@ jobs:
       - run: python3 tools/test_versions.py
       - run: python3 tools/test_slopes.py
       - run: node tools/test_traffic.mjs
-      - run: pipx run check-jsonschema --schemafile schema/place3d.schema.json examples/*/place3d.json
+      - run: pipx run check-jsonschema --schemafile schema/places3d.schema.json examples/*/places3d.json trials/*/places3d.json
+      - run: for f in trials/*/places3d.json; do python3 tools/places3d.py validate "$f" --strict || exit 1; done
+      - run: for f in trials/*/places3d.next.json; do python3 tools/places3d.py validate "$f" || exit 1; done
+      - run: pipx run check-jsonschema --schemafile schema/next/places3d.schema.json trials/*/places3d.next.json
       - run: pipx run check-jsonschema --schemafile schema/list.schema.json list/places.geojson

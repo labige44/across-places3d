@@ -8,7 +8,7 @@ Un lieu, c'est d'abord ce qu'on voit en marchant dans la rue. On commence là. L
 |---|---|
 | ![La place de l'Étoile refaite à partir de son fichier](../../.github/img/world-paris.jpg) | ![Trafalgar Square refait à partir de son fichier](../../.github/img/world-london.jpg) |
 
-*Montés par une commande à partir de [leurs](../../examples/9-paris-etoile/place3d.json) [fichiers](../../examples/10-london-trafalgar/place3d.json). Données © contributeurs OpenStreetMap, ODbL 1.0.*
+*Montés par une commande à partir de [leurs](../../examples/9-paris-etoile/places3d.json) [fichiers](../../examples/10-london-trafalgar/places3d.json). Données © contributeurs OpenStreetMap, ODbL 1.0.*
 
 ## L'ordre
 
@@ -38,12 +38,12 @@ Chaque étape tient sans la suivante. On s'arrête là où le projet n'a pas bes
 ## Le faire
 
 ```sh
-python3 tools/place3d.py from-osm carte.json --download --bbox 48.8716,2.2917,48.8760,2.2984 --country FR --built-up yes --name "Place de l'Étoile" --repository https://github.com/vous/votre-projet -o place3d.json
-python3 tools/place3d.py validate place3d.json
-python3 tools/place3d.py draw place3d.json --lang fr -o plan.svg            # le plan, avec ses mesures
-python3 tools/place3d.py measure place3d.json --lang fr -o mesures.md       # l'état des lieux
-python3 tools/place3d.py roads place3d.json -o roads.json                   # voies, stops et limites, pour un jeu
-python3 tools/place3d.py build place3d.json --cars -o lieu.glb              # la 3D
+python3 tools/places3d.py from-osm carte.json --download --bbox 48.8716,2.2917,48.8760,2.2984 --country FR --built-up yes --name "Place de l'Étoile" --repository https://github.com/vous/votre-projet -o places3d.json
+python3 tools/places3d.py validate places3d.json
+python3 tools/places3d.py draw places3d.json --lang fr -o plan.svg            # le plan, avec ses mesures
+python3 tools/places3d.py measure places3d.json --lang fr -o mesures.md       # l'état des lieux
+python3 tools/places3d.py roads places3d.json -o roads.json                   # voies, stops et limites, pour un jeu
+python3 tools/places3d.py build places3d.json --cars -o lieu.glb              # la 3D
 ```
 
 Le cadre est sud, ouest, nord, est. Moins d'un kilomètre : une place et ses rues.

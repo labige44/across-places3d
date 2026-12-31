@@ -1,0 +1,18 @@
+{
+  "about": "Which versions of places3d.json exist, and until when our tools promise to read each one. The rules are in docs/VERSIONS.md.",
+  "current": "0.8",
+  "next": "0.9-next",
+  "names": [
+    { "old": "place3d", "new": "places3d", "since": "2026-12-31", "readUntil": "2027-12-31", "where": "the name of the file, and its first word" }
+  ],
+  "versions": [
+    { "version": "0.8", "status": "current", "since": "2026-12-31" },
+    { "version": "0.7", "status": "old", "since": "2026-12-31", "replaced": "2026-12-31", "readUntil": "2027-12-31" },
+    { "version": "0.6", "status": "old", "since": "2026-12-31", "replaced": "2026-12-31", "readUntil": "2027-12-31" },
+    { "version": "0.5", "status": "old", "since": "2026-12-31", "replaced": "2026-12-31", "readUntil": "2027-12-31" },
+    { "version": "0.4", "status": "old", "since": "2026-12-31", "replaced": "2026-12-31", "readUntil": "2027-12-31" },
+    { "version": "0.3", "status": "old", "since": "2026-12-31", "replaced": "2026-12-31", "readUntil": "2027-12-31" },
+    { "version": "0.2", "status": "old", "since": "2026-12-31", "replaced": "2026-12-31", "readUntil": "2027-12-31" },
+    { "version": "0.1", "status": "old", "since": "2026-12-30", "replaced": "2026-12-31", "readUntil": "2027-12-31" }
+  ]
+}

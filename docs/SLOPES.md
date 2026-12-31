@@ -8,7 +8,7 @@
 |---|---|
 | ![Montmartre, flat](../.github/img/slope-paris-flat.jpg) | ![Montmartre with its hill](../.github/img/slope-paris.jpg) |
 
-*[Example 13](../examples/13-paris-montmartre/place3d.json): 66 m between the boulevard and the top. Map © OpenStreetMap contributors, ODbL 1.0. Heights: IGN, RGE ALTI, Licence Ouverte 2.0.*
+*[Example 13](../examples/13-paris-montmartre/places3d.json): 66 m between the boulevard and the top. Map © OpenStreetMap contributors, ODbL 1.0. Heights: IGN, RGE ALTI, Licence Ouverte 2.0.*
 
 1. [Get the shape of the ground](#1-get-the-shape-of-the-ground)
 2. [Three ways to stand on a slope](#2-three-ways-to-stand-on-a-slope)
@@ -21,8 +21,8 @@
 ## 1. Get the shape of the ground
 
 ```sh
-python3 tools/place3d.py terrain place3d.json --download ign      # France, sharp
-python3 tools/place3d.py terrain place3d.json --download world    # everywhere, less sharp
+python3 tools/places3d.py terrain places3d.json --download ign      # France, sharp
+python3 tools/places3d.py terrain places3d.json --download world    # everywhere, less sharp
 ```
 
 One small image is written beside the file: the lighter a pixel, the higher the ground. The licence and the credit are written too. Use `--size WIDTH DEPTH` when the place is only a point, and `--step 2` for a finer ground.
@@ -33,7 +33,7 @@ You have your own? Write it in `terrain.heightmap`: a grey PNG of **16 bits**, n
 
 ![Two houses and a covered bridge on a hillside](../.github/img/slope-three.jpg)
 
-*[Example 14](../examples/14-slope/place3d.json), an invented hillside. From left to right: `keep`, `level`, `over`.*
+*[Example 14](../examples/14-slope/places3d.json), an invented hillside. From left to right: `keep`, `level`, `over`.*
 
 | `ground.fit` | What happens to the ground | When |
 |---|---|---|
@@ -59,7 +59,7 @@ You have your own? Write it in `terrain.heightmap`: a grey PNG of **16 bits**, n
 ## 3. See what is wrong
 
 ```sh
-python3 tools/place3d.py terrain place3d.json
+python3 tools/places3d.py terrain places3d.json
 ```
 
 It gives the lowest and the highest point, the buildings that would leave a gap and by how much, and the steepest streets and stairs. `validate` warns when an altitude does not agree with the ground, or when `level` would dig a cliff.
@@ -69,8 +69,8 @@ It gives the lowest and the highest point, the buildings that would leave a gap 
 ## 4. Make the 3D
 
 ```sh
-python3 tools/place3d.py assemble place3d.json --ground --terrain -o place.glb   # with the models
-python3 tools/place3d.py build place3d.json --terrain -o place.glb               # plain volumes only
+python3 tools/places3d.py assemble places3d.json --ground --terrain -o place.glb   # with the models
+python3 tools/places3d.py build places3d.json --terrain -o place.glb               # plain volumes only
 ```
 
 Without `--terrain`, everything stands on flat ground, as before.

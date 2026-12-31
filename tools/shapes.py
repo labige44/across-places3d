@@ -17,7 +17,7 @@ import sys
 import zlib
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from place3d import triangulate  # noqa: E402
+from places3d import triangulate  # noqa: E402
 
 # A face is three points. Every shape gives a list of faces, seen from outside anticlockwise.
 
@@ -230,7 +230,7 @@ class Model:
             meshes.append({"name": name, "primitives": pieces})
             nodes.append({"name": name, "mesh": len(meshes) - 1})
         images = [{"mimeType": "image/png", "bufferView": push(data)} for data in self.images]
-        head = {"asset": {"version": "2.0", "generator": "place3d shapes", **({"copyright": credit} if credit else {}), "extras": {"title": title}}, "scene": 0, "scenes": [{"nodes": list(range(len(nodes)))}],
+        head = {"asset": {"version": "2.0", "generator": "places3d shapes", **({"copyright": credit} if credit else {}), "extras": {"title": title}}, "scene": 0, "scenes": [{"nodes": list(range(len(nodes)))}],
                 "nodes": nodes, "meshes": meshes, "materials": [item for _, item, _ in self.materials.values()], "accessors": accessors, "bufferViews": views, "buffers": [{"byteLength": size}]}
         if images:
             head.update(images=images, samplers=[{"wrapS": 10497, "wrapT": 10497, "magFilter": 9729, "minFilter": 9987}], textures=[{"source": i, "sampler": 0} for i in range(len(images))])

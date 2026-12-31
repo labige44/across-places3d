@@ -52,12 +52,12 @@ Compression is welcome (Draco, Meshopt, KTX2): write the extensions in `requires
 `validate` compares the file and what you wrote:
 
 ```sh
-python3 tools/place3d.py validate place3d.json
+python3 tools/places3d.py validate places3d.json
 ```
 
 ### My files do not follow the rules
 
-Do not export everything again: say how to put them right. [Example 3](../examples/3-shared-models/place3d.json) does it for seven buildings of Barcelona.
+Do not export everything again: say how to put them right. [Example 3](../examples/3-shared-models/places3d.json) does it for seven buildings of Barcelona.
 
 - Everything is in centimetres: `"adjust": { "scale": 0.01 }`
 - The building is turned: `"adjust": { "heading": 45 }` turns it by 45° clockwise seen from above
@@ -70,7 +70,7 @@ Do not export everything again: say how to put them right. [Example 3](../exampl
 Outlines and heights are enough. If you have them as GeoJSON, in longitude and latitude, one command describes the city:
 
 ```sh
-python3 tools/place3d.py from-geojson buildings.geojson --name "My city" --height height_m --floors floors --title name --license "CC-BY-4.0 AND ODbL-1.0" --credit "City of Example, OpenStreetMap contributors" -o place3d.json
+python3 tools/places3d.py from-geojson buildings.geojson --name "My city" --height height_m --floors floors --title name --license "CC-BY-4.0 AND ODbL-1.0" --credit "City of Example, OpenStreetMap contributors" -o places3d.json
 ```
 
 `--height`, `--floors` and `--title` are the names of the properties in your file. Then say what is measured and what is drawn, with `measured` and `illustrated`. Anyone can turn the result into volumes with `build`, or open it on a map with `to-geojson`.
@@ -102,9 +102,9 @@ A 3D file shows a door. It does not say that it is a door. Describing is what le
 Draw it as you go: a mistake is seen at once.
 
 ```sh
-python3 tools/place3d.py draw place3d.json -o plan.svg                      # the whole place, with sizes
-python3 tools/place3d.py draw place3d.json --level ground -o ground.svg     # one level
-python3 tools/place3d.py measure place3d.json -o measures.md                # every size in a table
+python3 tools/places3d.py draw places3d.json -o plan.svg                      # the whole place, with sizes
+python3 tools/places3d.py draw places3d.json --level ground -o ground.svg     # one level
+python3 tools/places3d.py measure places3d.json -o measures.md                # every size in a table
 ```
 
 ![Trafalgar Square, drawn from its file](../examples/10-london-trafalgar/plan.svg)
@@ -112,7 +112,7 @@ python3 tools/place3d.py measure place3d.json -o measures.md                # ev
 **Which word?** Ask, in English or in French:
 
 ```sh
-python3 tools/place3d.py words armchair
+python3 tools/places3d.py words armchair
 ```
 
 **What if I do not know a size?** Leave it out, or write your estimate with `"basis": "estimated"`. An estimate is useful; an estimate that looks measured is not.
@@ -138,7 +138,7 @@ In a GitHub Action, on every change:
 
 ```yaml
 - uses: actions/checkout@v4
-- run: curl -sfLO https://raw.githubusercontent.com/labige44/across-places3d/master/skills/place3d-validate/scripts/place3d.py --create-dirs --output-dir .place3d/scripts
-- run: for f in place3d.schema.json vocabulary.json registers.csv roads.json; do curl -sfLO "https://raw.githubusercontent.com/labige44/across-places3d/master/skills/place3d-validate/assets/$f" --create-dirs --output-dir .place3d/assets; done
-- run: python3 .place3d/scripts/place3d.py validate place3d.json
+- run: curl -sfLO https://raw.githubusercontent.com/labige44/across-places3d/master/skills/places3d-validate/scripts/places3d.py --create-dirs --output-dir .places3d/scripts
+- run: for f in places3d.schema.json vocabulary.json registers.csv roads.json; do curl -sfLO "https://raw.githubusercontent.com/labige44/across-places3d/master/skills/places3d-validate/assets/$f" --create-dirs --output-dir .places3d/assets; done
+- run: python3 .places3d/scripts/places3d.py validate places3d.json
 ```

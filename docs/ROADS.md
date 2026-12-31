@@ -159,9 +159,9 @@ Enough for a game or a drawing. **Not for driving a real car, nor for building a
 One command turns the roads into lanes, in metres:
 
 ```sh
-python3 tools/place3d.py from-osm map.json --download --bbox 48.8716,2.2917,48.8760,2.2984 --country FR --built-up yes --name "Place de l'Étoile" --repository https://github.com/you/your-game -o place3d.json
-python3 tools/place3d.py roads place3d.json -o roads.json
-python3 tools/place3d.py build place3d.json --cars -o world.glb      # the world, and parked cars to look at
+python3 tools/places3d.py from-osm map.json --download --bbox 48.8716,2.2917,48.8760,2.2984 --country FR --built-up yes --name "Place de l'Étoile" --repository https://github.com/you/your-game -o places3d.json
+python3 tools/places3d.py roads places3d.json -o roads.json
+python3 tools/places3d.py build places3d.json --cars -o world.glb      # the world, and parked cars to look at
 ```
 
 `roads.json` holds three lists. Ready-made ones: [Paris](../examples/9-paris-etoile/roads.json), [London](../examples/10-london-trafalgar/roads.json).

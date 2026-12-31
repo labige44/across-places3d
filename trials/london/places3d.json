@@ -1,0 +1,322 @@
+{
+  "type": "Feature",
+  "geometry": {
+    "type": "Point",
+    "coordinates": [
+      -0.1246,
+      51.5007
+    ]
+  },
+  "properties": {
+    "places3d": "0.8",
+    "name": "Open 3D London, three landmarks",
+    "description": "Three landmarks of Open 3D London, described where they are. Nothing is copied: each link leads to the file of the authors.",
+    "country": "GB",
+    "level": "city",
+    "kind": "city",
+    "period": "present",
+    "repository": "https://github.com/maxharrison/open-3d-london",
+    "license": {
+      "code": "MIT",
+      "models": "CC-BY-SA-4.0"
+    },
+    "authors": [
+      {
+        "name": "Open 3D London, Max Harrison and contributors",
+        "url": "https://github.com/maxharrison/open-3d-london"
+      }
+    ],
+    "updated": "2026-12-31",
+    "sources": [
+      {
+        "name": "OpenStreetMap contributors",
+        "url": "https://www.openstreetmap.org/copyright",
+        "license": "ODbL-1.0",
+        "used": "outlines"
+      }
+    ],
+    "buildings": [
+      {
+        "id": "elizabeth_tower",
+        "name": "Elizabeth Tower (Big Ben)",
+        "kind": "tower",
+        "anchor": {
+          "lat": 51.5007025,
+          "lon": -0.1245733
+        },
+        "sameAs": {
+          "osm": "way/123557148",
+          "wikidata": "Q41225"
+        },
+        "replaces": [
+          "way/123557148",
+          "way/363275237",
+          "way/363275240",
+          "way/363277087",
+          "way/363277088",
+          "way/363277093",
+          "way/363277103",
+          "way/363277105",
+          "way/363277106",
+          "way/363277111",
+          "way/363277116",
+          "way/363605916",
+          "way/363605917",
+          "way/363605918",
+          "way/363605919",
+          "way/363701224",
+          "way/363744574",
+          "way/363867524",
+          "way/363867527",
+          "way/363867528",
+          "way/363885227",
+          "way/363885230",
+          "way/363885232",
+          "way/364197410",
+          "way/1126495302",
+          "way/1134629397",
+          "way/1134629398",
+          "way/1134629399",
+          "way/1134629400",
+          "way/1134629401",
+          "way/1134629402",
+          "way/1139769312",
+          "way/1139769313",
+          "way/1139769314",
+          "way/1139769315",
+          "way/1139769318",
+          "way/1139769319",
+          "way/1139769320",
+          "way/1139769321",
+          "way/1139769322",
+          "way/1139769323",
+          "way/1139769324",
+          "way/1139769325",
+          "way/1139769326",
+          "way/1139769327",
+          "way/1139769328",
+          "way/1139769329",
+          "way/1139769330",
+          "way/1139769331",
+          "way/1139769332",
+          "way/1139769333",
+          "way/1139769334",
+          "way/1141764477",
+          "way/1141764478",
+          "way/1141764479",
+          "way/1141764480",
+          "way/1141764481",
+          "way/1141764482",
+          "way/1141764483",
+          "way/1141764484",
+          "way/1141764485",
+          "way/1141764486",
+          "way/1141764487",
+          "way/1141764488",
+          "way/1141764489",
+          "way/1141764490",
+          "way/1141764491",
+          "way/1141764492",
+          "way/1141764493",
+          "way/1141764494",
+          "way/1141764495",
+          "way/1453248389",
+          "way/1453248390",
+          "way/1453248391",
+          "way/1453248392",
+          "way/1453248393",
+          "way/1453248394",
+          "way/1453248395",
+          "way/1453248396",
+          "way/1453248397",
+          "way/1453248398",
+          "way/1453248399",
+          "way/1453248400"
+        ],
+        "detail": "detailed",
+        "style": "realistic",
+        "model": {
+          "url": "https://raw.githubusercontent.com/maxharrison/open-3d-london/d5395072b1a2b58517387d21f58a6f7e2408ca72/overrides/places/elizabeth-tower/models/elizabeth-tower.glb",
+          "license": "CC-BY-SA-4.0",
+          "credits": [
+            {
+              "name": "Open 3D London, Max Harrison and contributors",
+              "url": "https://github.com/maxharrison/open-3d-london",
+              "license": "CC-BY-SA-4.0",
+              "role": "models"
+            },
+            {
+              "name": "OpenStreetMap contributors",
+              "url": "https://www.openstreetmap.org/copyright",
+              "license": "ODbL-1.0",
+              "role": "outlines"
+            },
+            {
+              "name": "18 photos used as references",
+              "url": "https://github.com/maxharrison/open-3d-london/blob/d5395072b1a2b58517387d21f58a6f7e2408ca72/overrides/places/elizabeth-tower/models.geojson",
+              "role": "references"
+            }
+          ],
+          "size": [
+            14.8,
+            98,
+            14.7
+          ],
+          "triangles": 34442,
+          "bytes": 674224,
+          "sha256": "1458e032e314ec9fd5b39611bd4eb0361e51c81f96b94a4a264892d45649c20c",
+          "adjust": {
+            "heading": 1.47
+          }
+        }
+      },
+      {
+        "id": "one_leadenhall",
+        "name": "One Leadenhall",
+        "kind": "office_building",
+        "anchor": {
+          "lat": 51.513136,
+          "lon": -0.0837665
+        },
+        "sameAs": {
+          "osm": "way/143113934"
+        },
+        "replaces": [
+          "way/1354946227",
+          "way/1354946228",
+          "way/1354946226",
+          "way/1354946229",
+          "way/1354946230",
+          "way/1354946223",
+          "way/1354946231",
+          "way/1354946235",
+          "way/1354946224",
+          "way/1354946236",
+          "way/1354946252",
+          "way/1354946232",
+          "way/1354946237",
+          "way/1354946233",
+          "way/143113934",
+          "way/1354946234",
+          "way/1354946238",
+          "way/1354946239",
+          "way/330572625",
+          "way/1354946249",
+          "way/1354946241",
+          "way/1354946225",
+          "way/1354946251",
+          "way/1354946242",
+          "way/1354946250",
+          "way/1354946240",
+          "way/1354946243",
+          "way/1354946244",
+          "way/1354946245",
+          "way/1354946246",
+          "way/1354946248",
+          "way/1354946247"
+        ],
+        "detail": "detailed",
+        "style": "realistic",
+        "model": {
+          "url": "https://raw.githubusercontent.com/maxharrison/open-3d-london/d5395072b1a2b58517387d21f58a6f7e2408ca72/overrides/places/1-leadenhall/models/1-leadenhall.glb",
+          "license": "CC-BY-SA-4.0",
+          "credits": [
+            {
+              "name": "Open 3D London, Max Harrison and contributors",
+              "url": "https://github.com/maxharrison/open-3d-london",
+              "license": "CC-BY-SA-4.0",
+              "role": "models"
+            },
+            {
+              "name": "OpenStreetMap contributors",
+              "url": "https://www.openstreetmap.org/copyright",
+              "license": "ODbL-1.0",
+              "role": "outlines"
+            },
+            {
+              "name": "5 photos used as references",
+              "url": "https://github.com/maxharrison/open-3d-london/blob/d5395072b1a2b58517387d21f58a6f7e2408ca72/overrides/places/1-leadenhall/models.geojson",
+              "role": "references"
+            }
+          ],
+          "size": [
+            58.3,
+            162.9,
+            53
+          ],
+          "triangles": 5811,
+          "bytes": 155184,
+          "sha256": "d8e263ef4c920aa7b924aa98a34d060db91f255b79c4d2d8e930377aa6b6a9c1",
+          "adjust": {
+            "heading": 1.5
+          },
+          "qualities": {
+            "light": {
+              "url": "https://raw.githubusercontent.com/maxharrison/open-3d-london/d5395072b1a2b58517387d21f58a6f7e2408ca72/overrides/places/1-leadenhall/models/1-leadenhall-far.glb",
+              "triangles": 1185,
+              "bytes": 33056,
+              "sha256": "cd4ecf657ade07c3d7545cb9d80b96d67a36a0d429415ce0c1a8a9bc9b42c23c"
+            }
+          }
+        }
+      }
+    ],
+    "objects": [
+      {
+        "id": "london_eye",
+        "name": "London Eye",
+        "object": "ferris_wheel",
+        "anchor": {
+          "lat": 51.5033399,
+          "lon": -0.1196812
+        },
+        "sameAs": {
+          "osm": "way/204068874",
+          "wikidata": "Q160659"
+        },
+        "model": {
+          "url": "https://raw.githubusercontent.com/maxharrison/open-3d-london/d5395072b1a2b58517387d21f58a6f7e2408ca72/overrides/places/london-eye/models/london-eye.glb",
+          "license": "CC-BY-SA-4.0",
+          "credits": [
+            {
+              "name": "Open 3D London, Max Harrison and contributors",
+              "url": "https://github.com/maxharrison/open-3d-london",
+              "license": "CC-BY-SA-4.0",
+              "role": "models"
+            },
+            {
+              "name": "OpenStreetMap contributors",
+              "url": "https://www.openstreetmap.org/copyright",
+              "license": "ODbL-1.0",
+              "role": "outlines"
+            },
+            {
+              "name": "19 photos used as references",
+              "url": "https://github.com/maxharrison/open-3d-london/blob/d5395072b1a2b58517387d21f58a6f7e2408ca72/overrides/places/london-eye/models.geojson",
+              "role": "references"
+            }
+          ],
+          "size": [
+            126.9,
+            147.5,
+            133.8
+          ],
+          "triangles": 39140,
+          "bytes": 605984,
+          "sha256": "285f4cef5c6a5103e66df242411c5af2524298d1a12649be474c905d18b9f26b",
+          "adjust": {
+            "heading": 1.47
+          },
+          "qualities": {
+            "light": {
+              "url": "https://raw.githubusercontent.com/maxharrison/open-3d-london/d5395072b1a2b58517387d21f58a6f7e2408ca72/overrides/places/london-eye/models/london-eye-far.glb",
+              "triangles": 2000,
+              "bytes": 37468,
+              "sha256": "5fcb6e131cba83272d6298c89d1951b6eb5011c8bf77126cc12f8d2ff642df89"
+            }
+          }
+        }
+      }
+    ]
+  }
+}

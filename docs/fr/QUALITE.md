@@ -34,9 +34,9 @@
 ## 2. Exporter dans une qualité
 
 ```sh
-python3 tools/place3d.py assemble place3d.json --quality light -o telephone.glb
-python3 tools/place3d.py assemble place3d.json -o normal.glb
-python3 tools/place3d.py assemble place3d.json --quality detailed -o image.glb
+python3 tools/places3d.py assemble places3d.json --quality light -o telephone.glb
+python3 tools/places3d.py assemble places3d.json -o normal.glb
+python3 tools/places3d.py assemble places3d.json --quality detailed -o image.glb
 ```
 
 `light` veut dire légère, `detailed` détaillée.
@@ -76,7 +76,7 @@ Ces deux nombres sont notre choix, pas une loi. Regardez votre monde, puis chang
 **three.js**
 
 ```js
-const { world } = await loadPlace('place3d.json', new GLTFLoader(), { quality: 'auto' });
+const { world } = await loadPlace('places3d.json', new GLTFLoader(), { quality: 'auto' });
 ```
 
 **Godot**
@@ -92,14 +92,14 @@ Les deux ont été essayés, sur Paris et Londres. Pour Unity et Unreal, choisis
 ## 4. Ajouter une qualité à un modèle
 
 ```sh
-python3 tools/place3d.py quality place3d.json mairie light --model mairie_legere.glb
-python3 tools/place3d.py quality place3d.json mairie detailed --model mairie_riche.glb
+python3 tools/places3d.py quality places3d.json mairie light --model mairie_legere.glb
+python3 tools/places3d.py quality places3d.json mairie detailed --model mairie_riche.glb
 ```
 
 Ou tout d'un coup, avec une nouvelle version :
 
 ```sh
-python3 tools/place3d.py add place3d.json mairie --model nouvelle.glb --light nouvelle_legere.glb --by "Votre nom"
+python3 tools/places3d.py add places3d.json mairie --model nouvelle.glb --light nouvelle_legere.glb --by "Votre nom"
 ```
 
 L'outil la compare à la qualité normale : même taille, même point zéro, passages toujours ouverts, plus légère ou plus riche. Le fichier normal ne bouge pas.
@@ -121,7 +121,7 @@ Blender (le modificateur Decimate) et [glTF Transform](https://gltf-transform.de
 Les qualités viennent avec le modèle, par `add --from` comme par `update`. L'auteur ajoute une version légère plus tard ? `outdated` le dit :
 
 ```text
-QUALITIES     lime_trees  version 1   …/11-trees-and-cars/place3d.json#lime_tree
+QUALITIES     lime_trees  version 1   …/11-trees-and-cars/places3d.json#lime_tree
               the same version, now also in light
 ```
 

@@ -1,10 +1,10 @@
-# place3d.json, version 0.7
+# places3d.json, version 0.8
 
 One text file that describes a real place in 3D: where it is, its roads, its ground, its buildings, what stands there, which 3D files show it, who made them and how others may reuse them. It can go down to the rooms and the furniture.
 
 - [Every field](FIELDS.md), with its meaning, its values and an example
-- [Every word](VOCABULARY.md): 1,162 words for things, buildings, rooms, materials
-- [Schema](../schema/place3d.schema.json), for your editor and your checks
+- [Every word](VOCABULARY.md): 1,163 words for things, buildings, rooms, materials
+- [Schema](../schema/places3d.schema.json), for your editor and your checks
 - [Fourteen examples](../examples/README.md), from ten lines to a whole district
 - [The rules of the roads](ROADS.md), [sizes and distances](MEASURES.md), [how models get better](IMPROVE.md), [their qualities](QUALITY.md), [slopes](SLOPES.md) and [gateways](GATEWAYS.md), explained with pictures
 
@@ -28,7 +28,7 @@ This page gives the rules that tie the fields together. The words **must** and *
 
 ## 1. What it is for
 
-Many people rebuild the same places, each on their own, because nothing says what already exists, where exactly it stands and whether it may be taken. `place3d.json` says it, in one file that a person, a program or an AI can read.
+Many people rebuild the same places, each on their own, because nothing says what already exists, where exactly it stands and whether it may be taken. `places3d.json` says it, in one file that a person, a program or an AI can read.
 
 It **describes and points to** 3D files. It does not replace glTF, and it does not hold any mesh.
 
@@ -45,14 +45,14 @@ Go only as far as you need. Each step contains the one before, and each is a val
 
 ## 3. The file
 
-The file is a [GeoJSON](https://geojson.org/) `Feature` in UTF-8, so any map tool can already place it. It is named `place3d.json` and sits at the root of the repository. A second file in the same repository is named `something.place3d.json`.
+The file is a [GeoJSON](https://geojson.org/) `Feature` in UTF-8, so any map tool can already place it. It is named `places3d.json` and sits at the root of the repository. A second file in the same repository is named `something.places3d.json`.
 
 - `geometry` is where the place is: a point, a line or an outline.
 - `properties` is everything else.
 
-A **collection** is a file of things to take, that stand nowhere: trees, cars, benches. Its `level` is `collection`, its `geometry` is `null`, and its objects have no position. [Example 11](../examples/11-trees-and-cars/place3d.json) is one.
+A **collection** is a file of things to take, that stand nowhere: trees, cars, benches. Its `level` is `collection`, its `geometry` is `null`, and its objects have no position. [Example 11](../examples/11-trees-and-cars/places3d.json) is one.
 
-`place3d`, `name`, `level`, and one of `url` or `repository` are required. **Everything else is optional: leave out what you do not know.** Never write a guess as a fact; when sizes are estimated, say so with `basis`.
+`places3d`, `name`, `level`, and one of `url` or `repository` are required. **Everything else is optional: leave out what you do not know.** Never write a guess as a fact; when sizes are estimated, say so with `basis`.
 
 **Ids.** Every `id` is unique in the whole file, in `lower_case` with `_` or `-`. An id is a promise: others point to it from outside, so do not rename it.
 
@@ -116,7 +116,7 @@ A shared file **must** follow these rules, so that it falls into place in any wo
 
 **Files that do not follow the rules** can be shared without exporting them again. `adjust` says how to put them right, in this order: `scale`, turn by `heading`, move by `offset`. `node` picks one thing in a file that holds several; what its parent nodes do to it still counts.
 
-**`requires`** lists the glTF extensions without which the file does not open (Draco, Meshopt, KTX2). `size`, `triangles`, `bytes` and `sha256` let a program choose and check before it downloads. `place3d.py validate` compares them with the file.
+**`requires`** lists the glTF extensions without which the file does not open (Draco, Meshopt, KTX2). `size`, `triangles`, `bytes` and `sha256` let a program choose and check before it downloads. `places3d.py validate` compares them with the file.
 
 **`variants`** are other files of the same thing, by `role`: `shell` (outside only), `interior`, `collision`, `volume`, `night`, `winter`. A program picks one, or takes `model`. The roles `light` and `detailed` of older files are still read; write them as [qualities](#qualities-of-a-version) instead, which follow the version. **`downloads`** are the same thing in other formats, such as `.blend` or IFC.
 
@@ -189,7 +189,7 @@ A `way` on which cars drive can say more. The [rules of the roads](ROADS.md) exp
 - `maxspeed` is **in km/h, whatever the country**. With `"maxspeedFrom": "default"`, no sign is known: it is the rule of the country.
 - `traffic.restrictions` lists the turns that are forbidden or compulsory, from one way to another, through a point they share.
 
-A program that needs lanes gets them from `place3d.py roads`: they are worked out, not written in the file.
+A program that needs lanes gets them from `places3d.py roads`: they are worked out, not written in the file.
 
 ### Gateways
 
@@ -274,14 +274,14 @@ How to write the numbers, and how to decide: [building numbers](BUILDING-NUMBERS
 **When you take something**, list it in `uses`: the address of its file, `#`, its id. Say `changed: true` if you edited it, and `as` if you describe it in your file too. Keep its credits and follow its licence.
 
 ```json
-"uses": [{ "building": "https://example.org/town/place3d.json#town_hall", "changed": false }]
+"uses": [{ "building": "https://example.org/town/places3d.json#town_hall", "changed": false }]
 ```
 
 **When you take a model without changing it**, `model.from` says where from, and is enough: no need to list it in `uses` too.
 
 **When you improve something and share it**, write `derivedFrom` on yours, with the address of theirs.
 
-**When you show something**, show its credits where people can see them. `place3d.py credits` writes them.
+**When you show something**, show its credits where people can see them. `places3d.py credits` writes them.
 
 ## 12. Privacy
 
@@ -303,12 +303,12 @@ How to write the numbers, and how to decide: [building numbers](BUILDING-NUMBERS
 
 **To write a file**, it must:
 
-1. produce a file that `place3d.py validate` accepts;
+1. produce a file that `places3d.py validate` accepts;
 2. keep the fields it does not know when it changes someone else's file;
 3. never write over a model already shared: a new version is a new file;
 4. never invent a position, a size, a number or a licence.
 
-**Two readers of the same file must agree on where things are.** [Example 8](../examples/8-placement/place3d.json) gives the exact place of thirty-nine marks, to test yours: be within 2 cm of all of them. [Example 7](../examples/7-every-field/place3d.json) uses every field once.
+**Two readers of the same file must agree on where things are.** [Example 8](../examples/8-placement/places3d.json) gives the exact place of thirty-nine marks, to test yours: be within 2 cm of all of them. [Example 7](../examples/7-every-field/places3d.json) uses every field once.
 
 ## 14. What the format does not cover
 
@@ -327,9 +327,15 @@ How to write the numbers, and how to decide: [building numbers](BUILDING-NUMBERS
 
 **Why not 1.0.** It will be 1.0 when two programs written by different people read the same files and put things in the same place. From then on, nothing is removed and no meaning changes before 2.0.
 
-**Every file from 0.1 to 0.6 is a valid 0.7 file.** `place3d.py upgrade` rewrites one. The [0.1](../schema/0.1/place3d.schema.json), [0.2](../schema/0.2/place3d.schema.json), [0.3](../schema/0.3/place3d.schema.json), [0.4](../schema/0.4/place3d.schema.json), [0.5](../schema/0.5/place3d.schema.json) and [0.6](../schema/0.6/place3d.schema.json) schemas stay available.
+**Every file from 0.1 to 0.7 is a valid 0.8 file** once its first word is `places3d`. `places3d.py upgrade` rewrites one, and our tools read them as they are. Their schemas stay available: [0.1](../schema/0.1/place3d.schema.json), [0.2](../schema/0.2/place3d.schema.json), [0.3](../schema/0.3/place3d.schema.json), [0.4](../schema/0.4/place3d.schema.json), [0.5](../schema/0.5/place3d.schema.json), [0.6](../schema/0.6/place3d.schema.json), [0.7](../schema/0.7/place3d.schema.json).
+
+**How long an old version is read, and how the next one is prepared**: [Versions](VERSIONS.md).
 
 Until 1.0, a new number can add fields; a removal or a change of meaning is announced here first. New words do not change the number.
+
+### What 0.8 changes
+
+The name: `places3d`, with an S, for the file and for its first word. Nothing else. A working version now exists beside it, `places3d.next.json`.
 
 ### What 0.7 adds to 0.6
 
@@ -407,7 +413,7 @@ And so that every engine agrees:
 | | 0.2 | 0.3 |
 |---|---|---|
 | Zero of the file of a part, a level, a room, a street | not said | a table, in [section 5](#5-3d-files) |
-| Test of a reader | none | [example 8](../examples/8-placement/place3d.json), with the exact positions |
+| Test of a reader | none | [example 8](../examples/8-placement/places3d.json), with the exact positions |
 | Engines | code for three.js, buildings only | [loaders](../loaders/README.md), and one `.glb` with everything in place |
 
 ### What 0.2 adds to 0.1

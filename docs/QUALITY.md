@@ -34,9 +34,9 @@
 ## 2. Export in one quality
 
 ```sh
-python3 tools/place3d.py assemble place3d.json --quality light -o phone.glb
-python3 tools/place3d.py assemble place3d.json -o normal.glb
-python3 tools/place3d.py assemble place3d.json --quality detailed -o picture.glb
+python3 tools/places3d.py assemble places3d.json --quality light -o phone.glb
+python3 tools/places3d.py assemble places3d.json -o normal.glb
+python3 tools/places3d.py assemble places3d.json --quality detailed -o picture.glb
 ```
 
 | The Place de l'Étoile in light | The same in normal |
@@ -74,7 +74,7 @@ These two numbers are our choice, not a law. Look at your own world, then change
 **three.js**
 
 ```js
-const { world } = await loadPlace('place3d.json', new GLTFLoader(), { quality: 'auto' });
+const { world } = await loadPlace('places3d.json', new GLTFLoader(), { quality: 'auto' });
 ```
 
 **Godot**
@@ -90,14 +90,14 @@ Both were tried, on Paris and London. For Unity and Unreal, choose one quality f
 ## 4. Add a quality to a model
 
 ```sh
-python3 tools/place3d.py quality place3d.json town_hall light --model town_hall_light.glb
-python3 tools/place3d.py quality place3d.json town_hall detailed --model town_hall_rich.glb
+python3 tools/places3d.py quality places3d.json town_hall light --model town_hall_light.glb
+python3 tools/places3d.py quality places3d.json town_hall detailed --model town_hall_rich.glb
 ```
 
 Or everything at once, with a new version:
 
 ```sh
-python3 tools/place3d.py add place3d.json town_hall --model new.glb --light new_light.glb --by "Your name"
+python3 tools/places3d.py add places3d.json town_hall --model new.glb --light new_light.glb --by "Your name"
 ```
 
 The tool compares it with the normal quality: same size, same zero, ways still open, lighter or richer. The normal file does not move.
@@ -119,7 +119,7 @@ Blender (the Decimate modifier) and [glTF Transform](https://gltf-transform.dev/
 The qualities come with the model, with `add --from` and with `update`. The author adds a light one later? `outdated` says so:
 
 ```text
-QUALITIES     lime_trees  version 1   …/11-trees-and-cars/place3d.json#lime_tree
+QUALITIES     lime_trees  version 1   …/11-trees-and-cars/places3d.json#lime_tree
               the same version, now also in light
 ```
 

@@ -1,0 +1,113 @@
+{
+  "type": "Feature",
+  "geometry": {
+    "type": "Point",
+    "coordinates": [
+      -77.03655,
+      38.88138
+    ]
+  },
+  "properties": {
+    "places3d": "0.8",
+    "name": "Open DC, the Jefferson Memorial",
+    "description": "One of the 213 landmarks of Open DC, turned into a .glb from the data that its authors publish.",
+    "country": "US",
+    "level": "building",
+    "kind": "city",
+    "period": "present",
+    "repository": "https://github.com/gregmiller00/open-dc",
+    "license": {
+      "code": "MIT",
+      "models": "MIT"
+    },
+    "authors": [
+      {
+        "name": "Open DC contributors",
+        "url": "https://github.com/gregmiller00/open-dc"
+      }
+    ],
+    "sources": [
+      {
+        "name": "DC Open Data",
+        "url": "https://opendata.dc.gov",
+        "used": "footprint and heights"
+      },
+      {
+        "name": "U.S. Geological Survey, 3D Elevation Program",
+        "url": "https://www.usgs.gov/3d-elevation-program",
+        "used": "height of the ground around it"
+      },
+      {
+        "name": "OpenStreetMap contributors",
+        "url": "https://www.openstreetmap.org/copyright",
+        "license": "ODbL-1.0",
+        "used": "checked against its outline"
+      }
+    ],
+    "updated": "2026-12-31",
+    "buildings": [
+      {
+        "id": "jefferson",
+        "name": "Thomas Jefferson Memorial",
+        "kind": "memorial",
+        "anchor": {
+          "lat": 38.8813796,
+          "lon": -77.036554,
+          "altitude": 2.31
+        },
+        "sameAs": {
+          "osm": "way/248460669",
+          "wikidata": "Q326183"
+        },
+        "detail": "detailed",
+        "style": "realistic",
+        "design": {
+          "by": [
+            {
+              "name": "John Russell Pope"
+            }
+          ]
+        },
+        "model": {
+          "url": "models/jefferson.glb",
+          "triangles": 53536,
+          "bytes": 1255040,
+          "sha256": "f799646a1410c765cd7a531f10dae603cf896a0b63dc3f1197991a0281fd0b8b",
+          "requires": [
+            "KHR_mesh_quantization"
+          ],
+          "license": "MIT",
+          "credits": [
+            {
+              "name": "Open DC contributors",
+              "url": "https://github.com/gregmiller00/open-dc/blob/ed5483344ef5c41435c84e77d1de310553828120/landmarks/jefferson.mjs",
+              "license": "MIT",
+              "role": "models"
+            },
+            {
+              "name": "DC Open Data",
+              "url": "https://opendata.dc.gov",
+              "role": "outlines"
+            }
+          ],
+          "size": [
+            127.72,
+            37.8,
+            109.71
+          ],
+          "qualities": {
+            "light": {
+              "url": "models/jefferson-light.glb",
+              "triangles": 4048,
+              "bytes": 113444,
+              "sha256": "4f915a694e1c86c663bde1368109d922324111fafc3d2cf118408a4c49c56220",
+              "requires": [
+                "KHR_mesh_quantization"
+              ]
+            }
+          }
+        }
+      }
+    ]
+  }
+}

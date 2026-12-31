@@ -9,17 +9,17 @@ git clone https://github.com/labige44/across-places3d
 cd across-places3d
 ```
 
-**Vous travaillez avec une IA ?** Installez les [skills](../../skills/README.md) et dites-lui : « décris la place de mon village dans un place3d.json ». Elle fait ce qui suit.
+**Vous travaillez avec une IA ?** Installez les [skills](../../skills/README.md) et dites-lui : « décris la place de mon village dans un places3d.json ». Elle fait ce qui suit.
 
 ## 1. Un lieu à partir de la carte : 1 minute
 
 OpenStreetMap connaît déjà les contours, les rues, les arbres, souvent les stops et les limites.
 
 ```sh
-python3 tools/place3d.py from-osm place.osm.json --download --bbox 48.6927,6.1818,48.6947,6.1846 --country FR --built-up yes --name "Place Stanislas" --repository https://github.com/vous/votre-projet -o place3d.json
-python3 tools/place3d.py draw place3d.json --lang fr -o plan.svg
-python3 tools/place3d.py measure place3d.json --lang fr -o mesures.md
-python3 tools/place3d.py build place3d.json --cars -o place.glb
+python3 tools/places3d.py from-osm place.osm.json --download --bbox 48.6927,6.1818,48.6947,6.1846 --country FR --built-up yes --name "Place Stanislas" --repository https://github.com/vous/votre-projet -o places3d.json
+python3 tools/places3d.py draw places3d.json --lang fr -o plan.svg
+python3 tools/places3d.py measure places3d.json --lang fr -o mesures.md
+python3 tools/places3d.py build places3d.json --cars -o place.glb
 ```
 
 On obtient une description, un plan avec ses mesures, un état des lieux et des volumes simples en 3D. Le cadre est sud, ouest, nord, est ; restez sous un kilomètre.
@@ -31,21 +31,21 @@ On obtient une description, un plan avec ses mesures, un état des lieux et des 
 C'est pour un jeu ? Ajoutez les voies, les stops et les vitesses :
 
 ```sh
-python3 tools/place3d.py roads place3d.json -o roads.json
+python3 tools/places3d.py roads places3d.json -o roads.json
 ```
 
 La suite : [refaire le monde extérieur](MONDE-EXTERIEUR.md) et [les règles des routes](ROUTES.md).
 
 ## 2. Mettre son projet sur la carte : 2 minutes
 
-Copiez ceci dans un fichier `place3d.json`, à la racine de votre dépôt, et changez les valeurs.
+Copiez ceci dans un fichier `places3d.json`, à la racine de votre dépôt, et changez les valeurs.
 
 ```json
 {
   "type": "Feature",
   "geometry": { "type": "Point", "coordinates": [2.1744, 41.4036] },
   "properties": {
-    "place3d": "0.7",
+    "places3d": "0.8",
     "name": "Ma ville en 3D",
     "level": "city",
     "url": "https://example.org",
@@ -59,7 +59,7 @@ Copiez ceci dans un fichier `place3d.json`, à la racine de votre dépôt, et ch
 On contrôle :
 
 ```sh
-python3 tools/place3d.py validate chemin/vers/place3d.json
+python3 tools/places3d.py validate chemin/vers/places3d.json
 ```
 
 Puis on [ajoute le projet à la liste](CONTRIBUER.md#ajouter-un-projet).

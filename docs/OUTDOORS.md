@@ -8,7 +8,7 @@ A place is first what one sees when walking in the street. Start there. Rooms an
 |---|---|
 | ![Trafalgar Square rebuilt from its file](../.github/img/world-london.jpg) | ![Place de l'Étoile rebuilt from its file](../.github/img/world-paris.jpg) |
 
-*Raised by one command from [their](../examples/10-london-trafalgar/place3d.json) [files](../examples/9-paris-etoile/place3d.json). Data © OpenStreetMap contributors, ODbL 1.0.*
+*Raised by one command from [their](../examples/10-london-trafalgar/places3d.json) [files](../examples/9-paris-etoile/places3d.json). Data © OpenStreetMap contributors, ODbL 1.0.*
 
 ## The order
 
@@ -38,12 +38,12 @@ Each step holds without the next one. Stop where your project needs no more.
 ## Do it
 
 ```sh
-python3 tools/place3d.py from-osm map.json --download --bbox 51.5062,-0.1312,51.5097,-0.1252 --country GB --built-up yes --name "Trafalgar Square" --repository https://github.com/you/your-project -o place3d.json
-python3 tools/place3d.py validate place3d.json
-python3 tools/place3d.py draw place3d.json -o plan.svg          # the plan, with its sizes
-python3 tools/place3d.py measure place3d.json -o measures.md    # the list of sizes
-python3 tools/place3d.py roads place3d.json -o roads.json       # lanes, stops and limits, for a game
-python3 tools/place3d.py build place3d.json --cars -o place.glb # the 3D
+python3 tools/places3d.py from-osm map.json --download --bbox 51.5062,-0.1312,51.5097,-0.1252 --country GB --built-up yes --name "Trafalgar Square" --repository https://github.com/you/your-project -o places3d.json
+python3 tools/places3d.py validate places3d.json
+python3 tools/places3d.py draw places3d.json -o plan.svg          # the plan, with its sizes
+python3 tools/places3d.py measure places3d.json -o measures.md    # the list of sizes
+python3 tools/places3d.py roads places3d.json -o roads.json       # lanes, stops and limits, for a game
+python3 tools/places3d.py build places3d.json --cars -o place.glb # the 3D
 ```
 
 The box is south, west, north, east. Keep it under one kilometre: a square and its streets.

@@ -30,7 +30,7 @@ A 0.1 file with a single `national` object stays valid.
 "parcels": [{ "registry": "CH-EGRID", "id": "CH307766467717" }]
 ```
 
-This is the castle of Saint-Gingolph, [example 2](../examples/2-building/place3d.json): it stands in Switzerland and France numbers it too.
+This is the castle of Saint-Gingolph, [example 2](../examples/2-building/places3d.json): it stands in Switzerland and France numbers it too.
 
 Your register is not listed? [Add it](../sources/README.md).
 
