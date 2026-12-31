@@ -5,7 +5,7 @@ Written by `tools/sync.py` from the [schema](https://github.com/labige44/across-
 Lengths are in metres, angles in degrees clockwise. `geometry` and `anchor` are positions on Earth; `outline`, `at` and `line` are metres from the anchor of the building, x to its right and z towards its front.
 
 - **The place**: [The file](#file), [properties (the place)](#place), [anchor](#anchor), [sameAs](#sameas), [number in a register](#registernumber), [credit](#credit), [source](#source), [image](#image)
-- **3D files**: [model](#model), [versions (of a model)](#version), [contract (what never changes)](#contract), [variant](#variant), [download](#download)
+- **3D files**: [model](#model), [qualities (of a model)](#quality), [versions (of a model)](#version), [contract (what never changes)](#contract), [variant](#variant), [download](#download)
 - **Roads**: [way](#way), [traffic](#traffic), [control](#control), [restriction](#restriction)
 - **Ground**: [terrain](#terrain), [area](#area), [trees](#trees)
 - **Buildings**: [building](#building), [roof](#roof), [facade](#facade), [parts of a building](#buildingpart), [entrance](#entrance)
@@ -40,7 +40,7 @@ At least one of: `url`, `repository`.
 
 | Field | Required | Value | Meaning | Example |
 |---|---|---|---|---|
-| `place3d` | yes | `0.1` \| `0.2` \| `0.3` \| `0.4` \| `0.5` | Version of the format. | `"0.5"` |
+| `place3d` | yes | `0.1` \| `0.2` \| `0.3` \| `0.4` \| `0.5` \| `0.6` | Version of the format. | `"0.6"` |
 | `name` | yes | text | Name of the project or of the place it shows. | `"Saint-Gingolph in 3D"` |
 | `names` |  | language: text | The name in other languages. | `{"fr": "Mairie", "de": "Rathaus"}` |
 | `alternateNames` |  | list of text | Other names of the place. | `["San Gingolfo"]` |
@@ -200,11 +200,29 @@ The shared file. glTF binary. 1 unit = 1 metre, +Y up, +X east, +Z south, y = 0 
 | `from.thing` | yes | address`#id` | The thing in the file of its author. | `"https://example.org/place3d.json#plane_tree"` |
 | `from.version` |  | whole number (≥ 1) | Its number there, on the day it was taken. | `2` |
 | `sha256` |  | text | Fingerprint of the file, to know if it changed. | `"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"` |
+| `qualities` |  | object | The same version, lighter or richer: same thing, same size, same zero. The file in url is the normal quality. A program that does not know this takes it, and is right. |  |
+| `qualities.light` |  | [qualities (of a model)](#quality) | Few triangles, small images: for a phone, or for what stands far away. |  |
+| `qualities.detailed` |  | [qualities (of a model)](#quality) | More detail: for a picture, or for what stands very near. |  |
 | `requires` |  | list of text | glTF extensions without which the file cannot be opened. | `["KHR_mesh_quantization"]` |
 | `animations` |  | list of object | Animations of the file worth knowing. | `[{"name": "doors_open", "loop": false}]` |
 | `animations[].name` | yes | text | Name in the file. | `"doors_open"` |
 | `animations[].description` |  | text | What moves. | `"The two doors slide open"` |
 | `animations[].loop` |  | yes/no | Does it repeat without end? | `false` |
+
+<a id="quality"></a>
+
+### qualities (of a model)
+
+One quality of a version. Only what belongs to its file is written: licence, credits, origin, node and adjust are those of the model.
+
+| Field | Required | Value | Meaning | Example |
+|---|---|---|---|---|
+| `url` | yes | text | glTF binary file, full address or relative to this file. | `"models/town_hall-v2-light.glb"` |
+| `node` |  | text | Name of the glTF node to take, when it is not the one of the model. | `"Church_far"` |
+| `triangles` |  | whole number (≥ 1) | Number of triangles. | `300` |
+| `bytes` |  | whole number (≥ 1) | Size of the file in bytes. | `24000` |
+| `sha256` |  | text | Fingerprint of the file, to know if it changed. | `"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"` |
+| `requires` |  | list of text | glTF extensions without which this file cannot be opened. | `["KHR_mesh_quantization"]` |
 
 <a id="version"></a>
 
@@ -231,8 +249,8 @@ What no version may change. A new file that breaks it is refused.
 |---|---|---|---|---|
 | `size` |  | list of number | Width (x), height (y) and depth (z) in metres. | `[45, 50, 22]` |
 | `margin` |  | number (≥ 0) | How far the size, the zero and the named nodes may move, in metres. Default: 3 % of the largest size, 0.1 at least. | `0.5` |
-| `maxTriangles` |  | whole number (≥ 1) | The most triangles. | `15000` |
-| `maxBytes` |  | whole number (≥ 1) | The heaviest file, in bytes. | `3000000` |
+| `maxTriangles` |  | whole number (≥ 1) | The most triangles, in normal quality. The light one has fewer, the detailed one may have more. | `15000` |
+| `maxBytes` |  | whole number (≥ 1) | The heaviest file in normal quality, in bytes. | `3000000` |
 | `nodes` |  | list of text | Names that must stay in the file, at the same place: what a game turns, opens or holds on to. They also prove that the front is still the front. | `["wheel_front_left", "headlights"]` |
 | `animations` |  | list of text | Animations that must stay, under the same name. | `["doors_open"]` |
 | `open` |  | list of list of number | Boxes that must stay empty, so that people and cars still go through: [x, y, z, x, y, z] of two opposite corners, in metres from the zero of the model. | `[[-6, 0.5, -11, 6, 18, 11]]` |
@@ -245,7 +263,7 @@ Another file for the same thing.
 
 | Field | Required | Value | Meaning | Example |
 |---|---|---|---|---|
-| `role` | yes | `light` \| `detailed` \| `shell` \| `interior` \| `collision` \| `volume` \| `night` \| `winter` | What this file is for. | `"light"` |
+| `role` | yes | `light` \| `detailed` \| `shell` \| `interior` \| `collision` \| `volume` \| `night` \| `winter` | What this file is for. light and detailed are better written in model.qualities, where they follow the version. | `"interior"` |
 | `model` | yes | [model](#model) | The shared 3D file. |  |
 
 <a id="download"></a>

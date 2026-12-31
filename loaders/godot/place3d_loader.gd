@@ -20,6 +20,11 @@ var models_folder: String = ""
 var inside: bool = false
 ## With the altitudes, instead of flat ground.
 var altitudes: bool = false
+## "light", "normal", "detailed", or "auto": detailed from near, light from far.
+var quality: String = "normal"
+## With "auto": detailed within `near` times the biggest side of a thing, light beyond `far` times.
+var near: float = 2.0
+var far: float = 10.0
 
 ## Filled by load_place: what to show, and what could not be loaded.
 var credits: PackedStringArray = []
@@ -80,7 +85,7 @@ func placements(file: Dictionary) -> Array[Dictionary]:
 	var on_ground: Array = [place.get("terrain", {}).merged({"id": "terrain"})]
 	for thing: Dictionary in on_ground + place.get("areas", []) + place.get("ways", []):
 		if thing.has("model"):
-			_add(out, thing.id, thing.model, zero, zero)
+			_add(out, thing, thing.model, zero, zero)
 	var found := false
 	for building: Dictionary in buildings:
 		var at := to_metres(building.anchor.lat, building.anchor.lon, from)
@@ -88,7 +93,7 @@ func placements(file: Dictionary) -> Array[Dictionary]:
 		var heading: float = building.get("heading", 0.0)
 		for piece in _pieces(building):
 			found = true
-			_add(out, piece.id, piece.model, zero, at, ground, heading)
+			_add(out, piece, piece.model, zero, at, ground, heading)
 		if not inside:
 			continue
 		for level: Dictionary in building.get("levels", []):
@@ -101,7 +106,7 @@ func placements(file: Dictionary) -> Array[Dictionary]:
 					var turned := Vector2(spot[0], spot[1]).rotated(deg_to_rad(heading))
 					var own: float = spot[2] if spot.size() > 2 else item.get("heading", 0.0)
 					var up: float = ground + level.y + item.get("y", 0.0)
-					_add(out, item.id, item.model, zero, at + turned, up, heading + own, item.get("scale", 1.0))
+					_add(out, item, item.model, zero, at + turned, up, heading + own, item.get("scale", 1.0))
 	for raw: Dictionary in place.get("objects", []):
 		var item := _filled(raw)
 		if not item.has("model"):
@@ -111,22 +116,23 @@ func placements(file: Dictionary) -> Array[Dictionary]:
 		if item.has("anchor"):
 			var lift: float = item.anchor.get("altitude", base) - base if altitudes else 0.0
 			var at := to_metres(item.anchor.lat, item.anchor.lon, from)
-			_add(out, item.id, item.model, zero, at, high + lift, item.get("heading", 0.0), item.get("scale", 1.0))
+			_add(out, item, item.model, zero, at, high + lift, item.get("heading", 0.0), item.get("scale", 1.0))
 		elif item.model.get("origin") == "place":
-			_add(out, item.id, item.model, zero, zero)
+			_add(out, item, item.model, zero, zero)
 		for spot: Array in item.get("repeat", []):
 			var own: float = spot[2] if spot.size() > 2 else item.get("heading", 0.0)
-			_add(out, item.id, item.model, zero, to_metres(spot[1], spot[0], from), high, own, item.get("scale", 1.0))
+			_add(out, item, item.model, zero, to_metres(spot[1], spot[0], from), high, own, item.get("scale", 1.0))
 	if not found and place.has("model"):  # the whole place in one file: one or the other, never both
-		_add(out, "place", place.model, zero, zero)
+		_add(out, {"id": "place"}, place.model, zero, zero)
 	return out
 
 
-func _add(out: Array[Dictionary], id: String, model: Dictionary, zero: Vector2, at: Vector2, up := 0.0, heading := 0.0, scale := 1.0) -> void:
+func _add(out: Array[Dictionary], thing: Dictionary, model: Dictionary, zero: Vector2, at: Vector2, up := 0.0, heading := 0.0, scale := 1.0) -> void:
 	var whole: bool = model.get("origin", "anchor") == "place"
 	out.append({
-		"id": id,
+		"id": thing.get("id", "place"),
 		"model": model,
+		"variants": thing.get("variants", []),
 		"position": Vector3(zero.x, 0.0, zero.y) if whole else Vector3(at.x, up, at.y),
 		"heading": 0.0 if whole else heading,
 		"scale": scale,
@@ -186,11 +192,93 @@ func _middle(geometry: Dictionary) -> Dictionary:
 	return {"lon": sum[0], "lat": sum[1]}
 
 
-## Loads one model and puts it in the world. Returns what went wrong, or nothing.
+## The model of a thing in another quality, or nothing when nobody made it.
+## A quality says its file. The rest, licence, credits, zero and correction, is as in the model.
+static func in_quality(item: Dictionary, wanted: String) -> Dictionary:
+	var other: Dictionary = item.model.get("qualities", {}).get(wanted, {})
+	if not other.is_empty():
+		return item.model.merged(other, true)
+	for one: Dictionary in item.get("variants", []):
+		if one.role == wanted:
+			return one.model
+	return {}
+
+
+## Loads one thing and puts it in the world. Returns what went wrong, or nothing.
 func _put(world: Node3D, item: Dictionary, folder: String) -> String:
 	var model: Dictionary = item.model
 	if not model.has("license"):
 		return "no licence, not to be reused"
+	var placed := Node3D.new()  # 2. heading, 3. place
+	placed.name = str(item.id).validate_node_name()
+	placed.scale = Vector3.ONE * float(item.scale)
+	placed.rotation.y = -deg_to_rad(item.heading)
+	placed.position = item.position
+	placed.set_meta("place3d", item.id)
+	var shown := {}  # 1. each quality, put right
+	for wanted: String in ["detailed", "light"] if quality == "auto" else [quality]:
+		var other := in_quality(item, wanted)
+		if other.is_empty():
+			continue
+		var problem := _fix(placed, other, folder)
+		if problem == "":
+			shown[wanted] = placed.get_child(-1)
+		else:
+			missing.append("%s, %s: %s" % [item.id, wanted, problem])
+	if quality == "auto" or shown.is_empty():
+		var problem := _fix(placed, model, folder)
+		if problem != "":
+			placed.free()
+			return problem
+		if not shown.is_empty():
+			_by_distance(shown, placed.get_child(-1), model, float(item.scale))
+	world.add_child(placed, true)
+	for credit: Variant in model.get("credits", []):
+		var text: String = credit if credit is String else credit.name
+		if not text in credits:
+			credits.append(text)
+	return ""
+
+
+## Godot shows one of the qualities, from how far the camera stands. All of them take the box of the
+## normal one, so that every piece changes at the same moment.
+func _by_distance(others: Dictionary, normal: Node3D, model: Dictionary, size: float) -> void:
+	var box := _box(normal, Transform3D.IDENTITY)
+	var sides: Array = model.get("size", [box.size.x, box.size.y, box.size.z])
+	var biggest: float = sides.max() * size
+	var from := near * biggest if others.has("detailed") else 0.0
+	var to := far * biggest if others.has("light") else 0.0
+	_range(normal, Transform3D.IDENTITY, box, from, to)
+	if others.has("detailed"):
+		_range(others.detailed, Transform3D.IDENTITY, box, 0.0, from)
+	if others.has("light"):
+		_range(others.light, Transform3D.IDENTITY, box, to, 0.0)
+
+
+func _range(node: Node, above: Transform3D, box: AABB, from: float, to: float) -> void:
+	var here := above * (node as Node3D).transform if node is Node3D else above
+	if node is GeometryInstance3D:
+		node.custom_aabb = here.affine_inverse() * box
+		node.visibility_range_begin = from
+		node.visibility_range_begin_margin = from * 0.05
+		node.visibility_range_end = to
+		node.visibility_range_end_margin = to * 0.05
+	for child in node.get_children():
+		_range(child, here, box, from, to)
+
+
+func _box(node: Node, above: Transform3D) -> AABB:
+	var here := above * (node as Node3D).transform if node is Node3D else above
+	var box: AABB = here * node.get_aabb() if node is VisualInstance3D else AABB()
+	for child in node.get_children():
+		var other := _box(child, here)
+		if other.has_surface():
+			box = box.merge(other) if box.has_surface() else other
+	return box
+
+
+## Loads one file under `placed`, and puts it right. Returns what went wrong, or nothing.
+func _fix(placed: Node3D, model: Dictionary, folder: String) -> String:
 	var path := _path(model.url, folder)
 	if path == "":
 		return "%s is online or out of the folder: download it and give models_folder" % model.url
@@ -213,7 +301,7 @@ func _put(world: Node3D, item: Dictionary, folder: String) -> String:
 			parent = parent.get_parent()
 	var adjust: Dictionary = model.get("adjust", {})
 	var offset: Array = adjust.get("offset", [0.0, 0.0, 0.0])
-	var fixed := Node3D.new()  # 1. adjust: scale, turn, move
+	var fixed := Node3D.new()  # adjust: scale, turn, move
 	var held := Node3D.new()
 	held.transform = above
 	held.add_child(chosen.duplicate())
@@ -221,18 +309,7 @@ func _put(world: Node3D, item: Dictionary, folder: String) -> String:
 	fixed.scale = Vector3.ONE * float(adjust.get("scale", 1.0))
 	fixed.rotation.y = -deg_to_rad(adjust.get("heading", 0.0))
 	fixed.position = Vector3(offset[0], offset[1], offset[2])
-	var placed := Node3D.new()  # 2. heading, 3. place
 	placed.add_child(fixed)
-	placed.name = str(item.id).validate_node_name()
-	placed.scale = Vector3.ONE * float(item.scale)
-	placed.rotation.y = -deg_to_rad(item.heading)
-	placed.position = item.position
-	placed.set_meta("place3d", item.id)
-	world.add_child(placed, true)
-	for credit: Variant in model.get("credits", []):
-		var text: String = credit if credit is String else credit.name
-		if not text in credits:
-			credits.append(text)
 	return ""
 
 

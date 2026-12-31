@@ -105,7 +105,7 @@ python3 tools/place3d.py add place3d.json plane_trees --from "$C#cherry_tree" --
 
 Les cerisiers sont jolis, mais faux : à l'Étoile, ce sont des platanes. Le fichier les garde donc comme **version refusée**, avec cette raison.
 
-**Attention au poids.** L'arbre en version 2 a 1 874 triangles au lieu de 112, et la place compte 672 arbres. Sur un téléphone, gardez la version 1, au moins pour les arbres lointains.
+**Attention au poids.** L'arbre en version 2 a 1 874 triangles au lieu de 112, et la place compte 672 arbres. Sur un téléphone, ou pour les arbres lointains, prenez sa **qualité légère** : 200 triangles. [Une 3D, plusieurs qualités](QUALITE.md).
 
 **Les voitures** : décrivez chacune sans position, puis listez-les dans `traffic.vehicles`. `assemble --cars` les pose sur les bonnes voies, dans le bon sens. Un identifiant écrit deux fois sort deux fois plus souvent.
 
@@ -127,6 +127,7 @@ up to date    lime_trees  version 1   …/11-trees-and-cars/place3d.json#lime_tr
 |---|---|
 | `up to date` | vous avez la dernière |
 | `NEWER` | il y en a une plus récente, avec ce qui a changé |
+| `QUALITIES` | la même version existe maintenant aussi [en plus léger ou en plus riche](QUALITE.md). Vous êtes à jour |
 | `CHANGED` | le fichier a changé sans nouveau numéro : regardez avant de prendre |
 | `the author went back` | l'auteur est revenu à une version plus ancienne |
 | `refused here` | vous avez déjà dit non à celle-là |
@@ -160,7 +161,7 @@ Ensuite, `outdated` dit aussi ce qui a été ajouté, enlevé ou décrit autreme
 |---|---|
 | ![Une ville avec un arc gris, des arbres en boule et des voitures en boîtes](../../.github/img/version-town-before.jpg) | ![La même ville avec la pierre, de vrais arbres et de vraies voitures](../../.github/img/version-town-after.jpg) |
 
-**Essayez** : [l'exemple 12](../../examples/12-another-world/place3d.json) est en retard exprès, avec six nouveautés à prendre.
+**Essayez** : [l'exemple 12](../../examples/12-another-world/place3d.json) est en retard exprès : six modèles ont une version plus récente, et deux existent aussi en léger.
 
 ```sh
 cp -r examples/12-another-world essai

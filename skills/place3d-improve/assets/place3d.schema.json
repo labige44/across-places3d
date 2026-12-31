@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "Across Places 3D, place3d.json 0.5",
-  "description": "One file per 3D place: where it is, what stands there, which 3D files show it, and how others may reuse them. The file is a GeoJSON Feature. Every older file is a valid 0.5 file.",
+  "title": "Across Places 3D, place3d.json 0.6",
+  "description": "One file per 3D place: where it is, what stands there, which 3D files show it, and how others may reuse them. The file is a GeoJSON Feature. Every older file is a valid 0.6 file.",
   "type": "object",
   "required": ["type", "geometry", "properties"],
   "additionalProperties": false,
@@ -32,7 +32,7 @@
       "additionalProperties": false,
       "patternProperties": {"^x-": true},
       "properties": {
-        "place3d": {"enum": ["0.1", "0.2", "0.3", "0.4", "0.5"], "description": "Version of the format.", "examples": ["0.5"]},
+        "place3d": {"enum": ["0.1", "0.2", "0.3", "0.4", "0.5", "0.6"], "description": "Version of the format.", "examples": ["0.6"]},
         "name": {"type": "string", "minLength": 1, "description": "Name of the project or of the place it shows.", "examples": ["Saint-Gingolph in 3D"]},
         "names": {"$ref": "#/$defs/translations", "description": "The name in other languages.", "examples": [{"fr": "Mairie", "de": "Rathaus"}]},
         "alternateNames": {"type": "array", "items": {"type": "string"}, "description": "Other names of the place.", "examples": [["San Gingolfo"]]},
@@ -443,6 +443,16 @@
           "description": "Fingerprint of the file, to know if it changed.",
           "examples": ["e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"]
         },
+        "qualities": {
+          "description": "The same version, lighter or richer: same thing, same size, same zero. The file in url is the normal quality. A program that does not know this takes it, and is right.",
+          "type": "object",
+          "minProperties": 1,
+          "additionalProperties": false,
+          "properties": {
+            "light": {"$ref": "#/$defs/quality", "description": "Few triangles, small images: for a phone, or for what stands far away."},
+            "detailed": {"$ref": "#/$defs/quality", "description": "More detail: for a picture, or for what stands very near."}
+          }
+        },
         "requires": {
           "type": "array",
           "items": {"type": "string", "minLength": 1},
@@ -463,6 +473,31 @@
           },
           "description": "Animations of the file worth knowing.",
           "examples": [[{"name": "doors_open", "loop": false}]]
+        }
+      }
+    },
+    "quality": {
+      "description": "One quality of a version. Only what belongs to its file is written: licence, credits, origin, node and adjust are those of the model.",
+      "type": "object",
+      "required": ["url"],
+      "additionalProperties": false,
+      "patternProperties": {"^x-": true},
+      "properties": {
+        "url": {"type": "string", "pattern": "\\.glb$", "description": "glTF binary file, full address or relative to this file.", "examples": ["models/town_hall-v2-light.glb"]},
+        "node": {"type": "string", "minLength": 1, "description": "Name of the glTF node to take, when it is not the one of the model.", "examples": ["Church_far"]},
+        "triangles": {"type": "integer", "minimum": 1, "description": "Number of triangles.", "examples": [300]},
+        "bytes": {"type": "integer", "minimum": 1, "description": "Size of the file in bytes.", "examples": [24000]},
+        "sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$",
+          "description": "Fingerprint of the file, to know if it changed.",
+          "examples": ["e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"]
+        },
+        "requires": {
+          "type": "array",
+          "items": {"type": "string", "minLength": 1},
+          "description": "glTF extensions without which this file cannot be opened.",
+          "examples": [["KHR_mesh_quantization"]]
         }
       }
     },
@@ -507,8 +542,8 @@
           "examples": [[45, 50, 22]]
         },
         "margin": {"type": "number", "minimum": 0, "description": "How far the size, the zero and the named nodes may move, in metres. Default: 3 % of the largest size, 0.1 at least.", "examples": [0.5]},
-        "maxTriangles": {"type": "integer", "minimum": 1, "description": "The most triangles.", "examples": [15000]},
-        "maxBytes": {"type": "integer", "minimum": 1, "description": "The heaviest file, in bytes.", "examples": [3000000]},
+        "maxTriangles": {"type": "integer", "minimum": 1, "description": "The most triangles, in normal quality. The light one has fewer, the detailed one may have more.", "examples": [15000]},
+        "maxBytes": {"type": "integer", "minimum": 1, "description": "The heaviest file in normal quality, in bytes.", "examples": [3000000]},
         "nodes": {
           "type": "array",
           "minItems": 1,
@@ -540,8 +575,8 @@
       "properties": {
         "role": {
           "enum": ["light", "detailed", "shell", "interior", "collision", "volume", "night", "winter"],
-          "description": "What this file is for.",
-          "examples": ["light"]
+          "description": "What this file is for. light and detailed are better written in model.qualities, where they follow the version.",
+          "examples": ["interior"]
         },
         "model": {"$ref": "#/$defs/model", "description": "The shared 3D file."}
       }

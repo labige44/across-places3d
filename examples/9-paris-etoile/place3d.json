@@ -5,7 +5,7 @@
     "coordinates": [[[2.2917, 48.8716], [2.2984, 48.8716], [2.2984, 48.876], [2.2917, 48.876], [2.2917, 48.8716]]]
   },
   "properties": {
-    "place3d": "0.5",
+    "place3d": "0.6",
     "name": "Place de l'Étoile",
     "names": {"en": "Place de l'Étoile", "fr": "Place de l'Étoile"},
     "alternateNames": ["Place Charles-de-Gaulle"],
@@ -12218,7 +12218,21 @@
               "size": [50.4, 50.0, 28.2],
               "triangles": 19038,
               "bytes": 1267844,
-              "sha256": "e449b33f7777bf2a676111b7444de12feae2cd35f9d5c169d1bc28e6194003b0"
+              "sha256": "e449b33f7777bf2a676111b7444de12feae2cd35f9d5c169d1bc28e6194003b0",
+              "qualities": {
+                "light": {
+                  "url": "models/arc_de_triomphe-v3-light.glb",
+                  "triangles": 426,
+                  "bytes": 58192,
+                  "sha256": "d7cfbc7ebebef9c5492f3003ec0ba9f973cff12be446d431c2f4e1aff1de0328"
+                },
+                "detailed": {
+                  "url": "models/arc_de_triomphe-v3-detailed.glb",
+                  "triangles": 91522,
+                  "bytes": 2120868,
+                  "sha256": "6178cd666ccc118c8baee5ae2314877fdcaa3373fb46ddadd00b2d77a83bf6f7"
+                }
+              }
             }
           }
         ],
@@ -12230,7 +12244,21 @@
           "size": [50.4, 50.0, 28.2],
           "triangles": 19038,
           "bytes": 1267844,
-          "sha256": "e449b33f7777bf2a676111b7444de12feae2cd35f9d5c169d1bc28e6194003b0"
+          "sha256": "e449b33f7777bf2a676111b7444de12feae2cd35f9d5c169d1bc28e6194003b0",
+          "qualities": {
+            "light": {
+              "url": "models/arc_de_triomphe-v3-light.glb",
+              "triangles": 426,
+              "bytes": 58192,
+              "sha256": "d7cfbc7ebebef9c5492f3003ec0ba9f973cff12be446d431c2f4e1aff1de0328"
+            },
+            "detailed": {
+              "url": "models/arc_de_triomphe-v3-detailed.glb",
+              "triangles": 91522,
+              "bytes": 2120868,
+              "sha256": "6178cd666ccc118c8baee5ae2314877fdcaa3373fb46ddadd00b2d77a83bf6f7"
+            }
+          }
         }
       },
       {
@@ -13482,7 +13510,21 @@
               "size": [7.0, 10.0, 7.0],
               "triangles": 1874,
               "bytes": 133168,
-              "sha256": "2b12b544d095af2678c408c437836440e8a9b8676b46804bc9c2b32559cf9e04"
+              "sha256": "2b12b544d095af2678c408c437836440e8a9b8676b46804bc9c2b32559cf9e04",
+              "qualities": {
+                "light": {
+                  "url": "models/plane_trees-v2-light.glb",
+                  "triangles": 200,
+                  "bytes": 17612,
+                  "sha256": "ebd6a5523f1b5830558382ba6abc3ac2fabffac3563c05ebca9b8d4aa0a833ef"
+                },
+                "detailed": {
+                  "url": "models/plane_trees-v2-detailed.glb",
+                  "triangles": 8352,
+                  "bytes": 614664,
+                  "sha256": "4fccab81ddb43469c56aa1bc77ab4bf0a2f0641b6784f9299690a96e5160e9f7"
+                }
+              }
             }
           },
           {
@@ -13519,7 +13561,21 @@
           "size": [7.0, 10.0, 7.0],
           "triangles": 1874,
           "bytes": 133168,
-          "sha256": "2b12b544d095af2678c408c437836440e8a9b8676b46804bc9c2b32559cf9e04"
+          "sha256": "2b12b544d095af2678c408c437836440e8a9b8676b46804bc9c2b32559cf9e04",
+          "qualities": {
+            "light": {
+              "url": "models/plane_trees-v2-light.glb",
+              "triangles": 200,
+              "bytes": 17612,
+              "sha256": "ebd6a5523f1b5830558382ba6abc3ac2fabffac3563c05ebca9b8d4aa0a833ef"
+            },
+            "detailed": {
+              "url": "models/plane_trees-v2-detailed.glb",
+              "triangles": 8352,
+              "bytes": 614664,
+              "sha256": "4fccab81ddb43469c56aa1bc77ab4bf0a2f0641b6784f9299690a96e5160e9f7"
+            }
+          }
         }
       },
       {
@@ -13605,7 +13661,21 @@
               "size": [7.0, 10.0, 7.0],
               "triangles": 1874,
               "bytes": 133168,
-              "sha256": "2b12b544d095af2678c408c437836440e8a9b8676b46804bc9c2b32559cf9e04"
+              "sha256": "2b12b544d095af2678c408c437836440e8a9b8676b46804bc9c2b32559cf9e04",
+              "qualities": {
+                "light": {
+                  "url": "models/broadleaf_trees-v2-light.glb",
+                  "triangles": 200,
+                  "bytes": 17612,
+                  "sha256": "ebd6a5523f1b5830558382ba6abc3ac2fabffac3563c05ebca9b8d4aa0a833ef"
+                },
+                "detailed": {
+                  "url": "models/broadleaf_trees-v2-detailed.glb",
+                  "triangles": 8352,
+                  "bytes": 614664,
+                  "sha256": "4fccab81ddb43469c56aa1bc77ab4bf0a2f0641b6784f9299690a96e5160e9f7"
+                }
+              }
             }
           }
         ],
@@ -13621,7 +13691,21 @@
           "size": [7.0, 10.0, 7.0],
           "triangles": 1874,
           "bytes": 133168,
-          "sha256": "2b12b544d095af2678c408c437836440e8a9b8676b46804bc9c2b32559cf9e04"
+          "sha256": "2b12b544d095af2678c408c437836440e8a9b8676b46804bc9c2b32559cf9e04",
+          "qualities": {
+            "light": {
+              "url": "models/broadleaf_trees-v2-light.glb",
+              "triangles": 200,
+              "bytes": 17612,
+              "sha256": "ebd6a5523f1b5830558382ba6abc3ac2fabffac3563c05ebca9b8d4aa0a833ef"
+            },
+            "detailed": {
+              "url": "models/broadleaf_trees-v2-detailed.glb",
+              "triangles": 8352,
+              "bytes": 614664,
+              "sha256": "4fccab81ddb43469c56aa1bc77ab4bf0a2f0641b6784f9299690a96e5160e9f7"
+            }
+          }
         }
       },
       {
@@ -13716,7 +13800,15 @@
               "size": [5.2, 11.0, 5.2],
               "triangles": 1794,
               "bytes": 126984,
-              "sha256": "f75c61a5d5480da670f93e6a81a876c03256fc85c00ee2417bc8c7b97f140cf3"
+              "sha256": "f75c61a5d5480da670f93e6a81a876c03256fc85c00ee2417bc8c7b97f140cf3",
+              "qualities": {
+                "light": {
+                  "url": "models/lime_trees-v1-light.glb",
+                  "triangles": 200,
+                  "bytes": 17676,
+                  "sha256": "8b523121b8a339a5be2a538056f635eb12638375339013aa8ebb9bce08e592fc"
+                }
+              }
             }
           }
         ],
@@ -13732,7 +13824,15 @@
           "size": [5.2, 11.0, 5.2],
           "triangles": 1794,
           "bytes": 126984,
-          "sha256": "f75c61a5d5480da670f93e6a81a876c03256fc85c00ee2417bc8c7b97f140cf3"
+          "sha256": "f75c61a5d5480da670f93e6a81a876c03256fc85c00ee2417bc8c7b97f140cf3",
+          "qualities": {
+            "light": {
+              "url": "models/lime_trees-v1-light.glb",
+              "triangles": 200,
+              "bytes": 17676,
+              "sha256": "8b523121b8a339a5be2a538056f635eb12638375339013aa8ebb9bce08e592fc"
+            }
+          }
         }
       },
       {
@@ -13779,7 +13879,15 @@
               "size": [5.2, 11.0, 5.2],
               "triangles": 1794,
               "bytes": 126984,
-              "sha256": "f75c61a5d5480da670f93e6a81a876c03256fc85c00ee2417bc8c7b97f140cf3"
+              "sha256": "f75c61a5d5480da670f93e6a81a876c03256fc85c00ee2417bc8c7b97f140cf3",
+              "qualities": {
+                "light": {
+                  "url": "models/maple_trees-v1-light.glb",
+                  "triangles": 200,
+                  "bytes": 17676,
+                  "sha256": "8b523121b8a339a5be2a538056f635eb12638375339013aa8ebb9bce08e592fc"
+                }
+              }
             }
           }
         ],
@@ -13795,7 +13903,15 @@
           "size": [5.2, 11.0, 5.2],
           "triangles": 1794,
           "bytes": 126984,
-          "sha256": "f75c61a5d5480da670f93e6a81a876c03256fc85c00ee2417bc8c7b97f140cf3"
+          "sha256": "f75c61a5d5480da670f93e6a81a876c03256fc85c00ee2417bc8c7b97f140cf3",
+          "qualities": {
+            "light": {
+              "url": "models/maple_trees-v1-light.glb",
+              "triangles": 200,
+              "bytes": 17676,
+              "sha256": "8b523121b8a339a5be2a538056f635eb12638375339013aa8ebb9bce08e592fc"
+            }
+          }
         }
       },
       {
@@ -13828,7 +13944,15 @@
               "size": [5.2, 11.0, 5.2],
               "triangles": 1794,
               "bytes": 126984,
-              "sha256": "f75c61a5d5480da670f93e6a81a876c03256fc85c00ee2417bc8c7b97f140cf3"
+              "sha256": "f75c61a5d5480da670f93e6a81a876c03256fc85c00ee2417bc8c7b97f140cf3",
+              "qualities": {
+                "light": {
+                  "url": "models/elm_trees-v1-light.glb",
+                  "triangles": 200,
+                  "bytes": 17676,
+                  "sha256": "8b523121b8a339a5be2a538056f635eb12638375339013aa8ebb9bce08e592fc"
+                }
+              }
             }
           }
         ],
@@ -13844,7 +13968,15 @@
           "size": [5.2, 11.0, 5.2],
           "triangles": 1794,
           "bytes": 126984,
-          "sha256": "f75c61a5d5480da670f93e6a81a876c03256fc85c00ee2417bc8c7b97f140cf3"
+          "sha256": "f75c61a5d5480da670f93e6a81a876c03256fc85c00ee2417bc8c7b97f140cf3",
+          "qualities": {
+            "light": {
+              "url": "models/elm_trees-v1-light.glb",
+              "triangles": 200,
+              "bytes": 17676,
+              "sha256": "8b523121b8a339a5be2a538056f635eb12638375339013aa8ebb9bce08e592fc"
+            }
+          }
         }
       },
       {
@@ -14901,7 +15033,15 @@
               "size": [1.82, 1.5, 4.28],
               "triangles": 2442,
               "bytes": 122136,
-              "sha256": "b4f011070f53b0862a2cede5f619c1bf780c2c397868593789e3ec3a544bb071"
+              "sha256": "b4f011070f53b0862a2cede5f619c1bf780c2c397868593789e3ec3a544bb071",
+              "qualities": {
+                "light": {
+                  "url": "models/car_white-v2-light.glb",
+                  "triangles": 234,
+                  "bytes": 16412,
+                  "sha256": "bb45a0eedaf86d89ea7938fe50cd3487549e0dd261cbcc1021e366867a1255ca"
+                }
+              }
             }
           }
         ],
@@ -14917,7 +15057,15 @@
           "size": [1.82, 1.5, 4.28],
           "triangles": 2442,
           "bytes": 122136,
-          "sha256": "b4f011070f53b0862a2cede5f619c1bf780c2c397868593789e3ec3a544bb071"
+          "sha256": "b4f011070f53b0862a2cede5f619c1bf780c2c397868593789e3ec3a544bb071",
+          "qualities": {
+            "light": {
+              "url": "models/car_white-v2-light.glb",
+              "triangles": 234,
+              "bytes": 16412,
+              "sha256": "bb45a0eedaf86d89ea7938fe50cd3487549e0dd261cbcc1021e366867a1255ca"
+            }
+          }
         }
       },
       {
@@ -14966,7 +15114,15 @@
               "size": [1.82, 1.5, 4.28],
               "triangles": 2442,
               "bytes": 122136,
-              "sha256": "555a724f3c230b3474fd1b3fa99a2bca881d2a91aca3d2a873d9df14f4735c89"
+              "sha256": "555a724f3c230b3474fd1b3fa99a2bca881d2a91aca3d2a873d9df14f4735c89",
+              "qualities": {
+                "light": {
+                  "url": "models/car_dark-v2-light.glb",
+                  "triangles": 234,
+                  "bytes": 16412,
+                  "sha256": "f2cc1fd15fda0806eecb103770d64ff89f487d88d935f4020b3b93e8a6c613ca"
+                }
+              }
             }
           }
         ],
@@ -14982,7 +15138,15 @@
           "size": [1.82, 1.5, 4.28],
           "triangles": 2442,
           "bytes": 122136,
-          "sha256": "555a724f3c230b3474fd1b3fa99a2bca881d2a91aca3d2a873d9df14f4735c89"
+          "sha256": "555a724f3c230b3474fd1b3fa99a2bca881d2a91aca3d2a873d9df14f4735c89",
+          "qualities": {
+            "light": {
+              "url": "models/car_dark-v2-light.glb",
+              "triangles": 234,
+              "bytes": 16412,
+              "sha256": "f2cc1fd15fda0806eecb103770d64ff89f487d88d935f4020b3b93e8a6c613ca"
+            }
+          }
         }
       },
       {
@@ -15031,7 +15195,15 @@
               "size": [1.82, 1.5, 4.28],
               "triangles": 2442,
               "bytes": 122136,
-              "sha256": "cc8065d7f213cf71c8bdd2efa1628edfa4d82738f98604c2db4f9362608fa929"
+              "sha256": "cc8065d7f213cf71c8bdd2efa1628edfa4d82738f98604c2db4f9362608fa929",
+              "qualities": {
+                "light": {
+                  "url": "models/car_red-v2-light.glb",
+                  "triangles": 234,
+                  "bytes": 16408,
+                  "sha256": "e2c133a35eee95fd1783c16c91eb5a06b3c6290fd2f317fe0b19053f54753fa8"
+                }
+              }
             }
           }
         ],
@@ -15047,7 +15219,15 @@
           "size": [1.82, 1.5, 4.28],
           "triangles": 2442,
           "bytes": 122136,
-          "sha256": "cc8065d7f213cf71c8bdd2efa1628edfa4d82738f98604c2db4f9362608fa929"
+          "sha256": "cc8065d7f213cf71c8bdd2efa1628edfa4d82738f98604c2db4f9362608fa929",
+          "qualities": {
+            "light": {
+              "url": "models/car_red-v2-light.glb",
+              "triangles": 234,
+              "bytes": 16408,
+              "sha256": "e2c133a35eee95fd1783c16c91eb5a06b3c6290fd2f317fe0b19053f54753fa8"
+            }
+          }
         }
       },
       {
@@ -15096,7 +15276,15 @@
               "size": [1.82, 1.5, 4.28],
               "triangles": 2442,
               "bytes": 122136,
-              "sha256": "b58100128c1f015536b44b8e152e14689af19b5cb4761bea1d48bcfc83eece4c"
+              "sha256": "b58100128c1f015536b44b8e152e14689af19b5cb4761bea1d48bcfc83eece4c",
+              "qualities": {
+                "light": {
+                  "url": "models/car_blue-v2-light.glb",
+                  "triangles": 234,
+                  "bytes": 16412,
+                  "sha256": "3b1476258d5acce2e1fb53dad047b5eddd77c0f9eee512f0b80ce0ad49e11d51"
+                }
+              }
             }
           }
         ],
@@ -15112,7 +15300,15 @@
           "size": [1.82, 1.5, 4.28],
           "triangles": 2442,
           "bytes": 122136,
-          "sha256": "b58100128c1f015536b44b8e152e14689af19b5cb4761bea1d48bcfc83eece4c"
+          "sha256": "b58100128c1f015536b44b8e152e14689af19b5cb4761bea1d48bcfc83eece4c",
+          "qualities": {
+            "light": {
+              "url": "models/car_blue-v2-light.glb",
+              "triangles": 234,
+              "bytes": 16412,
+              "sha256": "3b1476258d5acce2e1fb53dad047b5eddd77c0f9eee512f0b80ce0ad49e11d51"
+            }
+          }
         }
       },
       {
@@ -15161,7 +15357,15 @@
               "size": [1.82, 1.63, 4.28],
               "triangles": 2454,
               "bytes": 123568,
-              "sha256": "c7cb19110c8fea40c1af0f4db2395380134f71c45dee7d9a5b5bb31f185ce318"
+              "sha256": "c7cb19110c8fea40c1af0f4db2395380134f71c45dee7d9a5b5bb31f185ce318",
+              "qualities": {
+                "light": {
+                  "url": "models/taxi-v2-light.glb",
+                  "triangles": 246,
+                  "bytes": 17836,
+                  "sha256": "1600d486e8e04a46ba79a38364d6dbd17b7390e5f525de06045ef2fda75acb69"
+                }
+              }
             }
           }
         ],
@@ -15177,7 +15381,15 @@
           "size": [1.82, 1.63, 4.28],
           "triangles": 2454,
           "bytes": 123568,
-          "sha256": "c7cb19110c8fea40c1af0f4db2395380134f71c45dee7d9a5b5bb31f185ce318"
+          "sha256": "c7cb19110c8fea40c1af0f4db2395380134f71c45dee7d9a5b5bb31f185ce318",
+          "qualities": {
+            "light": {
+              "url": "models/taxi-v2-light.glb",
+              "triangles": 246,
+              "bytes": 17836,
+              "sha256": "1600d486e8e04a46ba79a38364d6dbd17b7390e5f525de06045ef2fda75acb69"
+            }
+          }
         }
       }
     ]

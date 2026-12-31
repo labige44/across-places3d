@@ -42,9 +42,9 @@ A square for people on foot: ground, streets, buildings, trees, lamps.
 
 - **[Place de l'Étoile](9-paris-etoile/place3d.json)** holds every version of its Arc, its trees and its cars. Look: `python3 tools/place3d.py versions examples/9-paris-etoile/place3d.json`.
 - **[Trees and cars to take](11-trees-and-cars/place3d.json)** is a collection. The Étoile, Trafalgar Square and Archtown take theirs from it.
-- **[Archtown](12-another-world/place3d.json)** is an invented town, **behind on purpose**: six things have a newer version at their author's. Copy it, then try `outdated` and `update`.
+- **[Archtown](12-another-world/place3d.json)** is an invented town, **behind on purpose**: six things have a newer version at their author's, and two can also be had in light. Copy it, then try `outdated` and `update`.
 
-The recipes are here too: [the Arc](9-paris-etoile/recipes/arc.py), [the trees](11-trees-and-cars/recipes/trees.py), [the cars](11-trees-and-cars/recipes/cars.py). They draw with [tools/shapes.py](../tools/shapes.py): boxes, vaults, trunks, wheels, and pictures made by numbers. Change one, run it, and `add` the next number. Or use Blender, or any other tool: the format does not care. [How it works](../docs/IMPROVE.md).
+The recipes are here too: [the Arc](9-paris-etoile/recipes/arc.py), [the trees](11-trees-and-cars/recipes/trees.py), [the cars](11-trees-and-cars/recipes/cars.py). They draw with [tools/shapes.py](../tools/shapes.py): boxes, vaults, trunks, wheels, and pictures made by numbers. Each can draw a [light or a detailed quality](../docs/QUALITY.md) of the same thing. Change one, run it, and `add` the next number. Or use Blender, or any other tool: the format does not care. [How it works](../docs/IMPROVE.md).
 
 ## All of them
 
@@ -60,7 +60,7 @@ The recipes are here too: [the Arc](9-paris-etoile/recipes/arc.py), [the trees](
 | [8. Placement](8-placement/place3d.json) | Figures in the ocean, turned and placed in every way, and [where each must stand](8-placement/expected.json), to test a loader | **no** |
 | [9. A big roundabout](9-paris-etoile/place3d.json) | Roads, lanes, lights and limits, on the right. Place de l'Étoile, Paris | yes |
 | [10. A district](10-london-trafalgar/place3d.json) | The same on the left, in miles per hour. Trafalgar Square, London | yes |
-| [11. A collection](11-trees-and-cars/place3d.json) | Three trees and five cars to take, that stand nowhere, each with its versions | **no** |
+| [11. A collection](11-trees-and-cars/place3d.json) | Three trees and five cars to take, that stand nowhere, each with its versions and a light quality | **no** |
 | [12. Another world](12-another-world/place3d.json) | A game world that took its arch, trees and cars elsewhere, and is not up to date | **no** |
 
 ## The inside: Chenonceau

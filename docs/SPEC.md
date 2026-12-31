@@ -1,4 +1,4 @@
-# place3d.json, version 0.5
+# place3d.json, version 0.6
 
 One text file that describes a real place in 3D: where it is, its roads, its ground, its buildings, what stands there, which 3D files show it, who made them and how others may reuse them. It can go down to the rooms and the furniture.
 
@@ -6,7 +6,7 @@ One text file that describes a real place in 3D: where it is, its roads, its gro
 - [Every word](VOCABULARY.md): 1,162 words for things, buildings, rooms, materials
 - [Schema](../schema/place3d.schema.json), for your editor and your checks
 - [Twelve examples](../examples/README.md), from ten lines to a whole district
-- [The rules of the roads](ROADS.md), [sizes and distances](MEASURES.md) and [how models get better](IMPROVE.md), explained with pictures
+- [The rules of the roads](ROADS.md), [sizes and distances](MEASURES.md), [how models get better](IMPROVE.md) and [their qualities](QUALITY.md), explained with pictures
 
 This page gives the rules that tie the fields together. The words **must** and **should** have their plain meaning: a file that breaks a *must* is wrong.
 
@@ -118,7 +118,7 @@ A shared file **must** follow these rules, so that it falls into place in any wo
 
 **`requires`** lists the glTF extensions without which the file does not open (Draco, Meshopt, KTX2). `size`, `triangles`, `bytes` and `sha256` let a program choose and check before it downloads. `place3d.py validate` compares them with the file.
 
-**`variants`** are other files of the same thing, by `role`: `light` (few triangles), `detailed`, `shell` (outside only), `interior`, `collision`, `volume`, `night`, `winter`. A program picks one, or takes `model`. **`downloads`** are the same thing in other formats, such as `.blend` or IFC.
+**`variants`** are other files of the same thing, by `role`: `shell` (outside only), `interior`, `collision`, `volume`, `night`, `winter`. A program picks one, or takes `model`. The roles `light` and `detailed` of older files are still read; write them as [qualities](#qualities-of-a-version) instead, which follow the version. **`downloads`** are the same thing in other formats, such as `.blend` or IFC.
 
 **The whole place** can also come as one `model`, or as `tiles` (3D Tiles) when it is too big. Then the buildings listed are already in it: a program shows one or the other, never both.
 
@@ -136,6 +136,18 @@ A shared file **must** follow these rules, so that it falls into place in any wo
 **Where it was taken from.** `model.from` gives the address of the thing at its author's, and its version there. It means *without a change*. When you change the model, remove `from` and write `derivedFrom` on the thing. `copyOf`, on the place, says that the whole file is a copy of another.
 
 **To know if a model is up to date**, a program reads the file of the author and compares, in this order: the `sha256`, then the `version`. The same `sha256` is up to date whatever the number. A different `sha256` under the same number is a change that the author did not announce: say so. A program **must not** put a newer version in use without the agreement of the person who runs the world.
+
+### Qualities of a version
+
+**The same thing, lighter or richer.** [Explained with pictures](QUALITY.md).
+
+- The file in `url` is the **normal** quality. `model.qualities` may add `light`, `detailed`, or both. A program that does not know them shows `url`, and is right.
+- A quality gives its `url`, and what belongs to that file: `node`, `triangles`, `bytes`, `sha256`, `requires`. Everything else, licence, credits, `origin`, `adjust`, `size`, is that of the model, and **must** be true for it too.
+- Every quality **must** have the same size, the same zero and the same front as the normal one, and should keep its colours. `light` has fewer triangles, `detailed` has more.
+- A quality belongs to its version. It may be added later, without a new number: nobody is late because of it. A corrected one is a new file, with a new name.
+- `maxTriangles` and `maxBytes` of the `contract` are for the normal quality. The light one stays under them too; the detailed one may go over. A light file may lack a moving piece or an animation: nothing will move from far.
+- When the quality asked for does not exist, a program **must** use the normal one.
+- **The distance at which a program changes is its own choice**, so it is not in the file. Our loaders take `detailed` nearer than 2 times the biggest side of the thing, and `light` farther than 10 times.
 
 ## 6. Outdoors
 
@@ -268,7 +280,7 @@ How to write the numbers, and how to decide: [building numbers](BUILDING-NUMBERS
 4. not download a model without a licence to put it elsewhere, and show the credits of what it displays;
 5. apply `adjust`, then `heading`, then place the model at its `anchor`;
 6. say so when it cannot open a file because of `requires`, rather than show nothing;
-7. show `model`, and never pick another one in `versions` by itself.
+7. show `model`, and never pick another one in `versions` by itself. It may pick one of its `qualities`.
 
 **To write a file**, it must:
 
@@ -287,7 +299,7 @@ How to write the numbers, and how to decide: [building numbers](BUILDING-NUMBERS
 - **Navigation and driving**: phases of the lights, tolls, roadworks. Never use these files to guide a real vehicle.
 - **Construction**: loads, pipes, wiring. Use IFC, and link it in `downloads`.
 - **Sports**: a `route` is a line to follow. Races, times and results are kept elsewhere.
-- **Loading strategy**: no streaming and no level-of-detail distances. Use 3D Tiles in `tiles`.
+- **Loading strategy**: no streaming, and no distances at which to change the quality. For a whole city, use 3D Tiles in `tiles`.
 - **Imaginary places**: the format can describe them, but the list of Across Places 3D only takes real ones.
 
 ## 15. Versions
@@ -296,9 +308,22 @@ How to write the numbers, and how to decide: [building numbers](BUILDING-NUMBERS
 
 **Why not 1.0.** It will be 1.0 when two programs written by different people read the same files and put things in the same place. From then on, nothing is removed and no meaning changes before 2.0.
 
-**Every file from 0.1 to 0.4 is a valid 0.5 file.** `place3d.py upgrade` rewrites one. The [0.1](../schema/0.1/place3d.schema.json), [0.2](../schema/0.2/place3d.schema.json), [0.3](../schema/0.3/place3d.schema.json) and [0.4](../schema/0.4/place3d.schema.json) schemas stay available.
+**Every file from 0.1 to 0.5 is a valid 0.6 file.** `place3d.py upgrade` rewrites one. The [0.1](../schema/0.1/place3d.schema.json), [0.2](../schema/0.2/place3d.schema.json), [0.3](../schema/0.3/place3d.schema.json), [0.4](../schema/0.4/place3d.schema.json) and [0.5](../schema/0.5/place3d.schema.json) schemas stay available.
 
 Until 1.0, a new number can add fields; a removal or a change of meaning is announced here first. New words do not change the number.
+
+### What 0.6 adds to 0.5
+
+The same 3D, for a phone and for a beautiful picture.
+
+| | 0.5 | 0.6 |
+|---|---|---|
+| A lighter or a richer file | a `variant` of the thing, that stayed behind when the model changed | `model.qualities`, that follows the version, the copies and the way back |
+| What it must respect | not said | the same size, the same zero, checked by the tool |
+| Export | one quality | `--quality light`, `normal` or `detailed` |
+| In a game | up to each program | our loaders for three.js and Godot change with the distance |
+
+Nothing was removed. A 0.5 program shows the normal quality, as before.
 
 ### What 0.5 adds to 0.4
 

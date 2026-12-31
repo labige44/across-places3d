@@ -4,7 +4,7 @@ description: Convert to and from place3d.json (Across Places 3D). Use it to turn
 license: MIT
 compatibility: Needs Python 3.9 or later. Internet only to download from OpenStreetMap.
 metadata:
-  version: "0.5"
+  version: "0.6"
 ---
 
 # Convert a place3d.json
@@ -17,7 +17,7 @@ metadata:
 | A file already downloaded (Overpass JSON with geometry, or `.osm`) | place3d.json | the same without `--download` |
 | One building of it | place3d.json | add `--building way/123` |
 | GeoJSON of outlines, WGS84 | place3d.json | `python3 scripts/place3d.py from-geojson map.geojson --name NAME --height PROPERTY --floors PROPERTY --license LICENCE --credit WHO -o place3d.json` |
-| place3d.json | one `.glb`, every model in place, for any engine | `… assemble FILE -o all.glb`, with `--models FOLDER` when the models are online, `--ground` for the streets and trees |
+| place3d.json | one `.glb`, every model in place, for any engine | `… assemble FILE -o all.glb`, with `--models FOLDER` when the models are online, `--ground` for the streets and trees, `--quality light` for a phone |
 | place3d.json | list of positions in metres, for a loader | `… placements FILE -o list.json` |
 | place3d.json | `.glb`, plain volumes | `python3 scripts/place3d.py build FILE -o place.glb`, with `--cars` to see which side one drives on |
 | place3d.json | `roads.json`, lanes and stops in metres for a game | `… roads FILE -o roads.json` |
@@ -27,7 +27,7 @@ metadata:
 | One level | `.glb` | `… build FILE --level ID --cut 1.4 -o level.glb` |
 | place3d.json | plan with sizes, SVG | `… draw FILE -o plan.svg`, with `--level ID` for one level, `--lang fr` for metres in French |
 | place3d.json | GeoJSON for a map | `… to-geojson FILE --rooms -o map.geojson` |
-| 0.1, 0.2, 0.3, 0.4 | 0.5 | `… upgrade FILE -o FILE` |
+| 0.1 to 0.5 | 0.6 | `… upgrade FILE -o FILE` |
 
 ## After a conversion
 

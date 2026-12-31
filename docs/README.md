@@ -14,6 +14,7 @@ These pages are **for people**. AI assistants have their own, with the same rule
 | [Countries](COUNTRIES.md) | on which side one drives, how fast, in which unit |
 | [Sizes and distances](MEASURES.md) | metres and feet, plans, lists of sizes |
 | [Improve the 3D](IMPROVE.md) | version after version, replace a tree, know if one is up to date |
+| [One 3D, several qualities](QUALITY.md) | light for a phone, beautiful near and light far in a game |
 
 ## Share
 

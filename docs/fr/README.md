@@ -8,7 +8,7 @@
 
 *Place de l'Étoile, Paris. Tout vient d'[un seul fichier](../../examples/9-paris-etoile/place3d.json), tiré lui-même de la carte en une commande. L'Arc, les arbres et les voitures sont des modèles, dans des [versions qui s'améliorent](AMELIORER.md). Données © contributeurs OpenStreetMap, ODbL 1.0.*
 
-[Démarrer](DEMARRER.md) · [Le monde extérieur](MONDE-EXTERIEUR.md) · [Les routes](ROUTES.md) · [Les mesures](MESURES.md) · [Améliorer](AMELIORER.md) · [Exemples](../../examples/README.md)
+[Démarrer](DEMARRER.md) · [Le monde extérieur](MONDE-EXTERIEUR.md) · [Les routes](ROUTES.md) · [Les mesures](MESURES.md) · [Améliorer](AMELIORER.md) · [Les qualités](QUALITE.md) · [Exemples](../../examples/README.md)
 
 ## Du vrai lieu à votre monde
 
@@ -66,6 +66,20 @@ python3 tools/place3d.py update place3d.json --all
 
 [Améliorer, remplacer un arbre ou une voiture, revenir en arrière, rester à jour](AMELIORER.md)
 
+## Léger pour un téléphone, riche pour une belle image
+
+| Légère : 200 triangles | Normale : 1 874 | Détaillée : 8 352 |
+|---|---|---|
+| ![Un arbre fait de trois grosses boules](../../.github/img/quality-tree-light.jpg) | ![Le même arbre, avec ses touffes de feuilles](../../.github/img/quality-tree-normal.jpg) | ![Le même arbre, feuille par feuille](../../.github/img/quality-tree-detailed.jpg) |
+
+Le même arbre, la même version, trois qualités. On en choisit une à l'export. Dans un jeu, on prend la belle de près et la légère de loin :
+
+| Ce qu'on voit | Rouge : détaillée. Jaune : normale. Bleu : légère |
+|---|---|
+| ![L'Étoile vue d'une voiture](../../.github/img/quality-near.jpg) | ![La même vue, où chaque qualité a sa couleur](../../.github/img/quality-near-colours.jpg) |
+
+Ici, les arbres et l'Arc demandent 108 632 triangles au lieu de 656 004. [Comment ça marche](QUALITE.md)
+
 ## Les documents
 
 | Pour les gens | |
@@ -76,6 +90,7 @@ python3 tools/place3d.py update place3d.json --all
 | [Les pays](PAYS.md) | de quel côté on roule, à quelle vitesse, dans quelle unité |
 | [Tailles et distances](MESURES.md) | mètres et pieds, plans, état des lieux |
 | [Améliorer la 3D](AMELIORER.md) | une version après l'autre, remplacer un arbre, savoir si on est à jour |
+| [Une 3D, plusieurs qualités](QUALITE.md) | légère pour un téléphone, belle de près et légère de loin dans un jeu |
 | [Guide des auteurs](GUIDE-AUTEURS.md) | partager ses bâtiments |
 | [Guide des utilisateurs](GUIDE-UTILISATEURS.md) | reprendre ceux des autres |
 | [Contribuer](CONTRIBUER.md) | ajouter un projet, un mot, un pays |
@@ -92,4 +107,4 @@ Il vient en dernier, quand on peut entrer. Le format descend jusqu'aux pièces e
 
 Créé par [Kévin Bigeard](https://github.com/labige44), fondateur d'**[Across The Line](https://www.acrosstheline.fr/)**, une plateforme de sport pour les clubs, les courses et les athlètes.
 
-Version 0.5, un brouillon : [dites-nous ce qui manque](CONTRIBUER.md#changer-le-format).
+Version 0.6, un brouillon : [dites-nous ce qui manque](CONTRIBUER.md#changer-le-format).

@@ -4,7 +4,7 @@ description: Write or complete a place3d.json file (Across Places 3D) that descr
 license: MIT
 compatibility: Needs Python 3.9 or later. Internet only to start from OpenStreetMap.
 metadata:
-  version: "0.5"
+  version: "0.6"
 ---
 
 # Write a place3d.json
@@ -51,7 +51,7 @@ One JSON file, a GeoJSON `Feature`, named `place3d.json` at the root of the proj
   "type": "Feature",
   "geometry": { "type": "Point", "coordinates": [2.1744, 41.4036] },
   "properties": {
-    "place3d": "0.5",
+    "place3d": "0.6",
     "name": "My town in 3D",
     "level": "city",
     "url": "https://example.org"

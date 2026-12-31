@@ -13,17 +13,18 @@ https://github.com/labige44/across-places3d
   place3d.py measure FILE -o sizes.md    roads, buildings and rooms in figures
   place3d.py roads FILE -o roads.json    the roads lane by lane, for cars: side, speed, stops, what follows what
   place3d.py build FILE -o place.glb     plain volumes in 3D, from the numbers
-  place3d.py assemble FILE -o all.glb    the shared models in one .glb, all in place, for any 3D engine
+  place3d.py assemble FILE -o all.glb    the shared models in one .glb, all in place, for any 3D engine (--quality light: for a phone)
   place3d.py placements FILE -o list.json  where every model stands, in metres, for an engine
   place3d.py versions FILE [ID]          the versions of each model, and the one in use
   place3d.py add FILE ID --model NEW.glb the next version of a model, checked, under the same id (--from LINK: someone else's)
+  place3d.py quality FILE ID light --model LIGHT.glb   the same version, lighter (or detailed: richer)
   place3d.py use FILE ID NUMBER          put a version in use: forward, or back
   place3d.py outdated FILE               ask the authors: is there something newer?
   place3d.py update FILE ID...           take it, checked; the old version stays
   place3d.py from-osm DATA -o FILE       a first draft from OpenStreetMap
   place3d.py from-geojson MAP -o FILE    a first draft from outlines and heights
   place3d.py to-geojson FILE -o MAP      a layer for any map
-  place3d.py upgrade FILE -o FILE        an older file to 0.5
+  place3d.py upgrade FILE -o FILE        an older file to 0.6
 
 Files come from other people: this program only reads them as data.
 """
@@ -43,7 +44,7 @@ import urllib.parse
 import urllib.request
 import xml.etree.ElementTree as ET
 
-VERSION = "0.5"
+VERSION = "0.6"
 HERE = os.path.dirname(os.path.abspath(__file__))
 AGENT = "place3d-tool/" + VERSION
 
@@ -1360,6 +1361,7 @@ class Report:
 NEW_IN_02 = {"names", "kind", "authors", "updated", "sameAs", "partOf", "hasPart", "origin", "model", "tiles", "terrain", "areas",
              "ways", "objects", "materials", "viewpoints", "routes", "ambience"}
 NEW_IN_03 = {"downloads", "measured", "illustrated"}
+NEW_IN_06 = {"qualities"}
 NEW_IN_05 = {"versions", "contract", "laneMarkings"}
 NEW_IN_04 = {"ref", "class", "ring", "lanesForward", "lanesBackward", "laneWidth", "maxspeed", "maxspeedFrom", "controls"}
 
@@ -1617,16 +1619,24 @@ def check_registers(place, report):
 UNITS = {"centimetres": 100, "millimetres": 1000, "inches": 39.37, "feet": 3.281}
 
 
-def check_models(place, report):
-    seen = []
+def every_file(place):
+    """Every (path, model, owner, quality): the files of the versions that are not in use too, and the other qualities of each."""
     for path, model, owner in place.models(every=True):
+        yield path, model, owner, None
+        for name in model.get("qualities", {}):
+            yield f"{path}.qualities.{name}", in_quality({"model": model}, name)[0], owner, name
+
+
+def check_models(place, report):
+    seen, weights = [], {}
+    for path, model, owner, quality in every_file(place):
         url = model["url"]
         if model in seen:  # the version in use is written twice
             continue
         seen.append(model)
         if model.get("origin") == "place" and "origin" not in place.props:
             report.add("error", path, "says origin: place, but the place has no origin")
-        if not model.get("credits"):
+        if not model.get("credits") and not quality:
             report.add("warning", path, "has no credits: say who made it")
         if re.match(r"^[a-z]+://", url):
             continue
@@ -1661,7 +1671,13 @@ def check_models(place, report):
         size = [box[1][k] - box[0][k] for k in range(3)]
         scale = model.get("adjust", {}).get("scale", 1)
         if "size" in model and any(abs(size[k] * scale - model["size"][k]) > max(0.1, 0.03 * model["size"][k]) for k in range(3)):
-            report.add("warning", path, f"{url} measures {' x '.join(f'{v * scale:.2f}' for v in size)} m, not {' x '.join(map(str, model['size']))}")
+            report.add("error" if quality else "warning", path, f"{url} measures {' x '.join(f'{v * scale:.2f}' for v in size)} m, not {' x '.join(map(str, model['size']))}" + (": every quality has the size of the normal one" if quality else ""))
+        if quality:
+            wrong = lighter(quality, (triangles, len(glb.data)), weights.get(path.rsplit(".qualities.", 1)[0]))
+            if wrong:
+                report.add("warning", path, f"{url} {wrong}")
+        else:
+            weights[path] = triangles, len(glb.data)
         if model.get("origin") != "place" and re.match(r"^buildings\[\d+\]\.model$", path):
             building = next(b for b in place.items("buildings") if b.get("id") == owner)
             lift = model.get("adjust", {}).get("offset", [0, 0, 0])[1]
@@ -1733,6 +1749,10 @@ def check_openness(place, report):
     if place.props["place3d"] in ("0.1", "0.2", "0.3", "0.4"):
         used = {k for t in things(place).values() for k in NEW_IN_05 & set(t)} | {k for _, m, _ in place.models() for k in ("version", "from") if k in m}
         used |= {"copyOf"} & set(place.props) | {"vehicles"} & set(place.props.get("traffic", {}))
+        if used:
+            report.add("warning", "place3d", f"says {place.props['place3d']} but uses {', '.join(sorted(used))}: write \"{VERSION}\"")
+    if place.props["place3d"] in ("0.1", "0.2", "0.3", "0.4", "0.5"):
+        used = {k for _, m, _ in place.models(every=True) for k in NEW_IN_06 & set(m)}
         if used:
             report.add("warning", "place3d", f"says {place.props['place3d']} but uses {', '.join(sorted(used))}: write \"{VERSION}\"")
     for licence in sorted(licences(place.props)):
@@ -1908,7 +1928,7 @@ def cmd_read(args):
             print(f"    to take: {one['url']} ({one['format']}), {one['license']}: {terms(one['license'])}")
         for path, one, owner in place.models():
             if owner == building["id"]:
-                print(f"    model {one['url']}{', version ' + str(one['version']) if 'version' in one else ''}, {one.get('license')}: {terms(one.get('license'))}{measured(place, one)}")
+                print(f"    model {one['url']}{', version ' + str(one['version']) if 'version' in one else ''}{also_in(one)}, {one.get('license')}: {terms(one.get('license'))}{measured(place, one)}")
         for one in building.get("circulation", []) if args.rooms else []:
             print(f"    {one['kind']} {one['id']}: levels {', '.join(one['levels'])}")
         for one in building.get("entrances", []) if args.rooms else []:
@@ -1928,7 +1948,7 @@ def cmd_read(args):
     for item, _, _ in place.objects():
         model = item.get("model")
         if model:
-            print(f"  {item['id']}: {item.get('object', 'like ' + item.get('like', ''))}; model {model['url']}{', version ' + str(model['version']) if 'version' in model else ''}, {model.get('license')}: {terms(model.get('license'))}{measured(place, model)}")
+            print(f"  {item['id']}: {item.get('object', 'like ' + item.get('like', ''))}; model {model['url']}{', version ' + str(model['version']) if 'version' in model else ''}{also_in(model)}, {model.get('license')}: {terms(model.get('license'))}{measured(place, model)}")
     taken = {m["from"]["thing"].partition("#")[0]: 0 for _, m, _ in place.models() if "from" in m}
     for _, model, _ in place.models():
         if "from" in model:
@@ -3523,11 +3543,12 @@ def quarter(heading):
     return [0, round(math.sin(half), 9), 0, round(math.cos(half), 9)]
 
 
-def placements(place, inside=False, altitudes=False):
+def placements(place, inside=False, altitudes=False, quality="normal"):
     """Where every model stands, for any engine. Yields (thing, model, position [east, up, south], heading, scale).
 
     Metres from the origin of the place. What has no point of its own keeps the zero of what holds it:
     a part, a level, a room or a stair stands at the anchor of its building; an area, a way or the terrain at the origin of the place.
+    quality: light, normal or detailed. What does not exist in it comes in normal.
     """
     frame = Frame(*place.origin())
     base = place.props.get("origin", {}).get("altitude")
@@ -3535,6 +3556,7 @@ def placements(place, inside=False, altitudes=False):
         base = min((t["anchor"]["altitude"] for k in ("buildings", "objects") for t in place.items(k) if "altitude" in t.get("anchor", {})), default=0)
 
     def one(thing, model, x, z, up=0, heading=0, scale=1):
+        model = in_quality(thing, quality)[0]
         if model.get("origin") == "place":
             x = z = up = heading = 0
         return thing, model, [x, up, z], heading or 0, scale
@@ -3585,12 +3607,12 @@ def cmd_placements(args):
     place = Place(args.file)
     lon, lat = place.origin()
     out, closed = [], []
-    for thing, model, position, heading, scale in placements(place, args.inside, args.altitudes):
+    for thing, model, position, heading, scale in placements(place, args.inside, args.altitudes, args.quality):
         if not model.get("license"):
             closed.append(thing["id"])
             continue
         adjust = model.get("adjust", {})
-        out.append({"id": thing["id"], "url": model["url"], **{k: model[k] for k in ("version", "sha256") if k in model}, "node": model.get("node", ""), "position": [round(v, 4) for v in position], "heading": heading, "scale": scale,
+        out.append({"id": thing["id"], "url": model["url"], "quality": in_quality(thing, args.quality)[1], **{k: model[k] for k in ("version", "sha256") if k in model}, "node": model.get("node", ""), "position": [round(v, 4) for v in position], "heading": heading, "scale": scale,
                     "adjustScale": adjust.get("scale", 1), "adjustHeading": adjust.get("heading", 0), "adjustOffset": adjust.get("offset", [0, 0, 0]),
                     "requires": model.get("requires", []), "license": model["license"], "credits": [credit_text(c) for c in model.get("credits", [])]})
     head = {"name": place.props["name"], "lat": lat, "lon": lon, "axes": "position and adjustOffset: metres to the east, up, to the south. Angles: degrees, clockwise seen from above."}
@@ -3603,7 +3625,7 @@ def cmd_placements(args):
 def cmd_assemble(args):
     place = Place(args.file)
     frame, whole, sources = Frame(*place.origin()), Assembly(), {}
-    missing, credits, licences_met, modelled, taken = [], {}, {}, set(), set()
+    missing, credits, licences_met, modelled, taken, plainer = [], {}, {}, set(), set(), set()
 
     def find(model):
         url = model["url"]
@@ -3649,13 +3671,15 @@ def cmd_assemble(args):
             del sources[file]
             raise
         taken.add(item["id"])
+        if in_quality(item, args.quality)[1] != args.quality:
+            plainer.add(item["id"])
         if item["id"] not in licences_met.setdefault(model["license"], []):
             licences_met[model["license"]].append(item["id"])
         for credit in model.get("credits") or ["author not named"]:
             credits[credit_text(credit)] = True
     owner = {t["id"]: b["id"] for b in place.items("buildings") for t in [b] + b.get("parts", []) + b.get("circulation", []) + b.get("levels", []) + [r for v in b.get("levels", []) for r in v.get("rooms", [])]}
     failed = set()
-    for item, model, position, heading, size in placements(place, args.inside, args.altitudes):
+    for item, model, position, heading, size in placements(place, args.inside, args.altitudes, args.quality):
         if item["id"] in failed:
             continue
         try:
@@ -3670,7 +3694,7 @@ def cmd_assemble(args):
         fleet = [objects[v] for v in place.props.get("traffic", {}).get("vehicles", []) if "model" in objects.get(v, {})]
         for n, (spot, _, heading) in enumerate(cars_on(RoadNet(place, frame)) if fleet else ()):
             car = fleet[int(n * 0.618034 % 1 * len(fleet))]
-            put(car, car["model"], [spot[0], ROAD if args.ground else 0, spot[1]], heading, car.get("scale", 1))
+            put(car, in_quality(car, args.quality)[0], [spot[0], ROAD if args.ground else 0, spot[1]], heading, car.get("scale", 1))
             driven = True
     volumes, flat = Mesh(), []
     if not args.only_models and "place" not in taken:
@@ -3697,8 +3721,12 @@ def cmd_assemble(args):
             credits[credit_text(source)] = True
     if not whole.roots:
         raise SystemExit("Nothing to put together" + ("".join("\n  " + m for m in missing) if missing else ": no model and no outline with a height"))
-    save(args.output, whole.glb(place.props["name"], "; ".join(credits)))
+    packed = whole.glb(place.props["name"], "; ".join(credits))
+    save(args.output, packed)
     print(f"{len(taken)} things with their model, {len(volumes.nodes)} plain volumes. Zero is at {frame.lat:.6f}, {frame.lon:.6f}. +X east, +Y up, +Z south, metres.")
+    print(f"Quality {args.quality}: {drawn(whole):,} triangles to draw, {len(packed) / 1e6:.1f} MB")
+    if plainer:
+        print(f"  not made in {args.quality}, so taken in normal: {', '.join(sorted(plainer)[:8])}{'…' if len(plainer) > 8 else ''}")
     print("Credits to show: " + "; ".join(credits))
     for licence, ids in licences_met.items():
         print(f"  {licence}: {terms(None if licence == 'no licence' else licence)}  for {', '.join(ids[:6])}{'…' if len(ids) > 6 else ''}")
@@ -3711,6 +3739,53 @@ def cmd_assemble(args):
     for text in missing:
         print("Left out  " + text, file=sys.stderr)
     return 1 if missing else 0
+
+
+# ---------------------------------------------------------------- qualities: the same version, lighter or richer
+
+QUALITIES = ("light", "normal", "detailed")
+
+
+def in_quality(thing, wanted):
+    """The model of a thing in this quality, and the quality it really is: the normal one when nobody made the other.
+
+    A quality says its file. All the rest, licence, credits, zero and correction, is as in the model.
+    """
+    model = thing["model"]
+    if wanted == "normal":
+        return model, wanted
+    other = model.get("qualities", {}).get(wanted)
+    if other:
+        return {**{k: v for k, v in model.items() if k not in ("qualities", "triangles", "bytes", "sha256", "requires", "animations")}, **other}, wanted
+    other = next((v["model"] for v in thing.get("variants", []) if v.get("role") == wanted), None)  # as 0.5 wrote it
+    return (other, wanted) if other else (model, "normal")
+
+
+def also_in(model):
+    return f", also in {' and '.join(model['qualities'])}" if model.get("qualities") else ""
+
+
+def lighter(quality, weight, normal):
+    """What is wrong with the weight of a quality, or None. Weights: (triangles, bytes)."""
+    if normal and quality == "light" and (weight[0] > normal[0] or weight[1] > normal[1] or weight == normal):
+        return f"is not lighter than the normal quality: {weight[0]:,} triangles and {weight[1]:,} bytes, against {normal[0]:,} and {normal[1]:,}"
+    if normal and quality == "detailed" and weight[0] <= normal[0] and weight[1] <= normal[1]:
+        return f"has no more detail than the normal quality: {weight[0]:,} triangles, against {normal[0]:,}"
+    return None
+
+
+def drawn(whole):
+    """The triangles that a computer draws when it shows everything: a tree that stands a hundred times counts a hundred times."""
+    lists, known = whole.lists, {}
+
+    def count(index):
+        if index not in known:
+            node = lists["nodes"][index]
+            parts = lists["meshes"][node["mesh"]]["primitives"] if "mesh" in node else []
+            own = sum(lists["accessors"][p.get("indices", p["attributes"].get("POSITION"))]["count"] // 3 for p in parts if p.get("mode", 4) == 4)
+            known[index] = own + sum(map(count, node.get("children", [])))
+        return known[index]
+    return sum(map(count, whole.roots))
 
 
 # ---------------------------------------------------------------- versions: the same id, a better model
@@ -3913,10 +3988,11 @@ def goes_through(face, low, high):
     return True
 
 
-def against(thing, data, model, before=None, changed=None):
+def against(thing, data, model, before=None, changed=None, quality=None):
     """Can this file be a version of this thing? Returns what forbids it, and what is worth knowing.
 
     before: (bytes, model) of the version in use. changed: the layer that is said to change.
+    quality: this file is the light or the detailed one of the version given in before.
     """
     contract, stops, notes = thing.get("contract", {}), [], []
     try:
@@ -3951,16 +4027,20 @@ def against(thing, data, model, before=None, changed=None):
         slide = [(box[0][k] + box[1][k] - old_box[0][k] - old_box[1][k]) / 2 for k in (0, 2)]
         if abs(lift) > margin or math.hypot(*slide) > margin:
             stops.append(f"its zero: the model stands {math.hypot(*slide):.1f} m aside and {lift:+.1f} m higher than the one in use")
-    if triangles > contract.get("maxTriangles", math.inf):
+    if quality:
+        old_weight = (old.triangles(), len(before[0])) if old else (model["triangles"], model.get("bytes", len(data))) if "triangles" in model else None
+        wrong = lighter(quality, (triangles, len(data)), old_weight)
+        stops += ["it " + wrong] if wrong else []
+    if triangles > contract.get("maxTriangles", math.inf) and quality != "detailed":  # the limits are those of the normal quality
         stops.append(f"its weight: {triangles:,} triangles, {contract['maxTriangles']:,} at most")
-    if len(data) > contract.get("maxBytes", math.inf):
+    if len(data) > contract.get("maxBytes", math.inf) and quality != "detailed":
         stops.append(f"its weight: {len(data):,} bytes, {contract['maxBytes']:,} at most")
-    if old and "maxTriangles" not in contract and triangles > 4 * max(old.triangles(), 250):
+    if old and not quality and "maxTriangles" not in contract and triangles > 4 * max(old.triangles(), 250):
         copies = len(thing.get("repeat", [])) or 1
         notes.append(f"it has {triangles:,} triangles, {triangles / max(old.triangles(), 1):.0f} times more than the one in use" + (f", and it stands {copies} times" if copies > 1 else ""))
     for name in contract.get("nodes", []):
         if name not in glb.names:
-            stops.append(f"the node \"{name}\" is missing")
+            (notes if quality == "light" else stops).append(f"the node \"{name}\" is missing" + (": nothing will move from far" if quality == "light" else ""))
             continue
         here, there = box_here(glb, model, name), box_here(old, before[1], name) if old and name in old.names else None
         if here and there and changed not in FREE:
@@ -3968,7 +4048,7 @@ def against(thing, data, model, before=None, changed=None):
             if away > max(margin, 0.1 * max(size)):
                 stops.append(f"the node \"{name}\" moved by {away:.1f} m: is the front still the front?")
     moves = [a.get("name") for a in glb.json.get("animations", [])]
-    stops += [f"the animation \"{name}\" is missing" for name in contract.get("animations", []) if name not in moves]
+    (notes if quality == "light" else stops).extend(f"the animation \"{name}\" is missing" for name in contract.get("animations", []) if name not in moves)
     if contract.get("open"):
         try:
             faces = list(faces_of(glb, model))
@@ -4005,7 +4085,7 @@ def new_version(place, name, thing, data, model, said, use, folder="models"):
     glb = Glb(data)
     box = box_here(glb, model)
     facts = {"size": [round(box[1][k] - box[0][k], 2) for k in range(3)], "triangles": glb.triangles(), "bytes": len(data), "sha256": digest}
-    kept = {k: v for k, v in model.items() if k not in ("url", "version", "from", *facts)}
+    kept = {k: v for k, v in model.items() if k not in ("url", "version", "from", "qualities", *facts)}
     if "node" in model:
         facts.pop("triangles")  # of the whole file, not of this node
     if glb.requires:
@@ -4017,6 +4097,65 @@ def new_version(place, name, thing, data, model, said, use, folder="models"):
     if said.get("changed") == "size" and "size" in thing.get("contract", {}):
         thing["contract"]["size"] = facts["size"]
     return number
+
+
+def put_quality(place, name, thing, number, quality, data, node=None, replace=False, folder="models"):
+    """Writes a file as the light or the detailed quality of a version. Never over another file: a correction gets its own name. Returns what forbids it, and what is worth knowing."""
+    models = [v["model"] for v in thing.get("versions", []) if number_of(v) == number]
+    if "model" in thing and thing["model"].get("version", 1) == number:
+        models.append(thing["model"])
+    if not models:
+        return [f"there is no version {number}"], []
+    normal, digest = models[0], fingerprint(data)
+    there = normal.get("qualities", {}).get(quality)
+    if there and there.get("sha256") == digest:
+        return [], ["it is already there"]
+    if there and not replace:
+        return [f"version {number} already has a {quality} quality. To correct it, say --replace: the new file gets another name, and the old one stays"], []
+    model = {k: v for k, v in normal.items() if k not in ("qualities", "requires")}
+    if node:
+        model["node"] = node
+    plain = bytes_of(place, normal)
+    stops, notes = against(thing, data, model, (plain, normal) if plain else None, None, quality)
+    if stops:
+        return stops, notes
+    url, again = f"{folder}/{name}-v{number}-{quality}.glb", 1
+    file = beside(place, url)
+    while there and os.path.exists(file) and fingerprint(bytes_of(place, {"url": url})) != digest:
+        again += 1
+        url = f"{folder}/{name}-v{number}-{quality}-{again}.glb"
+        file = beside(place, url)
+    if os.path.exists(file) and fingerprint(bytes_of(place, {"url": url})) != digest:
+        raise SystemExit(f"{file} is already there, and is another file: nothing is overwritten")
+    save(file, data)
+    glb = Glb(data)
+    one = {"url": url, **({"node": node} if node else {}), "triangles": glb.triangles(), "bytes": len(data), "sha256": digest, **({"requires": glb.requires} if glb.requires else {})}
+    if "node" in model:
+        one.pop("triangles")  # of the whole file, not of this node
+    for model in models:
+        table = {**model.pop("qualities", {}), quality: one}
+        model["qualities"] = {k: json.loads(json.dumps(table[k])) for k in QUALITIES if k in table}
+    return [], notes
+
+
+def bring_qualities(place, name, thing, number, web, link, theirs):
+    """The other qualities of a version taken from someone. One that does not fit stays there, and is said. Returns those that came."""
+    came = []
+    for quality, one in theirs.get("qualities", {}).items():
+        if quality not in QUALITIES or quality == "normal":
+            continue
+        try:
+            data = web.read(urllib.parse.urljoin(link, one["url"]))
+            if "sha256" in one and fingerprint(data) != one["sha256"]:
+                raise ValueError("the file received is not the one described, its sha256 differs")
+        except ValueError as error:
+            tell(name, [], [f"{quality} quality not taken: {error}"])
+            continue
+        stops, notes = put_quality(place, name, thing, number, quality, data, one.get("node"))
+        tell(name, [], [f"{quality} quality not taken: {text}" for text in stops] + [text for text in notes if text != "it is already there"])
+        if not stops:
+            came.append(quality)
+    return came
 
 
 def keep(place, output, date):
@@ -4049,6 +4188,8 @@ def cmd_versions(args):
             model = one["model"]
             facts = [f"{model['triangles']:,} triangles" if "triangles" in model else "", f"{model['bytes'] / 1000:,.0f} kB" if "bytes" in model else "", "from " + model["from"]["thing"] if "from" in model else ""]
             print(f"  {'>' if number_of(one) == used else ' '} {number_of(one)}  {one.get('date', ''):10}  {one.get('changed', ''):9}  {one.get('note', '')}  [{', '.join(f for f in facts if f)}]".rstrip())
+            for quality, other in model.get("qualities", {}).items():
+                print(f"         {quality}: " + ", ".join([f"{other['triangles']:,} triangles"] * ("triangles" in other) + [f"{other['bytes'] / 1000:,.0f} kB"] * ("bytes" in other) or [other["url"]]))
             if "refused" in one:
                 print(f"         refused: {one['refused']}")
         for key, value in thing.get("contract", {}).items():
@@ -4093,9 +4234,48 @@ def cmd_add(args):
     if stops:
         print("Nothing changed. Repair the model, not the contract.")
         return 1
+    others = {q: bytes_at(getattr(args, q)) for q in ("light", "detailed") if getattr(args, q)}
+    for quality, other in others.items():
+        stops, notes = against(thing, other, model, (data, model), None, quality)
+        tell(f"{args.id}, {quality}", stops, notes)
+        if stops:
+            print("Nothing changed. Repair this quality, or add the version without it.")
+            return 1
     number = new_version(place, args.id, thing, data, model, {"date": args.date or datetime.date.today().isoformat(), **said, "changed": changed}, args.use)
+    came = bring_qualities(place, args.id, thing, number, Web(args.mirror), args.source, model) if args.source else []
+    for quality, other in others.items():
+        stops, _ = put_quality(place, args.id, thing, number, quality, other)
+        if stops:
+            raise SystemExit(f"{args.id}, {quality}: {'; '.join(stops)}")
+        came.append(quality)
+    if came:
+        print(f"{args.id}: version {number} also in {' and '.join(came)}")
     keep(place, args.output, args.date)
     print(f"{args.id}: version {number} {'is in use' if args.use else f'is ready, not in use. To put it in use: use {args.file} {args.id} {number}'}")
+    return 0
+
+
+def bytes_at(path):
+    try:
+        with open(path, "rb") as handle:
+            return handle.read()
+    except OSError as error:
+        raise SystemExit(str(error))
+
+
+def cmd_quality(args):
+    place = Place(args.file)
+    thing = thing_called(place, args.id)
+    if "model" not in thing and not args.version:
+        raise SystemExit(f"{args.id} has no model in use: say which version, with --version")
+    number = args.version or thing["model"].get("version", 1)
+    stops, notes = put_quality(place, args.id, thing, number, args.quality, bytes_at(args.model), replace=args.replace)
+    tell(f"{args.id}, {args.quality}", stops, notes)
+    if stops:
+        print("Nothing changed.")
+        return 1
+    keep(place, args.output, args.date)
+    print(f"{args.id}: version {number} is also in {args.quality}. The normal quality did not move")
     return 0
 
 
@@ -4178,6 +4358,9 @@ def ask(place, web):
             state = "changed"
         else:
             state = "current" if numbers else "unknown"
+        more = [q for q in new.get("qualities", {}) if q in QUALITIES and q not in model.get("qualities", {})]
+        if state == "current" and more:
+            state, out["qualities"] = "qualities", more
         if state in ("newer", "changed") and any("refused" in v and sha and v["model"].get("sha256") == sha for v in thing.get("versions", [])):
             state = "refused"
         out.update(state=state, there=there)
@@ -4205,7 +4388,7 @@ def since_the_copy(place, web):
             "described": [i for i in ids if i in here and bare(here[i]) != bare(there[i])]}
 
 
-SAYS = {"current": "up to date", "newer": "NEWER", "changed": "CHANGED", "older": "the author went back", "refused": "refused here", "yours": "yours",
+SAYS = {"current": "up to date", "newer": "NEWER", "qualities": "QUALITIES", "changed": "CHANGED", "older": "the author went back", "refused": "refused here", "yours": "yours",
         "gone": "GONE", "unreachable": "NO ANSWER", "unknown": "cannot tell: no version and no sha256"}
 
 
@@ -4224,6 +4407,8 @@ def cmd_outdated(args):
         have, there = one["have"], one.get("there")
         step = f"  {have} -> {there}" if one["state"] in ("newer", "older") else f"  version {have}" if have else ""
         print(f"{SAYS[one['state']]:12}  {one['id']}{step}   {one['origin']}" + (f"   {one['text']}" if "text" in one else ""))
+        if "qualities" in one:
+            print(f"              the same version, now also in {' and '.join(one['qualities'])}")
         for what in one.get("what", []):
             print(f"              {what['version']}  {what.get('date', '')}  {what.get('note', 'no note')}" + (f"  ({what['by']})" if "by" in what else ""))
         if "license" in one:
@@ -4234,8 +4419,9 @@ def cmd_outdated(args):
             print(f"{text}: {len(ids)} ({', '.join(ids[:8])}{'…' if len(ids) > 8 else ''})")
     if "text" in (copied or {}):
         print("NO ANSWER     the place it was copied from: " + copied["text"])
-    if late:
-        print(f"{len(late)} to look at. To take one: update {args.file} {late[0]['id']}")
+    late_or_more = late + [f for f in found if f["state"] == "qualities"]
+    if late_or_more:
+        print(f"{len(late_or_more)} to look at. To take one: update {args.file} {late_or_more[0]['id']}")
     return 1 if args.strict and late else 0
 
 
@@ -4253,7 +4439,7 @@ def cmd_update(args):
             print(f"{name}: does not say where it comes from")
             failed += 1
             continue
-        if one["state"] not in ("newer", "changed"):
+        if one["state"] not in ("newer", "changed", "qualities"):
             if args.ids or one["state"] in ("gone", "unreachable"):
                 print(f"{name}: {SAYS[one['state']]}" + (f", {one['text']}" if "text" in one else ""))
             failed += one["state"] in ("gone", "unreachable")
@@ -4268,6 +4454,13 @@ def cmd_update(args):
         except (ValueError, LookupError) as error:
             print(f"{name}: not taken, {error}")
             failed += 1
+            continue
+        if one["state"] == "qualities":  # the file is the same: only the light or the detailed one is missing here
+            number = thing["model"].get("version", 1)
+            came = one["qualities"] if args.look else bring_qualities(place, name, thing, number, web, one["origin"], model)
+            taken, failed = taken + bool(came), failed + (not came)
+            if came:
+                print(f"{name}: version {number} " + ("can also be taken" if args.look else "is now also") + f" in {' and '.join(came)}")
             continue
         there = {"version": model["version"]} if "version" in model else {}
         model = {**model, "from": {"thing": one["origin"], **there}}
@@ -4291,6 +4484,9 @@ def cmd_update(args):
             if not args.wait:
                 thing["model"] = json.loads(json.dumps(next(v for v in thing["versions"] if number_of(v) == number)["model"]))
         taken += 1
+        came = bring_qualities(place, name, thing, number, web, one["origin"], model)
+        if came:
+            print(f"{name}: version {number} also in {' and '.join(came)}")
         print(f"{name}: version {number} " + ("is ready, not in use" if args.wait else f"is in use. To go back: use {args.file} {name} {before}"))
     if taken and not args.look:
         keep(place, args.output, args.date)
@@ -4318,8 +4514,15 @@ def check_versions(place, report):
         for one in known:
             if "sha256" not in one["model"]:
                 report.add("warning", f"{name}.versions", f"version {one['model'].get('version')} has no sha256: nobody can see whether its file changed")
-            if files.setdefault(one["model"]["url"], one["model"].get("sha256")) != one["model"].get("sha256"):
-                report.add("error", f"{name}.versions", f"two versions share the file {one['model']['url']}: once shared, a file does not change")
+            for file in [one["model"], *one["model"].get("qualities", {}).values()]:
+                if files.setdefault(file["url"], file.get("sha256")) != file.get("sha256"):
+                    report.add("error", f"{name}.versions", f"two versions share the file {file['url']}: once shared, a file does not change")
+        for quality, other in (model or {}).get("qualities", {}).items():
+            if (other["url"], other.get("node", model.get("node"))) == (model["url"], model.get("node")):
+                report.add("error", f"{name}.model.qualities.{quality}", "is the file of the normal quality")
+        for one in thing.get("variants", []):
+            if one["role"] in QUALITIES:
+                report.add("note", f"{name}.variants", f"{one['role']}: write it in model.qualities, so that it follows the version")
         if known and model:
             used = next((v for v in known if v["model"].get("version") == model.get("version")), None)
             if not used:
@@ -5080,7 +5283,7 @@ def cmd_to_geojson(args):
 
 
 def cmd_upgrade(args):
-    """Older files to 0.5: same content, clearer credits, registers as a list."""
+    """Older files to 0.6: same content, clearer credits, registers as a list."""
     place = Place(args.file)
     place.props["place3d"] = VERSION
 
@@ -5162,11 +5365,13 @@ def main(argv=None):
     c.add_argument("--ground", action="store_true", help="add the ground, the streets and the things outdoors, as plain volumes")
     c.add_argument("--cars", action="store_true", help="put the vehicles of the file (traffic.vehicles) on the lanes, or plain cars when it names none")
     c.add_argument("--only-models", action="store_true", help="leave out the buildings that have no model, instead of raising plain volumes")
+    c.add_argument("--quality", choices=QUALITIES, default="normal", help="light: for a phone or from far. detailed: for a picture or from near. What does not exist in it comes in normal")
     c.add_argument("--altitudes", action="store_true", help="place each thing at its altitude above the origin of the place, instead of on flat ground")
     c.add_argument("-o", "--output", required=True)
     c = command("placements", cmd_placements, "List where every shared model stands, in metres: the only thing an engine needs to load them.")
     c.add_argument("file")
     c.add_argument("--inside", action="store_true", help="with the furniture and the things indoors")
+    c.add_argument("--quality", choices=QUALITIES, default="normal", help="the files of this quality, where they exist")
     c.add_argument("--altitudes", action="store_true", help="with the altitudes, instead of flat ground")
     c.add_argument("-o", "--output", default="-")
     c = command("versions", cmd_versions, "List the versions of each model, the one in use (>), and what never changes.")
@@ -5192,8 +5397,18 @@ def main(argv=None):
     c.add_argument("--by", help="who made it")
     c.add_argument("--license", help="its licence, when it is not the one of the version in use")
     c.add_argument("--credit", action="append", help="whom to credit, when it is not the same")
+    c.add_argument("--light", metavar="FILE", help="the same version, lighter")
+    c.add_argument("--detailed", metavar="FILE", help="the same version, richer")
     c.add_argument("--use", action="store_true", help="put it in use at once")
     asks(c)
+    writes(c)
+    c = command("quality", cmd_quality, "Give a version another quality: the same thing, the same size, lighter or richer. The model stays the normal one.")
+    c.add_argument("file")
+    c.add_argument("id")
+    c.add_argument("quality", choices=("light", "detailed"))
+    c.add_argument("--model", required=True, help="its .glb")
+    c.add_argument("--version", type=int, help="of this version, instead of the one in use")
+    c.add_argument("--replace", action="store_true", help="correct the one that is there: the new file gets another name, the old one stays")
     writes(c)
     c = command("use", cmd_use, "Put a version in use, forward or back. Nothing else changes. 0: no model, the plain volume.")
     c.add_argument("file")
@@ -5247,7 +5462,7 @@ def main(argv=None):
     c.add_argument("file")
     c.add_argument("--rooms", action="store_true", help="with the rooms")
     c.add_argument("-o", "--output", default="-")
-    c = command("upgrade", cmd_upgrade, "Rewrite an older file as 0.5.")
+    c = command("upgrade", cmd_upgrade, "Rewrite an older file as 0.6.")
     c.add_argument("file")
     c.add_argument("-o", "--output", required=True)
     args = parser.parse_args(argv)

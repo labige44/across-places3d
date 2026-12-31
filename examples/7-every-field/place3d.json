@@ -12,7 +12,7 @@
     ]
   },
   "properties": {
-    "place3d": "0.5",
+    "place3d": "0.6",
     "name": "Example hamlet",
     "names": {"fr": "Hameau d’exemple"},
     "alternateNames": ["Nowhere"],
@@ -533,7 +533,23 @@
           "triangles": 26,
           "bytes": 4444,
           "sha256": "1c45f35ff5e350c3d75c04996bad88abead6f59ee45b219c117166b32064730f",
-          "origin": "anchor"
+          "origin": "anchor",
+          "qualities": {
+            "light": {
+              "url": "https://example.org/models/hall-v1-light.glb",
+              "triangles": 120,
+              "bytes": 9000,
+              "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+            },
+            "detailed": {
+              "url": "https://example.org/models/hall-v1-near.glb",
+              "node": "Hall_near",
+              "triangles": 42000,
+              "bytes": 2100000,
+              "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+              "requires": ["KHR_mesh_quantization"]
+            }
+          }
         },
         "versions": [
           {
@@ -557,7 +573,23 @@
               "triangles": 26,
               "bytes": 4444,
               "sha256": "1c45f35ff5e350c3d75c04996bad88abead6f59ee45b219c117166b32064730f",
-              "origin": "anchor"
+              "origin": "anchor",
+              "qualities": {
+                "light": {
+                  "url": "https://example.org/models/hall-v1-light.glb",
+                  "triangles": 120,
+                  "bytes": 9000,
+                  "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+                },
+                "detailed": {
+                  "url": "https://example.org/models/hall-v1-near.glb",
+                  "node": "Hall_near",
+                  "triangles": 42000,
+                  "bytes": 2100000,
+                  "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+                  "requires": ["KHR_mesh_quantization"]
+                }
+              }
             }
           },
           {
@@ -584,9 +616,9 @@
         ],
         "variants": [
           {
-            "role": "light",
+            "role": "night",
             "model": {
-              "url": "https://example.org/models/hall-light.glb",
+              "url": "https://example.org/models/hall-night.glb",
               "license": "CC0-1.0",
               "credits": [
                 {

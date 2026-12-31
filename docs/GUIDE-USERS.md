@@ -41,6 +41,7 @@ This table is a reminder, not legal advice: the text of the licence decides.
 
 ```sh
 python3 tools/place3d.py assemble place3d.json -o place.glb
+python3 tools/place3d.py assemble place3d.json --quality light -o phone.glb   # lighter, where the author made it
 ```
 
 **With code**, to load the buildings one by one, copy a [loader](../loaders/README.md) into your project. That page says which ones were really tried.
@@ -62,6 +63,8 @@ var loader := Place3DLoader.new()
 add_child(loader.load_place("res://places/castle/place3d.json"))
 print(loader.credits, loader.missing)
 ```
+
+Both can show [the beautiful model near and the light one far](QUALITY.md#3-in-a-game-beautiful-near-light-far).
 
 **You write your own?** Four operations, always in this order:
 

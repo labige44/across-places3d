@@ -4,7 +4,7 @@ description: Sizes, distances and plans of a real place in metres or in feet (Ac
 license: MIT
 compatibility: Needs Python 3.9 or later. No internet.
 metadata:
-  version: "0.5"
+  version: "0.6"
 ---
 
 # Sizes and plans

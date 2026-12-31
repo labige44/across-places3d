@@ -105,7 +105,7 @@ python3 tools/place3d.py add place3d.json plane_trees --from "$C#cherry_tree" --
 
 The cherry trees are pretty, but not true: plane trees grow at the Étoile. So the file keeps them as a **refused version**, with that reason.
 
-**Mind the weight.** Version 2 of the tree has 1,874 triangles instead of 112, and the square has 672 trees. On a phone, keep version 1, at least for the trees far away.
+**Mind the weight.** Version 2 of the tree has 1,874 triangles instead of 112, and the square has 672 trees. On a phone, or for the trees far away, take its **light quality**: 200 triangles. [One 3D, several qualities](QUALITY.md).
 
 **Cars**: describe each one without a position, then list them in `traffic.vehicles`. `assemble --cars` puts them on the right lanes, the right way round. An id written twice comes out twice as often.
 
@@ -127,6 +127,7 @@ up to date    lime_trees  version 1   …/11-trees-and-cars/place3d.json#lime_tr
 |---|---|
 | `up to date` | you have the last one |
 | `NEWER` | there is a more recent one, and what changed in it |
+| `QUALITIES` | the same version now also exists [lighter or richer](QUALITY.md). You are up to date |
 | `CHANGED` | the file changed without a new number: look before you take it |
 | `the author went back` | the author returned to an older version |
 | `refused here` | you already said no to that one |
@@ -160,7 +161,7 @@ Then `outdated` also says what was added, removed or described differently over 
 |---|---|
 | ![A town with a grey arch, trees like balls and cars like boxes](../.github/img/version-town-before.jpg) | ![The same town with the stone, real trees and real cars](../.github/img/version-town-after.jpg) |
 
-**Try**: [example 12](../examples/12-another-world/place3d.json) is behind on purpose, with six new things to take.
+**Try**: [example 12](../examples/12-another-world/place3d.json) is behind on purpose: six models have a newer version, and two can also be had in light.
 
 ```sh
 cp -r examples/12-another-world try

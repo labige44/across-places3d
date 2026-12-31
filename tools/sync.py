@@ -24,7 +24,7 @@ ALSO = {"place3d-roads": {"assets/traffic.js": "loaders/three/traffic.js"}}
 REFERENCES = {"place3d-write": ("docs/FIELDS.md", "docs/VOCABULARY.md"), "place3d-read": ("docs/FIELDS.md",), "place3d-validate": ("docs/FIELDS.md",), "place3d-roads": ("docs/COUNTRIES.md",), "place3d-improve": ("docs/FIELDS.md",)}
 SECTIONS = [
     ("The place", ["file", "place", "anchor", "sameAs", "registerNumber", "credit", "source", "image"]),
-    ("3D files", ["model", "version", "contract", "variant", "download"]),
+    ("3D files", ["model", "quality", "version", "contract", "variant", "download"]),
     ("Roads", ["way", "traffic", "control", "restriction"]),
     ("Ground", ["terrain", "area", "trees"]),
     ("Buildings", ["building", "roof", "facade", "buildingPart", "entrance"]),
@@ -33,7 +33,7 @@ SECTIONS = [
     ("Visiting and mood", ["viewpoint", "route", "ambience", "sound"]),
     ("Reuse", ["reuse"]),
 ]
-TITLES = {"version": "versions (of a model)", "contract": "contract (what never changes)", "file": "The file", "place": "properties (the place)", "buildingPart": "parts of a building", "registerNumber": "number in a register", "reuse": "uses", "sameAs": "sameAs"}
+TITLES = {"quality": "qualities (of a model)", "version": "versions (of a model)", "contract": "contract (what never changes)", "file": "The file", "place": "properties (the place)", "buildingPart": "parts of a building", "registerNumber": "number in a register", "reuse": "uses", "sameAs": "sameAs"}
 
 
 def read(path):

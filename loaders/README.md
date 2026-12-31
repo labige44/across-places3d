@@ -21,6 +21,7 @@ The simplest way, for any engine. No code: one `.glb`, every model at its place,
 python3 tools/place3d.py assemble place3d.json -o place.glb
 python3 tools/place3d.py assemble place3d.json --models downloaded/ -o place.glb   # the models are online: put them in a folder first
 python3 tools/place3d.py assemble place3d.json --ground -o place.glb               # with the ground, the streets and the trees, as plain volumes
+python3 tools/place3d.py assemble place3d.json --quality light -o phone.glb        # or detailed, where the authors made it
 ```
 
 Buildings that have no model become plain volumes, from their outline and height. The credits are printed, and written in the file. A model without a licence is left out.
@@ -33,7 +34,19 @@ It undoes Meshopt and quantization. It cannot undo Draco: open the file in Blend
 python3 tools/place3d.py placements place3d.json -o placements.json
 ```
 
-One line for each model: its file, its position in metres, its heading, its scale, its correction, its licence and its credits. The loaders for Unity and Unreal read this list, so they hold no geography.
+One line for each model: its file, its position in metres, its heading, its scale, its correction, its licence and its credits. The loaders for Unity and Unreal read this list, so they hold no geography. `--quality light` lists the light files.
+
+## Beautiful near, light far
+
+| | |
+|---|---|
+| **three.js** | `loadPlace(address, loader, { quality: 'auto' })` |
+| **Godot 4** | `loader.quality = "auto"` |
+| **Unity, Unreal** | not written. Choose one quality for the whole place, with `placements --quality` |
+
+`light`, `normal` and `detailed` are the other choices; `normal` is the default. With `auto`, a thing is detailed nearer than 2 times its biggest side, light farther than 10 times: `near` and `far` change these numbers. What exists in one quality only does not change.
+
+Tried on the Place de l'Étoile, from the same far spot: both engines draw 134,826 triangles instead of 1,268,286. [Explained with pictures](../docs/QUALITY.md).
 
 ## Cars
 

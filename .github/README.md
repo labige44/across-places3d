@@ -8,7 +8,7 @@
 
 *Place de l'Étoile, Paris. Everything comes from [one file](../examples/9-paris-etoile/place3d.json), itself made from the map in one command. The Arc, the trees and the cars are models, in [versions that get better](../docs/IMPROVE.md). Data © OpenStreetMap contributors, ODbL 1.0.*
 
-[Get started](../docs/GETTING-STARTED.md) · [Outdoors](../docs/OUTDOORS.md) · [Roads](../docs/ROADS.md) · [Sizes](../docs/MEASURES.md) · [Better versions](../docs/IMPROVE.md) · [Examples](../examples/README.md) · [Add your project](#add-your-project)
+[Get started](../docs/GETTING-STARTED.md) · [Outdoors](../docs/OUTDOORS.md) · [Roads](../docs/ROADS.md) · [Sizes](../docs/MEASURES.md) · [Better versions](../docs/IMPROVE.md) · [Qualities](../docs/QUALITY.md) · [Examples](../examples/README.md) · [Add your project](#add-your-project)
 
 ## From the real place to your world
 
@@ -66,6 +66,20 @@ python3 tools/place3d.py update place3d.json --all
 
 [How to improve, replace a tree or a car, go back, stay up to date](../docs/IMPROVE.md)
 
+## Light for a phone, rich for a picture
+
+| Light: 200 triangles | Normal: 1,874 | Detailed: 8,352 |
+|---|---|---|
+| ![A tree made of three big lumps](img/quality-tree-light.jpg) | ![The same tree, with its clumps of leaves](img/quality-tree-normal.jpg) | ![The same tree, leaf by leaf](img/quality-tree-detailed.jpg) |
+
+The same tree, the same version, three qualities. Choose one when you export. In a game, take the beautiful one near and the light one far:
+
+| What one sees | Red: detailed. Yellow: normal. Blue: light |
+|---|---|
+| ![The Étoile from a car](img/quality-near.jpg) | ![The same view, where each quality has its colour](img/quality-near-colours.jpg) |
+
+Here, the trees and the Arc take 108,632 triangles instead of 656,004. [How it works](../docs/QUALITY.md)
+
 ## What you can do with it
 
 | | |
@@ -97,7 +111,7 @@ Put a `place3d.json` at the root of your repository:
   "type": "Feature",
   "geometry": { "type": "Point", "coordinates": [6.931, 46.99] },
   "properties": {
-    "place3d": "0.5",
+    "place3d": "0.6",
     "name": "My town in 3D",
     "level": "city",
     "url": "https://example.org"
@@ -149,4 +163,4 @@ It comes last, when people can go in. The format goes down to the rooms and the 
 
 Created by [Kévin Bigeard](https://github.com/labige44), founder of **[Across The Line](https://www.acrosstheline.fr/)**, a sports platform for clubs, races and athletes.
 
-Version 0.5, a draft: [tell us what is missing](../docs/CONTRIBUTING.md#change-the-format).
+Version 0.6, a draft: [tell us what is missing](../docs/CONTRIBUTING.md#change-the-format).

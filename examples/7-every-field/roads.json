@@ -1,5 +1,5 @@
 {
-  "place3d": "0.5",
+  "place3d": "0.6",
   "name": "Example hamlet",
   "origin": {"lat": 40.0, "lon": -30.0},
   "axes": "metres from the origin: [east, south]. Speeds in km/h.",

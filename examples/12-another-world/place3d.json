@@ -10,7 +10,7 @@
     ]
   },
   "properties": {
-    "place3d": "0.5",
+    "place3d": "0.6",
     "name": "Archtown, a game world",
     "names": {"fr": "Archtown, un monde de jeu"},
     "description": "An invented town that took its arch from Place de l'Étoile, and its trees and cars from the collection. It is behind, on purpose: ask with `outdated`, then take with `update`.",

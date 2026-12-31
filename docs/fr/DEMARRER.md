@@ -45,7 +45,7 @@ Copiez ceci dans un fichier `place3d.json`, à la racine de votre dépôt, et ch
   "type": "Feature",
   "geometry": { "type": "Point", "coordinates": [2.1744, 41.4036] },
   "properties": {
-    "place3d": "0.5",
+    "place3d": "0.6",
     "name": "Ma ville en 3D",
     "level": "city",
     "url": "https://example.org",

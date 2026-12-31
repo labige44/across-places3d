@@ -6,8 +6,10 @@
 //   const { world, credits, missing } = await loadPlace('https://…/place3d.json', new GLTFLoader());
 //   scene.add(world);
 //
+// quality: 'light', 'normal' (default), 'detailed', or 'auto': detailed from near, light from far.
+//
 // 1 unit = 1 metre, +X east, +Y up, +Z south.
-import { Group } from 'three';
+import { Box3, Group, LOD, Vector3 } from 'three';
 import { clone } from 'three/addons/utils/SkeletonUtils.js';
 
 // Metres from a centre: x to the east, z to the south.
@@ -22,6 +24,15 @@ export function toMetres({ lat, lon }, centre) {
 export const toRotation = (heading = 0) => (-heading * Math.PI) / 180;
 
 const list = (value) => (Array.isArray(value) ? value : []);
+
+// The model of a thing in another quality, or nothing when nobody made it.
+// A quality says its file. The rest, licence, credits, zero and correction, is as in the model.
+export function inQuality(thing, model, wanted) {
+  const other = model.qualities?.[wanted];
+  if (!other) return list(thing.variants).find((one) => one.role === wanted)?.model;
+  const { qualities, requires, triangles, bytes, sha256, ...same } = model;
+  return { ...same, ...other };
+}
 
 function middle(geometry) {
   const points = [];
@@ -106,6 +117,7 @@ export function placements(file, { centre, inside = false, altitudes = false } =
 
 // loader: a GLTFLoader, with the decoders that model.requires asks for (Draco, Meshopt, KTX2).
 // centre: the { lat, lon } of the zero of your world. Default: the origin of the place.
+// near, far: with quality 'auto', detailed within `near` times the biggest side of the thing, light beyond `far` times.
 export async function loadPlace(address, loader, options = {}) {
   const answer = await fetch(address);
   if (!answer.ok) throw new Error(`${address}: ${answer.status}`);
@@ -113,38 +125,69 @@ export async function loadPlace(address, loader, options = {}) {
   const credits = new Set();
   const missing = [];
   const files = new Map();
+  const { quality = 'normal', near = 2, far = 10 } = options;
+
+  // One file, put right by `adjust`: scale, turn, move.
+  async function put(model) {
+    const url = new URL(model.url, new URL(address, globalThis.location?.href)).href;
+    if (!files.has(url)) files.set(url, loader.loadAsync(url).then((gltf) => gltf.scene));
+    const scene = await files.get(url);
+    scene.updateMatrixWorld(true);
+    let chosen = scene;
+    if (model.node) {
+      chosen = null;
+      scene.traverse((node) => { if (!chosen && (node.userData.name ?? node.name) === model.node) chosen = node; });
+      if (!chosen) throw new Error(`no node named "${model.node}"`);
+    }
+    const copy = clone(chosen);
+    if (model.node) { // what the parents of the node do to it still counts
+      copy.matrixAutoUpdate = false;
+      copy.matrix.copy(chosen.matrixWorld);
+    }
+    const adjust = model.adjust ?? {};
+    const fixed = new Group();
+    fixed.add(copy);
+    fixed.scale.setScalar(adjust.scale ?? 1);
+    fixed.rotation.y = toRotation(adjust.heading);
+    fixed.position.set(...(adjust.offset ?? [0, 0, 0]));
+    return fixed;
+  }
+
+  // The thing in this quality, or nothing when nobody made it.
+  async function only(thing, model, wanted) {
+    const other = inQuality(thing, model, wanted);
+    try {
+      return other && (await put(other));
+    } catch (error) {
+      missing.push(`${thing.id}, ${wanted}: ${error.message}`);
+    }
+  }
+
+  // The same thing three times: three.js shows one of them, from how far the camera stands.
+  async function levels(thing, model, scale) {
+    const normal = await put(model);
+    const others = { detailed: await only(thing, model, 'detailed'), light: await only(thing, model, 'light') };
+    if (!others.detailed && !others.light) return normal;
+    const size = Math.max(...(model.size ?? new Box3().setFromObject(normal).getSize(new Vector3()).toArray())) * scale;
+    const lod = new LOD();
+    if (others.detailed) lod.addLevel(others.detailed, 0);
+    lod.addLevel(normal, others.detailed ? near * size : 0, 0.05);
+    if (others.light) lod.addLevel(others.light, far * size, 0.05);
+    return lod;
+  }
+
   for (const { thing, model, position, heading, scale } of placements(await answer.json(), options)) {
     if (!model.license) {
       missing.push(`${thing.id}: no licence, not to be reused`);
       continue;
     }
-    const url = new URL(model.url, new URL(address, globalThis.location?.href)).href;
-    if (!files.has(url)) files.set(url, loader.loadAsync(url).then((gltf) => gltf.scene));
-    let copy;
+    let fixed; // 1. the model, put right
     try {
-      const scene = await files.get(url);
-      scene.updateMatrixWorld(true);
-      let chosen = scene;
-      if (model.node) {
-        chosen = null;
-        scene.traverse((node) => { if (!chosen && (node.userData.name ?? node.name) === model.node) chosen = node; });
-        if (!chosen) throw new Error(`no node named "${model.node}"`);
-      }
-      copy = clone(chosen);
-      if (model.node) { // what the parents of the node do to it still counts
-        copy.matrixAutoUpdate = false;
-        copy.matrix.copy(chosen.matrixWorld);
-      }
+      fixed = quality === 'auto' ? await levels(thing, model, scale) : (await only(thing, model, quality)) ?? (await put(model));
     } catch (error) {
       missing.push(`${thing.id}: ${error.message}`);
       continue;
     }
-    const adjust = model.adjust ?? {};
-    const fixed = new Group(); // 1. adjust: scale, turn, move
-    fixed.add(copy);
-    fixed.scale.setScalar(adjust.scale ?? 1);
-    fixed.rotation.y = toRotation(adjust.heading);
-    fixed.position.set(...(adjust.offset ?? [0, 0, 0]));
     const placed = new Group(); // 2. heading, 3. place
     placed.add(fixed);
     placed.name = thing.id;
@@ -154,5 +197,5 @@ export async function loadPlace(address, loader, options = {}) {
     world.add(placed);
     for (const credit of model.credits ?? []) credits.add(typeof credit === 'string' ? credit : credit.name);
   }
-  return { world, credits: [...credits], missing };
+  return { world, credits: [...credits], missing: [...new Set(missing)] };
 }

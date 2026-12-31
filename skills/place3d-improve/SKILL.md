@@ -1,10 +1,10 @@
 ---
 name: place3d-improve
-description: Improve the 3D models of a place3d.json (Across Places 3D) version after version, under the same id. Use it to make a building, a tree or a car look better, to replace one model by another, to put back an earlier version, to know whether the models taken from other projects are up to date at their origin, and to update a world or a game copied from someone else.
+description: Improve the 3D models of a place3d.json (Across Places 3D) version after version, under the same id. Use it to make a building, a tree or a car look better, to replace one model by another, to put back an earlier version, to know whether the models taken from other projects are up to date at their origin, to make a lighter or a more detailed quality of the same model for phones and for far or near views, and to update a world or a game copied from someone else.
 license: MIT
 compatibility: Needs Python 3.9 or later. Internet only to ask the origin of a model. A program that shows .glb files is needed to compare.
 metadata:
-  version: "0.5"
+  version: "0.6"
 ---
 
 # Improve a model, version after version
@@ -17,6 +17,7 @@ python3 scripts/place3d.py add FILE ID --model NEW.glb --changed LAYER --note "�
 python3 scripts/place3d.py add FILE ID --from "https://…/place3d.json#ID"      # someone's model
 python3 scripts/place3d.py use FILE ID N                      # put version N in use, forward or back. 0: no model
 python3 scripts/place3d.py refuse FILE ID N --why "…"
+python3 scripts/place3d.py quality FILE ID light --model LIGHT.glb     # the same version, lighter. Or detailed
 python3 scripts/place3d.py outdated FILE                      # ask each origin
 python3 scripts/place3d.py update FILE ID… [--look] [--wait]  # take the newer ones
 ```
@@ -35,7 +36,20 @@ python3 scripts/place3d.py update FILE ID… [--look] [--wait]  # take the newer
 
 `--changed size` is for a wrong size: the base is corrected alone, with its source, before any decoration. `--changed other` is for another model in its place, such as another tree.
 
-**Heavy things that are repeated**: multiply. 1,874 triangles × 672 trees is 1.26 million.
+**Heavy things that are repeated**: multiply. 1,874 triangles × 672 trees is 1.26 million. Give them a light quality first.
+
+## Give it another quality
+
+A quality is **the same version**, lighter or richer. The file in `model.url` is the normal one and does not move. `model.qualities` holds `light`, `detailed`, or both.
+
+1. Something is **wrong or ugly**: that is a new version. It is only **too heavy**, or too poor from near: that is a quality.
+2. Make `light` first, and first for what is repeated: trees, cars, lamps, windows.
+3. Light: keep the outline, the colours, the size, the zero, and the names of the moving pieces. Remove small and hidden things, turn sculptures into blocks, use small images. Detailed: add, never move.
+4. `quality FILE ID light --model LIGHT.glb`. REFUSED says what differs: repair the file.
+5. Take a picture of both from the distance where they will be used: 10 times the biggest side for `light`, 2 times for `detailed`. One sees the difference from there? Improve the light one, then `quality … --replace`.
+6. Tell the user what it saves: `assemble FILE --quality light -o all.glb` prints the triangles to draw and the size of the file. Do not promise a number of frames per second: nobody measured it.
+
+A new version starts without `light` and `detailed`: make them again, or say that they are missing. In a program: `quality: 'auto'` in our three.js and Godot loaders changes with the distance.
 
 ## Is it up to date?
 
@@ -44,6 +58,7 @@ python3 scripts/place3d.py update FILE ID… [--look] [--wait]  # take the newer
 | It says | Do |
 |---|---|
 | `NEWER` | tell the user what changed. `update FILE ID --wait`, compare, then `use` |
+| `QUALITIES` | the same version now also exists in light or detailed. `update FILE ID` adds the files, and replaces nothing |
 | `CHANGED` | the author replaced the file without a new number. Say it, and look before you take it |
 | `LICENCE CHANGED` | stop. Read the new terms to the user. `--new-licence` only on their yes |
 | `the author went back` | ask why before you follow |

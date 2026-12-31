@@ -164,7 +164,7 @@ with tempfile.TemporaryDirectory() as folder:
         """Two streets that cross at zero, 100 m each way; the one from the south has a stop sign."""
         line = lambda *points: {"type": "LineString", "coordinates": [degrees(*p) for p in points]}
         return {"type": "Feature", "geometry": {"type": "Point", "coordinates": degrees(0, 0)}, "properties": {
-            "place3d": "0.5", "name": "Crossroads", "level": "district", "url": "https://example.org", "country": country, "origin": {"lat": 48, "lon": 2}, "traffic": {"builtUp": True},
+            "place3d": "0.6", "name": "Crossroads", "level": "district", "url": "https://example.org", "country": country, "origin": {"lat": 48, "lon": 2}, "traffic": {"builtUp": True},
             "ways": [{"id": "west_east", "kind": "street", "class": "main", "lanes": 2, "width": 6.5, "geometry": line((-100, 0), (0, 0), (100, 0))},
                      {"id": "south_north", "kind": "street", "class": "local", "lanes": 2, "width": 6, "geometry": line((0, 100), (0, 0), (0, -100)),
                       "controls": [{"kind": "stop", "anchor": dict(zip(("lon", "lat"), degrees(0, 6))), "direction": "forward"}]}], **more}}

@@ -39,6 +39,7 @@ Ce tableau est un aide-mémoire, pas un conseil juridique : c'est le texte de la
 ```sh
 python3 tools/place3d.py assemble place3d.json -o lieu.glb            # les modèles
 python3 tools/place3d.py assemble place3d.json --ground -o lieu.glb   # avec le sol, les rues et les arbres
+python3 tools/place3d.py assemble place3d.json --quality light -o telephone.glb   # plus léger, si l'auteur l'a fait
 ```
 
 **Avec du code**, pour charger les bâtiments un par un, copiez un [chargeur](../../loaders/README.md) dans votre projet. Cette page dit lesquels ont vraiment été essayés.
@@ -50,6 +51,8 @@ import { loadPlace } from './place3d.js';
 const { world, credits, missing } = await loadPlace('https://example.org/place3d.json', new GLTFLoader());
 scene.add(world);
 ```
+
+Il sait aussi montrer [le beau modèle de près et le léger de loin](QUALITE.md#3-dans-un-jeu--beau-de-près-léger-de-loin).
 
 ## Y faire rouler des voitures
 
