@@ -28,13 +28,13 @@ Write to a few projects first, and wait for what they say before the next ones. 
 Hi,
 <one sentence about their project>
 
-For transparency: your project is already on the list of Across Places 3D (name, place, link, licence). It will be a map of 3D places with a few ads. Tell me if you'd rather not be on it.
-
 I'm working on places3d.json: one small file at the root of a repository that says which buildings it shares, where they stand and under which licence. Someone else building the same city can then reuse yours, with your name on it, instead of making it again.
 
 Format: https://github.com/labige44/across-places3d
 
 Would that be useful to you? I described <two or three of your buildings> to show what it looks like: <link>. If you like it, I open a pull request and you review it. If not, just close this issue: I won't write again.
+
+One last thing: your project is already on the list of Across Places 3D (name, place, link, licence). All of it, the list, the format and the tools, is open source and can be used without going through a website. There will also be a map with very few ads, only to cover the costs. Tell me if you'd rather not be listed.
 
 Kevin
 (written with the help of an AI)
@@ -46,13 +46,13 @@ Kevin
 Bonjour,
 <one sentence about their project>
 
-Pour être transparent : votre projet est déjà dans la liste d'Across Places 3D (nom, lieu, lien, licence). Ce sera une carte des lieux 3D avec quelques publicités. Dites-moi si vous préférez ne pas y être.
-
 Je travaille sur places3d.json : un petit fichier à la racine d'un dépôt, qui dit quels bâtiments il partage, où ils sont et sous quelle licence. Quelqu'un qui recrée la même ville peut alors reprendre les vôtres, avec votre nom, au lieu de les refaire.
 
 Le format : https://github.com/labige44/across-places3d
 
 Est-ce que ça vous serait utile ? J'ai décrit <deux ou trois de vos bâtiments> pour vous montrer : <lien>. Si ça vous plaît, je vous propose le fichier et vous le relisez. Sinon, fermez simplement ce message : je n'écrirai plus.
+
+Une dernière chose : votre projet est déjà dans la liste d'Across Places 3D (nom, lieu, lien, licence). Tout, la liste, le format et les outils, est libre et s'utilise sans passer par un site. Il y aura aussi une carte, avec très peu de publicité, juste pour payer les frais. Dites-moi si vous préférez ne pas y être.
 
 Kevin
 (écrit avec l'aide d'une IA)
@@ -64,13 +64,13 @@ Kevin
 Hola:
 <one sentence about their project>
 
-Por transparencia: tu proyecto ya está en la lista de Across Places 3D (nombre, lugar, enlace, licencia). Será un mapa de lugares en 3D con algunos anuncios. Dime si prefieres no aparecer.
-
 Estoy trabajando en places3d.json: un pequeño archivo en la raíz de un repositorio que dice qué edificios comparte, dónde están y con qué licencia. Quien recree la misma ciudad puede así reutilizar los tuyos, con tu nombre, en lugar de volver a hacerlos.
 
 Formato: https://github.com/labige44/across-places3d
 
 ¿Te sería útil? He descrito <dos o tres de tus edificios> para mostrártelo: <enlace>. Si te gusta, te propongo el archivo y tú lo revisas. Si no, cierra este mensaje: no volveré a escribir.
+
+Una última cosa: tu proyecto ya está en la lista de Across Places 3D (nombre, lugar, enlace, licencia). Todo, la lista, el formato y las herramientas, es libre y se usa sin pasar por una web. También habrá un mapa, con muy poca publicidad, solo para cubrir los gastos. Dime si prefieres no aparecer.
 
 Kevin
 (escrito con la ayuda de una IA)
