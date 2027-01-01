@@ -387,6 +387,27 @@ with tempfile.TemporaryDirectory() as folder:
     json.dump(following, open(trial, "w"))
     code, text = run("upgrade", trial, "-o", os.path.join(folder, "back.json"))
     check("without it, the way back is open", code == 0 and json.load(open(os.path.join(folder, "back.json"), encoding="utf-8"))["properties"]["places3d"] == tool.VERSION, text)
+    # one part that is a guess: between what is measured and what is drawn
+    guess = copy.deepcopy(following)
+    guess["properties"]["estimated"] = ["floors"]
+    guess["properties"]["buildings"][0]["estimated"] = ["roof"]
+    json.dump(guess, open(trial, "w"))
+    code, text = run("validate", trial)
+    told = run("read", trial)[1]
+    check("a part can be estimated in the working version", code == 0 and "estimated: roof" in told and "Estimated, unless a building says otherwise: floors" in told, text + told)
+    guess["properties"]["buildings"][0]["estimated"] = ["height", "colors"]
+    json.dump(guess, open(trial, "w"))
+    code, text = run("validate", trial)
+    check("but not measured or drawn at the same time", code == 1 and "height: both measured and estimated" in text and "colors: both estimated and illustrated" in text, text)
+    code, text = says(lambda p: p["buildings"][0].update(estimated=["roof"]))
+    check("the current version does not know it", code == 1 and "estimated" in text, text)
+    # every source says under which licence its data may be used
+    named = {"url": "https://example.org/a.glb", "license": "MIT", "credits": [{"name": "Maker"}, {"name": "City survey", "role": "outlines"}, {"name": "12 photos", "role": "references"}]}
+    code, text = says(lambda p: p["buildings"][0].update(model=named))
+    check("a source without a licence is told", code == 0 and "no licence written for City survey:" in text, text)
+    named["credits"][1]["license"] = "CC-BY-4.0"
+    code, text = says(lambda p: p["buildings"][0].update(model=named))
+    check("and nothing is said once it has one", code == 0 and "no licence written" not in text, text)
     wheel = {"id": "wheel", "object": "ferris_wheel", "anchor": {"lat": 47.6, "lon": -122.3}, "replaces": ["way/396606878"]}
     code, text = says(lambda p: p.setdefault("objects", []).append(wheel))
     check("an object cannot hide the map in the current version", code == 1 and "replaces" in text, text)

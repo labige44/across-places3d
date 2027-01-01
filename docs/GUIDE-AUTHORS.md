@@ -122,7 +122,7 @@ python3 tools/places3d.py words armchair
 ## Before you publish
 
 - [ ] `validate` finds no error, and you have read its warnings
-- [ ] Every model has its licence and its credits
+- [ ] Every model has its licence and its credits, and every source has its own licence
 - [ ] The plan looks like the real place, and its sizes are credible
 - [ ] The street looks right at eye height, next to a photo
 - [ ] No home, no person, no e-mail address

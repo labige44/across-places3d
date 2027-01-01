@@ -7,7 +7,8 @@
         "places3d": {
           "enum": ["0.9-next"],
           "examples": ["0.9-next"]
-        }
+        },
+        "estimated": {"$ref": "#/$defs/aspects", "description": "What is a guess from something real: a photo, a neighbour, an ordinary size. Holds for every building that says nothing of its own.", "examples": [["roof"]]}
       }
     }
   },
@@ -64,6 +65,11 @@
             "right": {"enum": ["no_stopping", "no_parking", "none"], "description": "On the right, looking along the points. Left out: nobody looked.", "examples": ["no_stopping"]}
           }
         }
+      }
+    },
+    "building": {
+      "properties": {
+        "estimated": {"$ref": "#/$defs/aspects", "description": "What is a guess from something real: a photo, a neighbour, an ordinary size. Between measured and illustrated.", "examples": [["roof"]]}
       }
     },
     "control": {

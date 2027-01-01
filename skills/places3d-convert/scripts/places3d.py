@@ -1908,14 +1908,21 @@ def check_openness(place, report):
         used = {k for key in ("areas", "ways", "buildings", "objects") for item in place.items(key) for k in NEW_IN_07 & set(item)} | ({"gateways"} & set(place.props))
         if used:
             report.add("warning", "places3d", f"says {place.props['places3d']} but uses {', '.join(sorted(used))}: write \"{VERSION}\"")
+    silent = [s["name"] for s in place.props.get("sources", []) if isinstance(s, dict) and "license" not in s]
+    for _, model, _ in place.models(every=True):  # the first one named is the maker: the licence of the model says it
+        silent += [c["name"] for i, c in enumerate(model.get("credits", [])) if isinstance(c, dict) and "license" not in c and c.get("role") not in ("models", "references") and (i or "role" in c)]
+    if silent:
+        silent = list(dict.fromkeys(silent))
+        report.add("note", "credits", f"no licence written for {', '.join(silent[:5])}{'…' if len(silent) > 5 else ''}: say under which one their data may be used")
     for licence in sorted(licences(place.props)):
         if licence.count("(") != licence.count(")"):
             report.add("error", "license", f"\"{licence}\": a bracket is missing")
     for i, one in enumerate([place.props] + place.items("buildings")):
         spot = f"buildings[{i - 1}]" if i else "measured"
-        both = sorted(set(one.get("measured", [])) & set(one.get("illustrated", [])))
-        if both:
-            report.add("error", spot, f"{', '.join(both)}: both measured and illustrated")
+        for first, second in (("measured", "illustrated"), ("measured", "estimated"), ("estimated", "illustrated")):
+            both = sorted(set(one.get(first, [])) & set(one.get(second, [])))
+            if both:
+                report.add("error", spot, f"{', '.join(both)}: both {first} and {second}")
         if one.get("basis") == "estimated" and "height" in one.get("measured", []):
             report.add("warning", spot, "the height is measured, but basis says the sizes are estimated")
     lonely = [b["id"] for b in place.items("buildings") if "sameAs" not in b and "sameAs" not in place.props]
@@ -2055,7 +2062,7 @@ def cmd_read(args):
     print("See it: " + (p.get("url") or p.get("repository")))
     for one in p.get("downloads", []):
         print(f"To take: {one['url']} ({one['format']}{', ' + one['description'] if 'description' in one else ''}), {one['license']}: {terms(one['license'])}")
-    for key in ("measured", "illustrated"):
+    for key in ("measured", "estimated", "illustrated"):
         if key in p:
             print(f"{key.capitalize()}, unless a building says otherwise: {', '.join(p[key])}")
     for key in ("areas", "ways", "buildings", "objects"):
@@ -2079,7 +2086,7 @@ def cmd_read(args):
         floors = f"{building['floorsAbove']} floors" if "floorsAbove" in building else ""
         model = building.get("model")
         print(f"  {building['id']}: " + "; ".join(v for v in (building.get("name"), building.get("kind"), size, floors, "" if model else "no model to take") if v))
-        for key in ("measured", "illustrated"):
+        for key in ("measured", "estimated", "illustrated"):
             if key in building:
                 print(f"    {key}: {', '.join(building[key])}")
         if "design" in building:

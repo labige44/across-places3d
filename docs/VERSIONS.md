@@ -54,6 +54,7 @@ Keep `places3d.json` beside it: the others read that one. The same command witho
 |---|---|---|
 | `paidUse` | a model | the page where a company that your licence does not cover can ask, or pay |
 | `replaces` | an object | what it hides on the map |
+| `estimated` | a building, or the whole place | the parts that are a guess from something real, such as a photo or the house next door: `["roof"]`. Between `measured` and `illustrated` |
 | `parking` | a road | the places along the kerb, side by side: `{"right": {"layout": "parallel", "width": 2}}` |
 | `shoulder` | a road | the hard shoulder of a motorway: `{"right": 3}` |
 | `centerLine` | a road | the line between the two directions: `"none"`, `"broken"`, `"solid"`, `"double"`, or two different ones side by side, the left one first: `"broken_solid"`, `"solid_broken"` |

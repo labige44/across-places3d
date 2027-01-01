@@ -30,11 +30,13 @@
       {
         "name": "DC Open Data",
         "url": "https://opendata.dc.gov",
+        "license": "CC-BY-4.0",
         "used": "footprint and heights"
       },
       {
         "name": "U.S. Geological Survey, 3D Elevation Program",
         "url": "https://www.usgs.gov/3d-elevation-program",
+        "license": "LicenseRef-US-Public-Domain",
         "used": "height of the ground around it"
       },
       {
@@ -87,6 +89,7 @@
             {
               "name": "DC Open Data",
               "url": "https://opendata.dc.gov",
+              "license": "CC-BY-4.0",
               "role": "outlines"
             }
           ],

@@ -24,7 +24,7 @@ Vous gardez tous vos droits, et vous décidez bâtiment par bâtiment de ce qui 
 
 **Vous avez utilisé les données de quelqu'un ?** Leur licence décide avec vous. Des contours ou des hauteurs pris dans OpenStreetMap sont sous `ODbL-1.0`, avec « OpenStreetMap contributors » dans les crédits. Un modèle acheté ou téléchargé ne se partage que si sa licence le permet. Ce qui est décalqué de Google Maps, Google Earth ou Street View ne peut pas être partagé ici.
 
-**Plusieurs sources ?** Écrivez-les toutes : `CC-BY-4.0 AND ODbL-1.0`, et citez chacune dans `credits`.
+**Plusieurs sources ?** Écrivez-les toutes : `CC-BY-4.0 AND ODbL-1.0`, et citez chacune dans `credits`, avec sa propre licence.
 
 **Et l'architecte ?** Votre licence couvre votre fichier 3D. L'aspect d'un bâtiment récent, ou d'une statue, peut appartenir à la personne qui l'a dessiné. Dites ce que vous savez :
 
@@ -107,7 +107,7 @@ python3 tools/places3d.py words fauteuil
 ## Avant de publier
 
 - [ ] `validate` ne trouve aucune erreur, et vous avez lu ses avertissements
-- [ ] Chaque modèle a sa licence et ses crédits
+- [ ] Chaque modèle a sa licence et ses crédits, et chaque source a sa propre licence
 - [ ] Le plan ressemble au vrai lieu, et ses mesures sont crédibles
 - [ ] La rue est juste à hauteur d'yeux, à côté d'une photo
 - [ ] Aucun logement privé, aucune personne, aucune adresse e-mail

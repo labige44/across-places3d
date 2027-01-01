@@ -54,6 +54,7 @@ Gardez `places3d.json` à côté : c'est celui que lisent les autres. La même c
 |---|---|---|
 | `paidUse` | un modèle | la page où une entreprise que votre licence ne couvre pas peut demander, ou payer |
 | `replaces` | un objet | ce qu'il cache sur la carte |
+| `estimated` | un bâtiment, ou tout le lieu | les parties estimées d'après quelque chose de réel, comme une photo ou la maison voisine : `["roof"]`. Entre `measured` et `illustrated` |
 | `parking` | une rue | les places le long du trottoir, côté par côté : `{"right": {"layout": "parallel", "width": 2}}` |
 | `shoulder` | une route | la bande d'arrêt d'urgence d'une autoroute : `{"right": 3}` |
 | `centerLine` | une route | la ligne entre les deux sens : `"none"` (aucune), `"broken"` (discontinue), `"solid"` (continue), `"double"`, ou deux différentes côte à côte, celle de gauche d'abord : `"broken_solid"`, `"solid_broken"` |

@@ -260,7 +260,7 @@ How to write the numbers, and how to decide: [building numbers](BUILDING-NUMBERS
 
 - **CC BY 4.0** is suggested for models: anyone may reuse them and must credit you. **CC0** asks for nothing.
 - What is drawn from **OpenStreetMap** stays under **ODbL 1.0**: write it in `license.data`, and add "OpenStreetMap contributors" to the credits.
-- **Several sources, several licences**: `"license": "CC-BY-4.0 AND ODbL-1.0"` means that all of them apply. `OR` means take the one you prefer. Name each source in `credits`, with its own `license`.
+- **Several sources, several licences**: `"license": "CC-BY-4.0 AND ODbL-1.0"` means that all of them apply. `OR` means take the one you prefer. Name each source in `credits`, with its own `license`: `validate` says which ones have none.
 - A model without a licence can be looked at, not reused.
 
 **No 3D file to share?** Some projects draw their buildings from outlines and heights. Link that data in `downloads`, on the place or on one building, and others can raise the same volumes:

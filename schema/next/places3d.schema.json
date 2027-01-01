@@ -486,6 +486,15 @@
       "$ref": "#/$defs/reuse"
      },
      "description": "Things taken from other projects."
+    },
+    "estimated": {
+     "$ref": "#/$defs/aspects",
+     "description": "What is a guess from something real: a photo, a neighbour, an ordinary size. Holds for every building that says nothing of its own.",
+     "examples": [
+      [
+       "roof"
+      ]
+     ]
     }
    }
   }
@@ -4437,6 +4446,15 @@
      "description": "The version by someone else that this one was made from.",
      "examples": [
       "https://example.org/places3d.json#town_hall"
+     ]
+    },
+    "estimated": {
+     "$ref": "#/$defs/aspects",
+     "description": "What is a guess from something real: a photo, a neighbour, an ordinary size. Between measured and illustrated.",
+     "examples": [
+      [
+       "roof"
+      ]
      ]
     }
    }

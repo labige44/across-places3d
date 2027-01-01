@@ -30,6 +30,7 @@
       {
         "name": "U.S. Geological Survey, 3D Elevation Program",
         "url": "https://www.usgs.gov/3d-elevation-program",
+        "license": "LicenseRef-US-Public-Domain",
         "used": "place, heading, legs, canopy and deck, to about 0.5 m"
       },
       {
@@ -78,6 +79,7 @@
             {
               "name": "U.S. Geological Survey",
               "url": "https://www.usgs.gov/3d-elevation-program",
+              "license": "LicenseRef-US-Public-Domain",
               "role": "measures"
             }
           ],

@@ -195,7 +195,15 @@
                 "version": 2
               },
               "license": "ODbL-1.0",
-              "credits": [{"name": "Across Places 3D"}, {"name": "OpenStreetMap contributors"}],
+              "credits": [
+                {"name": "Across Places 3D"},
+                {
+                  "name": "OpenStreetMap contributors",
+                  "url": "https://www.openstreetmap.org/copyright",
+                  "license": "ODbL-1.0",
+                  "role": "outlines"
+                }
+              ],
               "size": [50.4, 50.0, 28.2],
               "triangles": 19038,
               "bytes": 1188512,
@@ -211,7 +219,15 @@
             "version": 2
           },
           "license": "ODbL-1.0",
-          "credits": [{"name": "Across Places 3D"}, {"name": "OpenStreetMap contributors"}],
+          "credits": [
+            {"name": "Across Places 3D"},
+            {
+              "name": "OpenStreetMap contributors",
+              "url": "https://www.openstreetmap.org/copyright",
+              "license": "ODbL-1.0",
+              "role": "outlines"
+            }
+          ],
           "size": [50.4, 50.0, 28.2],
           "triangles": 19038,
           "bytes": 1188512,
