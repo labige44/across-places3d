@@ -69,6 +69,10 @@ python3 tools/places3d.py roads places3d.json -o roads.json
 
 The lanes, the stops and the turns, in metres. [three/traffic.js](three/traffic.js) makes cars follow them, without any engine: it gives positions, you move your own cars. Tried on Paris and London, in Node.js and in a moving plan; put your own three.js cars on it. For Unity, Godot or Unreal, read the same file: [what is in it](../docs/ROADS.md#11-in-a-game).
 
+## A camera
+
+[godot/film.gd](godot/film.gd) films a car that follows the lanes, and writes the video by itself. Tried in Godot 4.8. [How to use it](../docs/FILM.md).
+
 ## The axes
 
 Positions are in metres `[east, up, south]`. Headings are in degrees, clockwise seen from above.

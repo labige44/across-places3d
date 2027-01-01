@@ -64,6 +64,10 @@ check("no country twice, none both sure and unsure", len(set(data["left"])) == l
 check("every code has a name", all(c in data["names"] or c in data["countries"] for c in data["left"] + data["unsure"] + data["mph"]))
 check("limits that make sense", all(v is None or 5 <= v <= 140 for one in data["countries"].values() for v in (one[k] for k in ("urban", "rural", "express", "motorway", "living"))))
 check("what is said of nobody's priority is known", all(one["unsigned"] in ("right", "none", "same_time", None) for one in data["countries"].values()))
+lines = data["lines"]["countries"]
+check("painted lines: a known country, a colour, an official text", all(c in data["countries"] and one["color"] in ("white", "yellow") and one["from"] and all(f["url"].startswith("https://") and "wikipedia" not in f["url"] for f in one["from"]) for c, one in lines.items()))
+check("marks and gaps that make sense, or null", all(v is None or (len(v) == 2 and 0.5 <= v[0] <= 12 and 0.5 <= v[1] <= 15) for one in lines.values() for k, v in one.items() if re.match("broken|lane|danger", k)))
+check("not checked stays not checked: France and Germany have no length", all(lines[c][k] is None for c in ("FR", "DE") for k in ("broken", "lane", "stop", "giveWay")))
 
 # 2
 english, french, metric = tool.Units(), tool.Units(lang="fr"), tool.Units("metric")

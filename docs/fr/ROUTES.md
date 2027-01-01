@@ -190,7 +190,9 @@ Qu'est-ce que ça vaut ? Cinq fois dix minutes avec 120 voitures place de l'Éto
 
 **Autres moteurs** : le même fichier. Les positions sont `[est, sud]` : pour Unity et Unreal, voir [les axes](../../loaders/README.md#the-axes).
 
-**Pour l'aspect** : les lignes de voie font 3 m avec des vides de 5 m, la ligne d'arrêt traverse les voies qu'elle concerne, les feux sont côté trottoir. `build` les dessine déjà.
+**Pour l'aspect** : les lignes peintes dépendent du pays. Celle du milieu est jaune aux États-Unis, blanche en Europe, et les traits n'ont pas la même longueur. `roads.json` donne celles de votre pays dans `lines` ; le tableau est dans [pays](PAYS.md#les-lignes-au-sol), avec le texte officiel de chacun. La ligne d'arrêt traverse les voies qu'elle concerne, les feux sont côté trottoir. `build` dessine déjà tout ça.
+
+Dans la [version de travail](VERSIONS.md), une route peut aussi dire ce qui est vraiment peint : `centerLine` au milieu, `kerbLine` le long du trottoir.
 
 ## Sources
 

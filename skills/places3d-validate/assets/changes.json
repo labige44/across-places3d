@@ -49,6 +49,20 @@
             "left": {"type": "number", "minimum": 0, "description": "Width on the left, in metres, looking along the points. 0 = none.", "examples": [0]},
             "right": {"type": "number", "minimum": 0, "description": "Width on the right.", "examples": [3]}
           }
+        },
+        "centerLine": {
+          "enum": ["none", "broken", "solid", "double", "broken_solid", "solid_broken"],
+          "description": "Line painted between the two directions. broken: one may cross it. solid, double: nobody may. broken_solid, solid_broken: two lines side by side, the left one first, looking along the points; each is for the cars on its side. Its colour and lengths depend on the country. Left out: nobody looked.",
+          "examples": ["broken"]
+        },
+        "kerbLine": {
+          "description": "Line painted along the kerb that forbids to stop or to park. Its colour depends on the country.",
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "left": {"enum": ["no_stopping", "no_parking", "none"], "description": "On the left, looking along the points. no_stopping: not even for a moment. no_parking: one may stop, not stay. none: no such line.", "examples": ["no_stopping"]},
+            "right": {"enum": ["no_stopping", "no_parking", "none"], "description": "On the right, looking along the points. Left out: nobody looked.", "examples": ["no_stopping"]}
+          }
         }
       }
     },

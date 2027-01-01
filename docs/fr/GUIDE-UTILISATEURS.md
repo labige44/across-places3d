@@ -42,6 +42,8 @@ python3 tools/places3d.py assemble places3d.json --ground -o lieu.glb   # avec l
 python3 tools/places3d.py assemble places3d.json --quality light -o telephone.glb   # plus léger, si l'auteur l'a fait
 ```
 
+**Pour le filmer**, en gris ou en couleur : [préparer un plan](FILM.md).
+
 **Avec du code**, pour charger les bâtiments un par un, copiez un [chargeur](../../loaders/README.md) dans votre projet. Cette page dit lesquels ont vraiment été essayés.
 
 ```js

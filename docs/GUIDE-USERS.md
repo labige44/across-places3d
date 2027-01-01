@@ -44,6 +44,8 @@ python3 tools/places3d.py assemble places3d.json -o place.glb
 python3 tools/places3d.py assemble places3d.json --quality light -o phone.glb   # lighter, where the author made it
 ```
 
+**To film it**, in grey or in colour: [block a shot](FILM.md).
+
 **With code**, to load the buildings one by one, copy a [loader](../loaders/README.md) into your project. That page says which ones were really tried.
 
 In three.js:

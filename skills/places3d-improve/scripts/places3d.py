@@ -819,6 +819,28 @@ class Rules:
     def country(self, place):
         return self.data["countries"].get(place.props.get("country"), {})
 
+    def painted(self, place):
+        """How the lines on the ground look: what the country says, and our own choice where nobody read its rules."""
+        ours, said = self.data["lines"]["default"], self.data["lines"]["countries"].get(place.props.get("country"), {})
+        look = {**ours, **{k: v for k, v in said.items() if v is not None}}
+        return {k: {**v, "kind": v["kind"] or ours[k]["kind"]} if isinstance(v, dict) and "kind" in v else v for k, v in look.items()}
+
+    def dashes(self, place, piece, look, key):
+        """[mark, gap] of a broken line on this road."""
+        speed, limit = piece["speed"] or 0, look.get("fastOver", 0) * (MILE / 1000 if self.unit(place) == "mph" else 1)
+        if key + "Express" in look and speed >= 80 and self.class_of(piece["way"]) in ("motorway", "express"):
+            return look[key + "Express"]
+        return look[key + "Fast"] if key + "Fast" in look and speed > limit + 0.5 else look[key]
+
+    def center(self, piece, look):
+        """The line between the two directions: what the file says, else the usual one of the country."""
+        said = piece["way"].get("centerLine")
+        if said or not piece["way"].get("laneMarkings", True):
+            return said or "none"
+        if piece["ahead"] + piece["back"] > 3 and "fourLanes" in look:
+            return look["fourLanes"]["kind"]
+        return "none" if piece["width"] < look.get("noneUnder", 0) else "broken"
+
     def class_of(self, way):
         return way.get("class") or CLASS_OF_KIND.get(way["kind"])
 
@@ -1291,14 +1313,14 @@ def cmd_roads(args):
     data = {"places3d": VERSION, "name": place.props["name"], "origin": {"lat": round(lat, 7), "lon": round(lon, 7)},
             "axes": "metres from the origin: [east, south]. Speeds in km/h.", "country": place.props.get("country"), "side": net.side,
             "roundabouts": net.rules.data["sides"][net.side]["roundabouts"], "signsIn": net.rules.unit(place), "unsigned": country.get("unsigned"),
-            "credits": credit_line(place), "roads": [], "lanes": [], "junctions": []}
+            "lines": net.rules.data["lines"]["countries"].get(place.props.get("country")), "credits": credit_line(place), "roads": [], "lanes": [], "junctions": []}
     for piece in net.pieces:
         way = piece["way"]
         data["roads"].append({k: v for k, v in {
             "id": piece["id"], "way": way["id"], "name": way.get("name"), "ref": way.get("ref"), "class": net.rules.class_of(way), "rank": net.rules.classes[net.rules.class_of(way)]["rank"],
             "from": names[piece["from"]], "to": names[piece["to"]], "length": round(piece["length"], 1), "width": piece["width"], "widthFrom": piece["widthFrom"],
             "lanesFrom": piece["lanesFrom"], "speed": piece["speed"], "speedFrom": piece["speedFrom"], "oneway": piece["oneway"], "ring": way.get("ring"),
-            "layer": way.get("layer"), "bridge": way.get("bridge"), "tunnel": way.get("tunnel"), "surface": way.get("surface"), "laneMarkings": way.get("laneMarkings"), "parking": way.get("parking"), "shoulder": way.get("shoulder"), "access": way.get("access"), "line": short(piece["points"])}.items() if v is not None})
+            "layer": way.get("layer"), "bridge": way.get("bridge"), "tunnel": way.get("tunnel"), "surface": way.get("surface"), "laneMarkings": way.get("laneMarkings"), "centerLine": way.get("centerLine"), "kerbLine": way.get("kerbLine"), "parking": way.get("parking"), "shoulder": way.get("shoulder"), "access": way.get("access"), "line": short(piece["points"])}.items() if v is not None})
     for lane in net.lanes:
         data["lanes"].append({"id": lane["id"], "road": lane["piece"]["id"], "index": lane["index"], "width": round(lane["piece"]["lane"], 2), "from": names[lane["from"]], "to": names[lane["to"]],
                               **({"reserved": True} if lane["reserved"] else {}), **({"shared": True} if lane["piece"]["single"] and not lane["piece"]["oneway"] else {}),
@@ -2341,14 +2363,17 @@ def draw_roads(out, place, net, lang):
             out.line(piece["points"], one["color"], piece["width"], cap="round",
                      title=f"{title_of(piece['way'], lang) or piece['way']['id']}: {one[lang].lower()}, {out.units.length(piece['width'])}{speed}")
     near = out.k * 3 > 4.5  # a lane is wide enough on the page to be drawn
+    look = net.rules.painted(net.place)
     middles, dashes, stripes, arrows = [], [], [], []
     for piece in shown:
         inner = cut_line(piece["points"], piece["gapFrom"], piece["length"] - piece["gapTo"])
         if len(inner) < 2 or long(inner) < 4 or not near:
             continue
         edge = piece["lane"] * (piece["ahead"] + piece["back"]) / 2
-        for i in range(1, piece["ahead"] + piece["back"]) if piece["way"].get("laneMarkings", True) else ():
+        for i in range(1, piece["ahead"] + piece["back"]):
             middle = i == piece["ahead"]
+            if net.rules.center(piece, look) == "none" if middle else not piece["way"].get("laneMarkings", True):
+                continue
             (middles if middle else dashes).append(aside(inner, (edge - i * piece["lane"]) * net.hand))
     marks = []
     for control in net.controls:
@@ -3688,8 +3713,8 @@ def bridged(way):
 
 def raise_roads(mesh, net, cars=False, relief=None):
     """Roads at their real width: asphalt, lane lines, crossings, stop lines, lights and signs, and cars on the right side of the road."""
-    asphalt, white, sign_red, posts, lamps = [], [], [], [], []
-    shown = [p for p in net.pieces if not p["way"].get("tunnel")]
+    asphalt, white, yellow, sign_red, posts, lamps = [], [], [], [], [], []
+    shown, look = [p for p in net.pieces if not p["way"].get("tunnel")], net.rules.painted(net.place)
 
     def lay(piece, faces):
         """Follow the ground, or pass over it."""
@@ -3700,6 +3725,15 @@ def raise_roads(mesh, net, cars=False, relief=None):
             return [tuple((p[0], p[1] + deck(p[0], p[2]), p[2]) for p in face) for face in faces]
         return relief.drape(faces)
     stand = relief.stand if relief else lambda spot, faces, way=None: faces
+
+    def paint_line(piece, line, offset, color, height, half=0.07, dashes=None):
+        """One line on the ground, whole or broken into [mark, gap]."""
+        size, at = long(line), 0
+        pot = yellow if color == "yellow" else white
+        while at < size - (1 if dashes else 0):
+            end = min(at + dashes[0], size) if dashes else size
+            pot.extend(lay(piece, ribbon(cut_line(line, at, end) if dashes else line, offset - half, offset + half, height)))
+            at += sum(dashes) if dashes else size
     for piece in shown:
         lift = ROAD + (0 if relief else 5 * max(piece["way"].get("layer", 0), 0) * bool(piece["way"].get("bridge")))
         half = piece["width"] / 2
@@ -3716,15 +3750,24 @@ def raise_roads(mesh, net, cars=False, relief=None):
                 mesh.add(f"{piece['id']}_sidewalk_{side}", lay(piece, ribbon(piece["points"], a, b, KERB, 0)), "#cfc8ba")
         inner = cut_line(piece["points"], piece["gapFrom"] + 1, piece["length"] - piece["gapTo"] - 1) if piece["length"] > piece["gapFrom"] + piece["gapTo"] + 6 else []
         edge, paint = piece["lane"] * (piece["ahead"] + piece["back"]) / 2, lift + PAINT - ROAD
-        for i in range(1, piece["ahead"] + piece["back"]) if inner and not soft and piece["way"].get("laneMarkings", True) else ():
+        for i in range(1, piece["ahead"] + piece["back"]) if inner and not soft else ():
             offset = (edge - i * piece["lane"]) * net.hand
-            if i == piece["ahead"]:  # between the two directions
-                white += lay(piece, ribbon(inner, offset - 0.08, offset + 0.08, paint))
+            if i != piece["ahead"]:
+                if piece["way"].get("laneMarkings", True):
+                    paint_line(piece, inner, offset, "white", paint, dashes=net.rules.dashes(net.place, piece, look, "lane"))
                 continue
-            size, at = long(inner), 0
-            while at < size - 1:
-                white += lay(piece, ribbon(cut_line(inner, at, min(at + 3, size)), offset - 0.07, offset + 0.07, paint))
-                at += 8
+            kind = net.rules.center(piece, look)  # between the two directions
+            if kind == "none":
+                continue
+            lines = ["solid", "solid"] if kind == "double" else kind.split("_")
+            firm = look["fourLanes"]["color"] if kind == look.get("fourLanes", {}).get("kind") else look["noCrossing"]["color"]
+            for n, one in enumerate(lines):
+                beside = 0 if len(lines) == 1 else (n * 2 - 1) * 0.12
+                paint_line(piece, inner, offset + beside, firm if one == "solid" else look["color"], paint, 0.08 if len(lines) == 1 else 0.06, net.rules.dashes(net.place, piece, look, "broken") if one == "broken" else None)
+        for side, sign in (("left", -1), ("right", 1)) if inner and not soft else ():
+            rule = {"no_stopping": "noStopping", "no_parking": "noParking"}.get(piece["way"].get("kerbLine", {}).get(side))
+            for n in range(2 if rule and look[rule]["kind"] == "double" else 1 if rule else 0):
+                paint_line(piece, inner, sign * (half - 0.15 - n * 0.2), look[rule]["color"], paint, 0.05, look["broken"] if look[rule]["kind"] == "broken" else None)
     for node, ends in net.nodes.items():  # round the joints
         widths = sorted((p["width"] / 2 for p, _ in ends if not p["way"].get("tunnel") and not p.get("outlined")), reverse=True)
         if len(widths) > 1 and not any(p["way"].get("bridge") for p, _ in ends):
@@ -3772,6 +3815,7 @@ def raise_roads(mesh, net, cars=False, relief=None):
                 elif one["kind"] == "give_way":
                     sign_red += stand(foot, block(front, (0.8, 0.18, 0.04), heading, 2.6) + block(front, (0.4, 0.3, 0.04), heading, 2.3))
     mesh.add("markings", white, "#f4f3ee")
+    mesh.add("markings_yellow", yellow, "#e9b824")
     mesh.add("signal_posts", posts, "#33363a")
     mesh.add("signs", sign_red, "#c8102e")
     for color in dict.fromkeys(c for c, _ in lamps):

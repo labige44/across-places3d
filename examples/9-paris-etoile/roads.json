@@ -8,6 +8,21 @@
   "roundabouts": "anticlockwise",
   "signsIn": "km/h",
   "unsigned": "right",
+  "lines": {
+    "extractsOnly": true,
+    "color": "white",
+    "broken": null,
+    "lane": null,
+    "noCrossing": {"color": "white", "kind": "solid"},
+    "noStopping": {"color": "yellow", "kind": "solid"},
+    "noParking": {"color": "yellow", "kind": "broken"},
+    "stop": null,
+    "giveWay": null,
+    "from": [
+      {"name": "Arrêté du 24 novembre 1967, article 8", "url": "https://www.legifrance.gouv.fr/loda/article_lc/LEGIARTI000049319436"},
+      {"name": "Arrêté du 23 septembre 2015", "url": "https://www.legifrance.gouv.fr/loda/id/JORFTEXT000031285676/2017-12-17/"}
+    ]
+  },
   "credits": "Data: OpenStreetMap contributors (ODbL-1.0)",
   "roads": [
     {

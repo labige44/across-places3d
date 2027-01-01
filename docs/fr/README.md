@@ -4,11 +4,15 @@
 
 **Un format ouvert pour refaire le monde extérieur en 3D : ses rues, ses routes, ses places et ses bâtiments.** Un seul fichier texte dit ce qui se trouve où, quelle taille ça fait, comment on y circule, quels fichiers 3D le montrent, qui les a faits, comment les réutiliser, et s'il existe une version plus belle.
 
+Pour un **jeu de vélo**, un **jeu de voiture**, une **carte de ville**, le **blocking d'un film ou d'une vidéo**, un **projet d'histoire** ou une **visite virtuelle**.
+
+![On construit un vrai lieu une fois, on ajoute un petit fichier, et chacun le reprend : jeu de vélo, jeu de voiture, carte de ville, blocking de film ou de vidéo, projet d'histoire, visite virtuelle](../../.github/img/rule.fr.svg)
+
 ![La place de l'Étoile à Paris, refaite à partir de son fichier](../../.github/img/world-paris.jpg)
 
 *Place de l'Étoile, Paris. Tout vient d'[un seul fichier](../../examples/9-paris-etoile/places3d.json), tiré lui-même de la carte en une commande. L'Arc, les arbres et les voitures sont des modèles, dans des [versions qui s'améliorent](AMELIORER.md). Données © contributeurs OpenStreetMap, ODbL 1.0.*
 
-[Démarrer](DEMARRER.md) · [Le monde extérieur](MONDE-EXTERIEUR.md) · [Les routes](ROUTES.md) · [Les mesures](MESURES.md) · [Améliorer](AMELIORER.md) · [Les qualités](QUALITE.md) · [Exemples](../../examples/README.md)
+[Démarrer](DEMARRER.md) · [Le monde extérieur](MONDE-EXTERIEUR.md) · [Les routes](ROUTES.md) · [Les mesures](MESURES.md) · [Améliorer](AMELIORER.md) · [Les qualités](QUALITE.md) · [Film](FILM.md) · [Exemples](../../examples/README.md)
 
 ## Du vrai lieu à votre monde
 
@@ -40,6 +44,12 @@ On écrit le pays une fois. Le côté de la route, les voies, le sens des ronds-
 | À quelle vitesse ? | le panneau, ou la règle du pays, ou rien : jamais une supposition |
 
 Une commande écrit les voies, les stops et les virages pour un jeu. [Toutes les règles](ROUTES.md) · [70 pays et territoires qui roulent à gauche, 21 pays avec leurs limites](PAYS.md)
+
+## Préparer un plan de film ou de vidéo
+
+![À gauche le plan en gris, avec une voiture orange. À droite le même en couleur : une voiture remonte les Champs-Élysées vers l'Arc de triomphe](../../.github/img/film-blocking.webp)
+
+On place la caméra et les voitures dans la vraie rue, à sa vraie taille, avant de faire les vraies images. D'abord en gris, puis en couleur, avec des programmes gratuits. [Comment refaire celui-ci](FILM.md)
 
 ## Des mesures sur chaque plan
 
@@ -100,6 +110,7 @@ Ici, les arbres et l'Arc demandent 108 632 triangles au lieu de 656 004. [Commen
 | [Améliorer la 3D](AMELIORER.md) | une version après l'autre, remplacer un arbre, savoir si on est à jour |
 | [Une 3D, plusieurs qualités](QUALITE.md) | légère pour un téléphone, belle de près et légère de loin dans un jeu |
 | [Les pentes](PENTES.md) | obtenir la forme du sol, et y poser bâtiments, rues et escaliers |
+| [Film et vidéo](FILM.md) | placer la caméra et les voitures dans la vraie rue, avant de tourner |
 | [Les portes](PORTES.md) | un train, un bateau ou une route qui mène au lieu de quelqu'un d'autre |
 | [Les essais](ESSAIS.md) | le format essayé sur les mondes des autres, avec des images |
 | [Les versions](VERSIONS.md) | ce qui ne bouge plus, ce qui se prépare, jusqu'à quand un ancien fichier est lu |

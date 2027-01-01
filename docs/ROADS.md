@@ -190,7 +190,9 @@ How good is it? Five times ten minutes with 120 cars at the Place de l'Étoile a
 
 **Other engines**: the same file. Positions are `[east, south]`: in Unity and Unreal, see [the axes](../loaders/README.md#the-axes).
 
-**For the look**: lane lines are 3 m long with gaps of 5 m, a stop line goes across the lanes it is for, and lights stand on the kerb side. `build` already draws them.
+**For the look**: the painted lines depend on the country. The middle line is yellow in the United States, white in Europe, and the marks are not the same length. `roads.json` gives those of your country in `lines`; the table is in [countries](COUNTRIES.md#lines-on-the-ground), with the official text of each. A stop line goes across the lanes it is for, and lights stand on the kerb side. `build` already draws all this.
+
+In the [working version](VERSIONS.md), a road can also say what is really painted on it: `centerLine` for the middle, `kerbLine` along the kerb.
 
 ## Sources
 

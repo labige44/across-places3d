@@ -1,6 +1,6 @@
 {
-  "about": "The rules of the road that a program needs: how important a road is, which side to drive on, in which unit a speed is posted, and what applies without a sign. Read by tools/places3d.py. The pages docs/COUNTRIES.md and docs/fr/PAYS.md are written from it.",
-  "updated": "2026-12-31",
+  "about": "The rules of the road that a program needs: how important a road is, which side to drive on, in which unit a speed is posted, what applies without a sign, and how the lines are painted. Read by tools/places3d.py. The pages docs/COUNTRIES.md and docs/fr/PAYS.md are written from it.",
+  "updated": "2027-01-01",
   "classes": [
     {"key":"motorway","rank":1,"en":"Motorway","fr":"Autoroute","osm":["motorway","motorway_link"],"lanesEachWay":2,"laneWidth":3.5,"speed":"motorway","color":"#e58a6f"},
     {"key":"express","rank":2,"en":"Expressway","fr":"Voie rapide","osm":["trunk","trunk_link"],"lanesEachWay":1,"laneWidth":3.5,"speed":"express","color":"#efac6b"},
@@ -122,6 +122,22 @@
     "AU": {"en":"Australia","fr":"Australie","urban":50,"rural":100,"express":null,"motorway":null,"living":null,"unsigned":"right","note":"110 outside towns in Western Australia and the Northern Territory.","noteFr":"110 hors agglomération en Australie-Occidentale et dans le Territoire du Nord."},
     "NZ": {"en":"New Zealand","fr":"Nouvelle-Zélande","urban":50,"rural":100,"express":null,"motorway":null,"living":10,"unsigned":"right","note":"Motorways are signed, 100 to 110.","noteFr":"Les autoroutes sont signalées, 100 à 110."},
     "JP": {"en":"Japan","fr":"Japon","urban":60,"rural":60,"express":null,"motorway":100,"living":null,"unsigned":null,"note":"30 on residential roads without a centre line.","noteFr":"30 dans les rues d’habitation sans ligne centrale."}
+  },
+  "lines": {
+    "about": "Lines painted on the ground. Lengths in metres, [mark, gap]. color and broken: the line between the two directions; fourLanes: that line from four lanes on. lane: the lines between lanes of the same direction. Fast: above fastOver, in the unit of the signs. laneExpress: on a road for motor vehicles only, built for 80 km/h or more. danger: near a danger or a junction. noneUnder: no middle line on a narrower road. noCrossing: the line that nobody may cross. noStopping, noParking: along the kerb. null: not checked in an official text. extractsOnly: read in extracts of the official text, to be confirmed.",
+    "default": {"about":"Our own choice, from no text. Used where a country says null or is not here.","color":"white","broken":[3,5],"lane":[3,5],"noCrossing":{"color":"white","kind":"solid"},"noStopping":{"color":"yellow","kind":"solid"},"noParking":{"color":"yellow","kind":"broken"}},
+    "countries": {
+      "FR": {"extractsOnly":true,"color":"white","broken":null,"lane":null,"noCrossing":{"color":"white","kind":"solid"},"noStopping":{"color":"yellow","kind":"solid"},"noParking":{"color":"yellow","kind":"broken"},"stop":null,"giveWay":null,
+        "from":[{"name":"Arrêté du 24 novembre 1967, article 8","url":"https://www.legifrance.gouv.fr/loda/article_lc/LEGIARTI000049319436"},{"name":"Arrêté du 23 septembre 2015","url":"https://www.legifrance.gouv.fr/loda/id/JORFTEXT000031285676/2017-12-17/"}]},
+      "DE": {"color":"white","broken":null,"lane":null,"noCrossing":{"color":"white","kind":"solid"},"noStopping":null,"noParking":null,"stop":null,"giveWay":null,
+        "from":[{"name":"StVO, paragraph 39","url":"https://www.gesetze-im-internet.de/stvo_2013/__39.html"},{"name":"StVO, Anlage 2, Zeichen 295","url":"https://www.gesetze-im-internet.de/stvo_2013/anlage_2.html"}]},
+      "US": {"color":"yellow","broken":[3.05,9.14],"fourLanes":{"color":"yellow","kind":"double"},"lane":[3.05,9.14],"noCrossing":{"color":"yellow","kind":"double"},"noStopping":null,"noParking":null,"stop":{"width":[0.3,0.61],"beforeCrossing":1.22},"giveWay":{"shape":"triangles","base":[0.3,0.61],"gap":[0.08,0.3]},
+        "from":[{"name":"MUTCD, 11th edition, part 3: 3A.04, 3B.01, 3B.06, 3B.19","url":"https://mutcd.fhwa.dot.gov/pdfs/11th_Edition/part3.pdf"}]},
+      "GB": {"color":"white","broken":[2,4],"brokenFast":[3,6],"lane":[1,5],"laneFast":[2,7],"fastOver":40,"danger":[4,2],"dangerFast":[6,3],"noneUnder":5.5,"noCrossing":{"color":"white","kind":"double"},"noStopping":null,"noParking":{"color":"yellow","kind":"double"},"stop":null,"giveWay":null,
+        "from":[{"name":"Traffic Signs Manual, chapter 5: 2.2 to 2.4, 3.1","url":"https://assets.publishing.service.gov.uk/media/5c4ace6ded915d38a0611abc/traffic-signs-manual-chapter-05.pdf"},{"name":"The Highway Code, rules 238 to 252","url":"https://www.gov.uk/guidance/the-highway-code/waiting-and-parking-238-to-252"}]},
+      "JP": {"color":"white","broken":[5,5],"fourLanes":{"color":"white","kind":"double"},"lane":[6,9],"laneExpress":[8,12],"noCrossing":{"color":"yellow","kind":"solid"},"noStopping":{"color":"yellow","kind":null},"noParking":{"color":"yellow","kind":null},"stop":null,"giveWay":null,
+        "from":[{"name":"標識令 (order on signs and markings), table 6","url":"https://laws.e-gov.go.jp/law/335M50004002003"},{"name":"Circular of 26 December 1974 on painted lines","url":"https://www.mlit.go.jp/road/sign/kijyun/pdf/19741226kukakusenn.pdf"}]}
+    }
   },
   "sources": [
     {"name":"Left- and right-hand traffic, Wikipedia","url":"https://en.wikipedia.org/wiki/Left-_and_right-hand_traffic","used":"left"},

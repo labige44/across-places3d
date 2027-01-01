@@ -2,7 +2,7 @@
 
 🇬🇧 [In English](../COUNTRIES.md)
 
-De quel côté on roule, dans quelle unité, à quelle vitesse. Écrit par `tools/sync.py` à partir de [rules/roads.json](../../rules/roads.json), 2026-12-31 : ne pas modifier à la main.
+De quel côté on roule, dans quelle unité, à quelle vitesse. Écrit par `tools/sync.py` à partir de [rules/roads.json](../../rules/roads.json), 2027-01-01 : ne pas modifier à la main.
 
 **Le panneau gagne toujours.** Voici les limites quand aucun panneau ne dit autre chose. Pour une carte, un monde en 3D ou un jeu, pas pour conduire : les lois changent, et chaque pays a ses exceptions.
 
@@ -33,6 +33,24 @@ En km/h, en mph pour la Grande-Bretagne et les États-Unis. Un tiret : pas de no
 | Portugal `PT` | droite | 50 | 90 | 100 | 120 | 20 | priorité à droite |  |
 | Suisse `CH` | droite | 50 | 80 | 100 | 120 | 20 | priorité à droite |  |
 | Suède `SE` | droite | 50 | – | – | – | – | priorité à droite | Hors agglomération, signalé de 70 à 120. |
+
+## Les lignes au sol
+
+Trait / vide, en mètres. « Non vérifié » : nous n'avons pas lu le texte officiel, alors nous ne donnons pas de nombre. Nos dessins prennent alors 3 / 5 m en blanc : c'est notre choix, pas une norme.
+
+| Pays | Ligne du milieu | Trait / vide | Entre les voies | À ne pas franchir | Arrêt interdit | Stationnement interdit | Lu dans |
+|---|---|---|---|---|---|---|---|
+| Allemagne `DE` | blanche | non vérifié | non vérifié | blanche, continue | non vérifié | non vérifié | [StVO, paragraph 39](https://www.gesetze-im-internet.de/stvo_2013/__39.html), [StVO, Anlage 2, Zeichen 295](https://www.gesetze-im-internet.de/stvo_2013/anlage_2.html) |
+| États-Unis `US` | jaune | 3,05 / 9,14 | 3,05 / 9,14 | jaune, double continue | non vérifié | non vérifié | [MUTCD, 11th edition, part 3: 3A.04, 3B.01, 3B.06, 3B.19](https://mutcd.fhwa.dot.gov/pdfs/11th_Edition/part3.pdf) |
+| France `FR` | blanche | non vérifié | non vérifié | blanche, continue | jaune, continue | jaune, discontinue | [Arrêté du 24 novembre 1967, article 8](https://www.legifrance.gouv.fr/loda/article_lc/LEGIARTI000049319436), [Arrêté du 23 septembre 2015](https://www.legifrance.gouv.fr/loda/id/JORFTEXT000031285676/2017-12-17/) |
+| Grande-Bretagne `GB` | blanche | 2 / 4 ; 3 / 6 au-dessus de 40 mph | 1 / 5 ; 2 / 7 au-dessus de 40 mph | blanche, double continue | non vérifié | jaune, double continue | [Traffic Signs Manual, chapter 5: 2.2 to 2.4, 3.1](https://assets.publishing.service.gov.uk/media/5c4ace6ded915d38a0611abc/traffic-signs-manual-chapter-05.pdf), [The Highway Code, rules 238 to 252](https://www.gov.uk/guidance/the-highway-code/waiting-and-parking-238-to-252) |
+| Japon `JP` | blanche | 5 / 5 | 6 / 9 ; 8 / 12 sur voie rapide réservée aux véhicules à moteur | jaune, continue | jaune, forme non vérifiée | jaune, forme non vérifiée | [標識令 (order on signs and markings), table 6](https://laws.e-gov.go.jp/law/335M50004002003), [Circular of 26 December 1974 on painted lines](https://www.mlit.go.jp/road/sign/kijyun/pdf/19741226kukakusenn.pdf) |
+
+- **États-Unis** : à partir de quatre voies, la ligne du milieu est double. Les longueurs sont conseillées, pas obligatoires. La ligne d'arrêt fait 0,3 à 0,61 m de large, au moins 1,22 m avant le passage piéton. La ligne « cédez le passage » est une rangée de triangles blancs. La couleur du bord du trottoir dépend de chaque ville.
+- **Grande-Bretagne** : près d'un danger ou d'un carrefour, les traits s'allongent, 4 / 2, ou 6 / 3 au-dessus de 40 mph. Pas de ligne au milieu sous 5,5 m de large. Une ligne jaune simple interdit de se garer aux heures du panneau, une double à toute heure.
+- **France** : le site de la loi refuse les programmes. Nous n'avons lu que des extraits de ces deux textes, dans un moteur de recherche. À confirmer par quelqu'un qui les ouvre.
+- **Allemagne** : les lignes jaunes sont pour les travaux, et l'emportent sur les blanches.
+- **Japon** : la ligne jaune peut ne valoir que pour un seul sens, à côté d'une blanche. À partir de quatre voies, sans îlot au milieu, la ligne du milieu est une double blanche. Les longueurs datent de 1974, la norme la plus récente que nous ayons trouvée ; elle ne couvre pas les autoroutes nationales.
 
 ## Où l'on roule à gauche
 

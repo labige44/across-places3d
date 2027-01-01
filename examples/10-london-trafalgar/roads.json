@@ -8,6 +8,29 @@
   "roundabouts": "clockwise",
   "signsIn": "mph",
   "unsigned": "none",
+  "lines": {
+    "color": "white",
+    "broken": [2, 4],
+    "brokenFast": [3, 6],
+    "lane": [1, 5],
+    "laneFast": [2, 7],
+    "fastOver": 40,
+    "danger": [4, 2],
+    "dangerFast": [6, 3],
+    "noneUnder": 5.5,
+    "noCrossing": {"color": "white", "kind": "double"},
+    "noStopping": null,
+    "noParking": {"color": "yellow", "kind": "double"},
+    "stop": null,
+    "giveWay": null,
+    "from": [
+      {
+        "name": "Traffic Signs Manual, chapter 5: 2.2 to 2.4, 3.1",
+        "url": "https://assets.publishing.service.gov.uk/media/5c4ace6ded915d38a0611abc/traffic-signs-manual-chapter-05.pdf"
+      },
+      {"name": "The Highway Code, rules 238 to 252", "url": "https://www.gov.uk/guidance/the-highway-code/waiting-and-parking-238-to-252"}
+    ]
+  },
   "credits": "Data: OpenStreetMap contributors (ODbL-1.0)",
   "roads": [
     {

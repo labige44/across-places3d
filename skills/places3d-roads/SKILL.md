@@ -1,6 +1,6 @@
 ---
 name: places3d-roads
-description: Roads and traffic of a real place, for 3D, maps and video games (Across Places 3D, places3d.json). Use it to place roads, lanes, stops, traffic lights, crossings and roundabouts exactly, to know on which side a country drives, whether a road is big or small, its width, its speed limit and who goes first, to turn an OpenStreetMap area into lanes in metres, or to make cars drive correctly in a game or a three.js scene.
+description: Roads and traffic of a real place, for 3D, maps and video games such as cycling, car and racing games (Across Places 3D, places3d.json). Use it to place roads, lanes, stops, traffic lights, crossings and roundabouts exactly, to know on which side a country drives, whether a road is big or small, its width, its speed limit and who goes first, to turn an OpenStreetMap area into lanes in metres, or to make cars drive correctly in a game or a three.js scene.
 license: MIT
 compatibility: Needs Python 3.9 or later. Internet only to download from OpenStreetMap.
 metadata:
@@ -47,7 +47,7 @@ python3 scripts/places3d.py build places3d.json --cars -o world.glb   # cars on 
 |---|---|
 | The line | middle of the part where cars drive; `width` from kerb to kerb, sidewalks not included |
 | Width | a fact wins over a guess: `width`, else the outline of the roadway (area of kind `road`), else lanes × usual width. Never invent a `width`: leave it out and the tool says it is a guess |
-| Painted lines | `"laneMarkings": false` when no line is painted between the lanes |
+| Painted lines | `"laneMarkings": false` when no line is painted between the lanes. Colours and lengths come from the country, in `assets/roads.json` under `lines`: `null` means not checked, so never fill it in with a guess |
 | Trees on a road | `validate` names them. Correct the width or the outline, never the trees |
 | Junctions | roads that meet **share a point**, same digits. A bridge shares none and has `"layer": 1` |
 | `class` | `motorway`, `express`, `main`, `secondary`, `collector`, `local`, `shared`, `service`, `track`. By role, not by width |

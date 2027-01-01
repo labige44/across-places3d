@@ -1,6 +1,6 @@
 ---
 name: places3d-convert
-description: Convert to and from places3d.json (Across Places 3D). Use it to turn OpenStreetMap data into a described 3D place, describe a city from a GeoJSON of outlines and heights, put all the shared models of a place in one .glb for Blender, Godot, Unity, Unreal or three.js, make a .glb of plain volumes or an open floor plan in 3D from outlines and heights, turn its roads into lanes for a game, draw a plan as SVG in metres or feet, export buildings and rooms as GeoJSON for a map, or bring an older file to 0.7.
+description: Convert to and from places3d.json (Across Places 3D). Use it to turn OpenStreetMap data into a described 3D place, describe a city from a GeoJSON of outlines and heights, put all the shared models of a place in one .glb for Blender, Godot, Unity, Unreal or three.js, make a .glb of plain volumes or an open floor plan in 3D from outlines and heights, turn its roads into lanes for a game, draw a plan as SVG in metres or feet, export buildings and rooms as GeoJSON for a map, prepare the blocking (previs) of a film or a video shot in a real street, or bring an older file to the current version.
 license: MIT
 compatibility: Needs Python 3.9 or later. Internet only to download from OpenStreetMap.
 metadata:

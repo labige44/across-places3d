@@ -56,9 +56,11 @@ Keep `places3d.json` beside it: the others read that one. The same command witho
 | `replaces` | an object | what it hides on the map |
 | `parking` | a road | the places along the kerb, side by side: `{"right": {"layout": "parallel", "width": 2}}` |
 | `shoulder` | a road | the hard shoulder of a motorway: `{"right": 3}` |
+| `centerLine` | a road | the line between the two directions: `"none"`, `"broken"`, `"solid"`, `"double"`, or two different ones side by side, the left one first: `"broken_solid"`, `"solid_broken"` |
+| `kerbLine` | a road | the line along the kerb, side by side: `{"right": "no_stopping"}` or `"no_parking"` |
 | `bikesOnRed` | a traffic light | where a bike may go while it is red, giving way to everybody: `["right"]` |
 
-Our tool checks them and copies the last three into `roads.json` for a game. It does not draw them yet. The exact list: [changes.json](../schema/next/changes.json).
+Our tool checks them and copies the last five into `roads.json` for a game. It draws the two lines, in the [colours of the country](COUNTRIES.md#lines-on-the-ground), and not the others yet. The exact list: [changes.json](../schema/next/changes.json).
 
 ## How an idea gets in
 

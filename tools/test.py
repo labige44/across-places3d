@@ -361,6 +361,8 @@ with tempfile.TemporaryDirectory() as folder:
     late = tool.Report()
     tool.check_age(tool.Place(path), late, today="2028-01-01")
     check("after that date, it is a warning, never an error", late.count("warning") == 2 and not late.count("error"))
+    drawn = [open(os.path.join(ROOT, ".github", "img", one), encoding="utf-8").read() for one in ("rule.svg", "rule.fr.svg")]
+    check("the pictures show the file under its present name", all("places3d.json" in one and "place3d.json" not in one for one in drawn))
     check("the name of the file counts too", (json.dump(city, open(os.path.join(folder, "place3d.json"), "w")), run("validate", os.path.join(folder, "place3d.json")))[1][1].count("old name") == 1)
     code, text = says()
     check("a file of today says nothing about its age", "old " not in text and "working on" not in text, text)
@@ -394,7 +396,7 @@ with tempfile.TemporaryDirectory() as folder:
     check("it can in the working version", code == 0, text)
     # beside the road: places to park, the hard shoulder, the bike that may go on red
     road = {"id": "avenue", "kind": "street", "class": "main", "width": 11, "lanes": 2, "laneWidth": 3.5, "geometry": {"type": "LineString", "coordinates": [[6.1800, 48.6930], [6.1830, 48.6930]]},
-            "parking": {"left": {"layout": "none"}, "right": {"layout": "parallel", "width": 2}}, "shoulder": {"right": 3},
+            "parking": {"left": {"layout": "none"}, "right": {"layout": "parallel", "width": 2}}, "shoulder": {"right": 3}, "centerLine": "broken_solid", "kerbLine": {"left": "no_stopping"},
             "controls": [{"kind": "traffic_light", "anchor": {"lon": 6.1828, "lat": 48.6930}, "direction": "forward", "bikesOnRed": ["right"]}]}
     street = {"type": "Feature", "geometry": {"type": "Point", "coordinates": [6.1815, 48.6930]}, "properties": {"places3d": table["next"], "name": "Avenue", "level": "street", "country": "FR", "repository": "https://github.com/example/avenue", "ways": [road]}}
     beside, lanes_file = os.path.join(folder, "beside.json"), os.path.join(folder, "beside-roads.json")
@@ -407,18 +409,55 @@ with tempfile.TemporaryDirectory() as folder:
         json.dump(one, open(beside, "w"))
         return run("validate", beside)
     code, text = says_beside(version=tool.VERSION)
-    check("parking, shoulder and bikesOnRed are not in the current version", code == 1 and all(w in text for w in ("parking", "shoulder", "bikesOnRed")), text)
+    check("parking, shoulder, painted lines and bikesOnRed are not in the current version", code == 1 and all(w in text for w in ("parking", "shoulder", "centerLine", "kerbLine", "bikesOnRed")), text)
     layout, way_to_go = says_beside(lambda w: w["parking"]["right"].update(layout="sideways")), says_beside(lambda w: w["controls"][0].update(bikesOnRed=["back"]))
     check("a wrong layout or a wrong way to go is refused", layout[0] == 1 and layout[1].count("ERROR") == 1 and "layout" in layout[1] and way_to_go[0] == 1 and way_to_go[1].count("ERROR") == 1 and "bikesOnRed" in way_to_go[1], layout[1] + way_to_go[1])
+    middle, kerb = says_beside(lambda w: w.update(centerLine="dotted")), says_beside(lambda w: w["kerbLine"].update(left="yellow"))
+    check("a wrong line is refused", middle[0] == 1 and middle[1].count("ERROR") == 1 and "centerLine" in middle[1] and kerb[0] == 1 and kerb[1].count("ERROR") == 1 and "kerbLine" in kerb[1], middle[1] + kerb[1])
     code, text = says_beside()
     check("they are in the working version", code == 0, text)
     code, text = run("roads", beside, "-o", lanes_file)
     game = json.load(open(lanes_file, encoding="utf-8"))
     lights = [v.get("stops", []) for v in game["lanes"]]
     check("a game finds them in roads.json", code == 0 and game["roads"][0]["parking"] == road["parking"] and game["roads"][0]["shoulder"] == {"right": 3}
+          and game["roads"][0]["centerLine"] == "broken_solid" and game["roads"][0]["kerbLine"] == {"left": "no_stopping"} and game["lines"]["color"] == "white" and game["lines"]["broken"] is None
           and [s.get("bikesOnRed") for stops in lights for s in stops] == [["right"]], text + str(lights))
     game_before = json.load(open(os.path.join(EXAMPLES, "9-paris-etoile", "roads.json"), encoding="utf-8"))
-    check("nothing about them where the file says nothing", not any(k in r for r in game_before["roads"] for k in ("parking", "shoulder")))
+    check("nothing about them where the file says nothing", not any(k in r for r in game_before["roads"] for k in ("parking", "shoulder", "centerLine", "kerbLine")))
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import places3d as tool
+
+    def painted(country, **more):
+        """Where there is paint, across and along the road: {colour: {across: [(from, to), ...]}}."""
+        one = copy.deepcopy(street)
+        one["properties"]["country"] = country
+        way = one["properties"]["ways"][0]
+        for k in ("centerLine", "kerbLine", "controls"):
+            way.pop(k, None)
+        way.update(more)
+        json.dump(one, open(beside, "w"))
+        net, kept = tool.RoadNet(tool.Place(beside)), {}
+
+        class Pots:
+            def add(self, name, faces, color):
+                if name.startswith("markings") and faces:
+                    strips = {}
+                    for a, b in zip(faces[::2], faces[1::2]):
+                        points = a + b
+                        strips.setdefault(round(sum(p[2] for p in points) / 6, 1), []).append((min(p[0] for p in points), max(p[0] for p in points)))
+                    kept["yellow" if name.endswith("yellow") else "white"] = strips
+        tool.raise_roads(Pots(), net)
+        return kept
+    marks = lambda strips: [round(v, 1) for v in (strips[0][1] - strips[0][0], strips[1][0] - strips[0][1])]
+    us, gb, fast, fr = painted("US"), painted("GB"), painted("GB", maxspeed=96.56), painted("FR")
+    check("the middle line of the country: yellow 3/9 m in the US, white 2/4 m in Britain, 3/6 m on a fast road", list(us) == ["yellow"] and marks(us["yellow"][0]) == [3.0, 9.1] and list(gb) == ["white"] and marks(gb["white"][0]) == [2, 4] and marks(fast["white"][0]) == [3, 6], str((us, gb, fast))[:600])
+    check("a country whose lengths nobody checked: our own 3/5 m", list(fr) == ["white"] and marks(fr["white"][0]) == [3, 5], str(fr)[:300])
+    four = painted("US", lanes=4, width=14)
+    check("four lanes in the US: a double yellow line, and broken white ones", sorted(four) == ["white", "yellow"] and sorted(four["yellow"]) == [-0.1, 0.1] and all(len(v) == 1 for v in four["yellow"].values()) and len(four["white"]) == 2, str(four)[:600])
+    check("no line in the middle when the file says so", painted("US", centerLine="none") == {} and painted("US", laneMarkings=False) == {})
+    check("a line that the file tells is painted even so", list(painted("FR", laneMarkings=False, centerLine="solid")["white"]) == [0])
+    two = painted("JP", centerLine="broken_solid", kerbLine={"left": "no_stopping"})
+    check("in Japan, a white broken line on the left and a yellow solid one on the right", len(two["white"][-0.1]) > 1 and len(two["yellow"][0.1]) == 1 and len(two["yellow"]) == 2, str(two)[:600])
     for name in ("london", "seattle"):
         path_of = os.path.join(ROOT, "trials", name, "places3d")
         now, later = (json.load(open(path_of + end, encoding="utf-8"))["properties"] for end in (".json", ".next.json"))

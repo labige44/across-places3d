@@ -182,6 +182,47 @@ def countries(rules, fr):
         speeds = [("–" if one[k] is None else f"{one[k]} mph" if code in rules["mph"] else str(one[k])) for k in ("urban", "rural", "express", "motorway", "living")]
         side = rules["sides"]["left" if code in rules["left"] else "right"]["fr" if fr else "en"]
         out.append(f"| {name(code)} `{code}` | {side} | " + " | ".join(speeds) + f" | {first[one['unsigned']]} | {cell(one['noteFr' if fr else 'note'])} |")
+    unread = say("not checked", "non vérifié")
+    words = {"white": say("white", "blanche"), "yellow": say("yellow", "jaune"), "solid": say("solid", "continue"), "double": say("double, solid", "double continue"),
+             "broken": say("broken", "discontinue"), None: say("shape not checked", "forme non vérifiée")}
+
+    def metres(value):
+        return f"{value:g}".replace(".", "," if fr else ".")
+
+    def pair(lengths):
+        return " / ".join(metres(v) for v in lengths)
+
+    def line(one):
+        return f"{words[one['color']]}, {words[one['kind']]}" if one else unread
+
+    def lengths(one, key, unit):
+        if not one[key]:
+            return unread
+        found = [pair(one[key])]
+        if key + "Fast" in one:
+            found.append(pair(one[key + "Fast"]) + say(" over ", " au-dessus de ") + f"{one['fastOver']} {unit}")
+        if key + "Express" in one:
+            found.append(pair(one[key + "Express"]) + say(" on fast roads for motor vehicles only", " sur voie rapide réservée aux véhicules à moteur"))
+        return "; ".join(found) if not fr else " ; ".join(found)
+
+    out += ["", "## " + say("Lines on the ground", "Les lignes au sol"), "",
+            say("Mark / gap, in metres. \"Not checked\": we have not read the official text, so we give no number. Our drawings then take 3 / 5 m in white: our choice, not a standard.",
+                "Trait / vide, en mètres. « Non vérifié » : nous n'avons pas lu le texte officiel, alors nous ne donnons pas de nombre. Nos dessins prennent alors 3 / 5 m en blanc : c'est notre choix, pas une norme."), "",
+            say("| Country | Middle line | Mark / gap | Between lanes | Do not cross | No stopping | No parking | Read in |", "| Pays | Ligne du milieu | Trait / vide | Entre les voies | À ne pas franchir | Arrêt interdit | Stationnement interdit | Lu dans |"), "|---|---|---|---|---|---|---|---|"]
+    painted = rules["lines"]["countries"]
+    for code in order(painted):
+        one, unit = painted[code], "mph" if code in rules["mph"] else "km/h"
+        out.append(f"| {name(code)} `{code}` | {words[one['color']]} | {lengths(one, 'broken', unit)} | {lengths(one, 'lane', unit)} | {line(one['noCrossing'])} | {line(one['noStopping'])} | {line(one['noParking'])} | " + ", ".join(f"[{f['name']}]({f['url']})" for f in one["from"]) + " |")
+    us, gb = painted["US"], painted["GB"]
+    out += ["",
+            say(f"- **United States**: from four lanes on, the middle line is a double one. Lengths are advised, not required. The stop line is {us['stop']['width'][0]:g} to {us['stop']['width'][1]:g} m wide, at least {us['stop']['beforeCrossing']:g} m before the crossing. The give way line is a row of white triangles. The colour of the kerb is set by each town.",
+                f"- **États-Unis** : à partir de quatre voies, la ligne du milieu est double. Les longueurs sont conseillées, pas obligatoires. La ligne d'arrêt fait {metres(us['stop']['width'][0])} à {metres(us['stop']['width'][1])} m de large, au moins {metres(us['stop']['beforeCrossing'])} m avant le passage piéton. La ligne « cédez le passage » est une rangée de triangles blancs. La couleur du bord du trottoir dépend de chaque ville."),
+            say(f"- **Great Britain**: near a danger or a junction the marks get longer, {pair(gb['danger'])}, or {pair(gb['dangerFast'])} over {gb['fastOver']} mph. No middle line on a road under {gb['noneUnder']:g} m. A single yellow line forbids parking at the hours on the sign, a double one at any time.",
+                f"- **Grande-Bretagne** : près d'un danger ou d'un carrefour, les traits s'allongent, {pair(gb['danger'])}, ou {pair(gb['dangerFast'])} au-dessus de {gb['fastOver']} mph. Pas de ligne au milieu sous {metres(gb['noneUnder'])} m de large. Une ligne jaune simple interdit de se garer aux heures du panneau, une double à toute heure."),
+            say("- **France**: the site of the law refuses programs. We only read extracts of these two texts, in a search engine. To be confirmed by someone who opens them.",
+                "- **France** : le site de la loi refuse les programmes. Nous n'avons lu que des extraits de ces deux textes, dans un moteur de recherche. À confirmer par quelqu'un qui les ouvre."),
+            say("- **Germany**: yellow lines are for road works, and win over the white ones.", "- **Allemagne** : les lignes jaunes sont pour les travaux, et l'emportent sur les blanches."),
+            say("- **Japan**: a yellow line may be for one direction only, beside a white one. From four lanes on, without an island in the middle, the middle line is a double white one. The lengths are those of 1974, the latest standard we found; it does not cover national expressways.", "- **Japon** : la ligne jaune peut ne valoir que pour un seul sens, à côté d'une blanche. À partir de quatre voies, sans îlot au milieu, la ligne du milieu est une double blanche. Les longueurs datent de 1974, la norme la plus récente que nous ayons trouvée ; elle ne couvre pas les autoroutes nationales.")]
     out += ["", "## " + say("Where one drives on the left", "Où l'on roule à gauche"), "",
             say(f"{len(rules['left'])} countries and territories. Everywhere else, on the right.", f"{len(rules['left'])} pays et territoires. Partout ailleurs, à droite."), "", listed(rules["left"]) + ".", "",
             say("Not sure, so the tool asks you: ", "Pas sûr, alors l'outil vous le demande : ") + listed(rules["unsure"]) + ".", "",

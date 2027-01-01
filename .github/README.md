@@ -4,11 +4,13 @@
 
 **An open format to rebuild the real world outdoors, in 3D: its streets, its roads, its squares and its buildings.** One text file says what stands where, how big it is, how traffic moves, which 3D files show it, who made them, how others may reuse them, and whether a better version exists.
 
+For a **cycling game**, a **car game**, a **city map**, the **blocking of a film or a video**, a **history project** or a **virtual tour**.
+
 ![Place de l'Étoile in Paris, rebuilt from its file](img/world-paris.jpg)
 
 *Place de l'Étoile, Paris. Everything comes from [one file](../examples/9-paris-etoile/places3d.json), itself made from the map in one command. The Arc, the trees and the cars are models, in [versions that get better](../docs/IMPROVE.md). Data © OpenStreetMap contributors, ODbL 1.0.*
 
-[Get started](../docs/GETTING-STARTED.md) · [Outdoors](../docs/OUTDOORS.md) · [Roads](../docs/ROADS.md) · [Sizes](../docs/MEASURES.md) · [Better versions](../docs/IMPROVE.md) · [Qualities](../docs/QUALITY.md) · [Slopes](../docs/SLOPES.md) · [Examples](../examples/README.md) · [Add your project](#add-your-project)
+[Get started](../docs/GETTING-STARTED.md) · [Outdoors](../docs/OUTDOORS.md) · [Roads](../docs/ROADS.md) · [Sizes](../docs/MEASURES.md) · [Better versions](../docs/IMPROVE.md) · [Qualities](../docs/QUALITY.md) · [Slopes](../docs/SLOPES.md) · [Film](../docs/FILM.md) · [Examples](../examples/README.md) · [Add your project](#add-your-project)
 
 ## From the real place to your world
 
@@ -40,6 +42,12 @@ Write the country once. The side of the road, the lanes, the way roundabouts tur
 | How fast? | the sign, or the rule of the country, or nothing: never a guess |
 
 One command writes the lanes, the stops and the turns for a game. [All the rules](../docs/ROADS.md) · [70 countries that drive on the left, 21 with their limits](../docs/COUNTRIES.md)
+
+## Block a shot for a film or a video
+
+![On the left the shot in grey, with an orange car. On the right the same shot in colour: a car drives up the Champs-Élysées to the Arc de Triomphe](img/film-blocking.webp)
+
+Place the camera and the cars in the real street, at its real size, before making the real images. First in grey, then in colour, with free programs. [How to make this one](../docs/FILM.md)
 
 ## Sizes on every plan
 
@@ -99,12 +107,13 @@ Here, the trees and the Arc take 108,632 triangles instead of 656,004. [How it w
 | **Use what others made** | Find a place, see what you may take, load it in a few lines. [Guide for users](../docs/GUIDE-USERS.md) |
 | **Make it better, little by little** | A new version of a building, a tree or a car, under the same id. [Better versions](../docs/IMPROVE.md) |
 | **Make cars drive** | Lanes, lights, stops and priorities, ready for a game. [Roads in a game](../docs/ROADS.md#11-in-a-game) |
+| **Film it** | Block a shot in the real street, in grey or in colour. [Film and video](../docs/FILM.md) |
 | **Join your place to others** | A train, a boat or a road leads to the place someone else made. [Gateways](../docs/GATEWAYS.md) |
 | **Any engine** | three.js, Godot and Blender, tried; Unity and Unreal, written but not tried yet. Or one `.glb` with everything in place. [Loaders](../loaders/README.md) |
 
 ## The sharing rules
 
-![Build it once, add one small file, everyone reuses it](img/rule.png)
+![Build a real place once, add one small file, and everyone reuses it: a cycling game, a car game, a city map, the blocking of a film or a video, a history project, a virtual tour](img/rule.svg)
 
 1. **Look before you build.** Someone may already have made this building.
 2. **Same size, same direction.** 1 unit = 1 metre, Y up, X east, Z south, origin on the ground.

@@ -56,9 +56,11 @@ Gardez `places3d.json` à côté : c'est celui que lisent les autres. La même c
 | `replaces` | un objet | ce qu'il cache sur la carte |
 | `parking` | une rue | les places le long du trottoir, côté par côté : `{"right": {"layout": "parallel", "width": 2}}` |
 | `shoulder` | une route | la bande d'arrêt d'urgence d'une autoroute : `{"right": 3}` |
+| `centerLine` | une route | la ligne entre les deux sens : `"none"` (aucune), `"broken"` (discontinue), `"solid"` (continue), `"double"`, ou deux différentes côte à côte, celle de gauche d'abord : `"broken_solid"`, `"solid_broken"` |
+| `kerbLine` | une rue | la ligne le long du trottoir, côté par côté : `{"right": "no_stopping"}` (arrêt interdit) ou `"no_parking"` (stationnement interdit) |
 | `bikesOnRed` | un feu | où un vélo peut aller au rouge, en cédant le passage à tous : `["right"]` |
 
-Notre outil les vérifie et recopie les trois derniers dans `roads.json` pour un jeu. Il ne les dessine pas encore. La liste exacte : [changes.json](../../schema/next/changes.json).
+Notre outil les vérifie et recopie les cinq derniers dans `roads.json` pour un jeu. Il dessine les deux lignes, aux [couleurs du pays](PAYS.md#les-lignes-au-sol), et pas encore les autres. La liste exacte : [changes.json](../../schema/next/changes.json).
 
 ## Comment une idée entre
 

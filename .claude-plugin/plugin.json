@@ -6,5 +6,5 @@
   "homepage": "https://github.com/labige44/across-places3d",
   "repository": "https://github.com/labige44/across-places3d",
   "license": "MIT",
-  "keywords": ["3d", "gltf", "geojson", "openstreetmap", "streets", "roads", "traffic", "games", "buildings", "plans"]
+  "keywords": ["3d", "gltf", "geojson", "openstreetmap", "streets", "roads", "traffic", "games", "cycling-game", "car-game", "racing-game", "maps", "film", "video", "previs", "blocking", "virtual-tour", "buildings", "plans"]
 }
