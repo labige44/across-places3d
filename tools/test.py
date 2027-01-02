@@ -313,6 +313,34 @@ with tempfile.TemporaryDirectory() as folder:
     osm = {"elements": [{"type": "way", "id": 1, "tags": {"building": "church", "name": "Test", "height": "12 m", "roof:shape": "gabled"},
                          "geometry": [{"lat": 45.0, "lon": 6.0}, {"lat": 45.0, "lon": 6.0002}, {"lat": 45.0001, "lon": 6.0002}, {"lat": 45.0001, "lon": 6.0}, {"lat": 45.0, "lon": 6.0}]}]}
     json.dump(osm, open(os.path.join(folder, "osm.json"), "w"))
+    # a station and an airfield: platforms marked "not indoors", a roof without walls, a runway drawn as a line
+    at = lambda *spots: [{"lat": 48 + z / 110950, "lon": 7 + x / 74500} for x, z in spots]
+    way = lambda n, tags, *spots: {"type": "way", "id": n, "tags": tags, "geometry": at(*spots)}
+    with open(os.path.join(folder, "station.json"), "w") as f:
+        json.dump({"elements": [
+            way(1, {"railway": "rail", "gauge": "1435"}, (0, 0), (0, 200)),
+            way(2, {"railway": "platform", "public_transport": "platform", "indoor": "no", "level": "0", "area": "yes", "name": "Quai A"}, (1.7, 20), (7, 20), (7, 180), (1.7, 180), (1.7, 20)),
+            way(3, {"highway": "platform", "public_transport": "platform", "bus": "yes", "area": "yes", "name": "Bus 1"}, (40, 20), (43, 20), (43, 50), (40, 50), (40, 20)),
+            way(4, {"building": "roof", "layer": "1"}, (2, 40), (7, 40), (7, 160), (2, 160), (2, 40)),
+            way(5, {"aeroway": "runway", "ref": "09/27", "width": "45", "surface": "asphalt"}, (100, 0), (100, 900)),
+            way(6, {"aeroway": "taxiway"}, (160, 0), (160, 900))]}, f)
+    station = os.path.join(folder, "station.places3d.json")
+    code, text = run("from-osm", os.path.join(folder, "station.json"), "-o", station, "--name", "Station")
+    drawn = json.load(open(station, encoding="utf-8"))["properties"]
+    kinds = sorted(a["kind"] for a in drawn.get("areas", []))
+    check("from-osm keeps the platforms and the runway of a station and an airfield", kinds == ["platform", "platform", "runway"] and sorted(w["kind"] for w in drawn["ways"]) == ["rail", "taxiway"], str(kinds) + text)
+    ring = next(a for a in drawn["areas"] if a["kind"] == "runway")["geometry"]["coordinates"][0]
+    check("a runway drawn as a line gets its real width", abs((max(p[0] for p in ring) - min(p[0] for p in ring)) * 74500 - 45) < 0.5, str(ring))
+    cover = drawn["buildings"][0]
+    check("a roof without walls is open below", cover["y"] == 4.1 and cover["height"] == 4.5 and cover["basis"] == "estimated", str(cover))
+    code, text = run("build", station, "-o", os.path.join(folder, "station.glb"))
+    with open(os.path.join(folder, "station.glb"), "rb") as f:
+        raw = f.read()
+    drawing = json.loads(raw[20:20 + int.from_bytes(raw[12:16], "little")])
+    tops = {n["name"]: max(drawing["accessors"][p["attributes"]["POSITION"]]["max"][1] for p in drawing["meshes"][n["mesh"]]["primitives"]) for n in drawing["nodes"] if "mesh" in n}
+    rail = next((v for k, v in tops.items() if k.endswith("_rails")), 0)
+    check("rails are drawn, and a train platform is 55 cm above them", rail > 0 and abs(tops.get("quai_a", 0) - rail - 0.55) < 0.02, str(tops))
+    check("a bus platform is as low as a sidewalk", 0 < tops.get("bus_1", 9) < 0.4, str(tops))
     code, text = run("from-osm", os.path.join(folder, "osm.json"), "-o", path)
     building = json.load(open(path, encoding="utf-8"))["properties"]["buildings"][0]
     check("from OpenStreetMap", code == 0 and building["kind"] == "church" and building["height"] == 12 and abs(building["anchor"]["lat"] - 45.00005) < 1e-6, json.dumps(building))

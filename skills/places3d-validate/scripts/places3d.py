@@ -2181,9 +2181,9 @@ def cmd_words(args):
 AREA_COLORS = {"water_areas": "#8fc1dd", "natural_ground": "#b9d3a0", "land_use": "#e4e0d8", "grounds": "#dcd8c8"}
 AREA_WORDS = {"park": "#bfdcab", "garden": "#bfdcab", "grass": "#c8e0b4", "forest": "#9dc18a", "wood": "#9dc18a", "beach": "#f0e2b6", "sand": "#f0e2b6",
               "swimming_pool": "#7cc4e8", "sports_pitch": "#a5d29a", "square": "#e6dfd3", "pedestrian_area": "#e6dfd3", "car_park": "#d3d3d6",
-              "cemetery": "#c4d4bb", "snow": "#f4f7fa", "vineyard": "#c9d59a", "orchard": "#c3d99c"}
+              "cemetery": "#c4d4bb", "runway": "#5b5d63", "taxiway": "#6d6f73", "apron": "#a9abad", "helipad": "#a9abad", "snow": "#f4f7fa", "vineyard": "#c9d59a", "orchard": "#c3d99c"}
 ROOM_COLORS = {"circulation_rooms": "#ece7dc", "home_rooms": "#dfe9f3", "work_rooms": "#dcebdc", "public_rooms": "#f3e3d3", "health_sport_rooms": "#e8def0", "service_rooms": "#dcdcdc"}
-WAY_WIDTHS = {"footway": 2, "path": 1.5, "cycle_path": 2.5, "steps": 2, "sidewalk": 2, "pedestrian_street": 6, "crosswalk": 2.5, "corridor": 2}
+WAY_WIDTHS = {"footway": 2, "path": 1.5, "cycle_path": 2.5, "steps": 2, "sidewalk": 2, "pedestrian_street": 6, "crosswalk": 2.5, "corridor": 2, "taxiway": 15}
 LINE_COLORS = {"kerb": "#a8a397", "fence": "#6f6a62", "wall": "#6f6a62", "retaining_wall": "#6f6a62", "hedge": "#5f9a4b", "railing": "#6f6a62"}
 QUIET = "#8b857a"
 INK, GREY, RED = "#2b2a27", "#6b675f", "#c8102e"
@@ -3671,6 +3671,11 @@ USUAL = {
     "gate": (1.4, 1.4, 0.1, "#4a4d52"), "tomb": (1.2, 0.3, 2, "#a79f8e"), "obelisk": (1.4, 12, 1.4, "#c2b49a"), "traffic_island": (1.6, 0.35, 3, "#c9c4b8"), "security_camera": (0.12, 0.12, 0.25, "#3c4045"),
     "taxi": (0.3, 2.6, 0.3, "#3c4045"), "observation_deck": (0.1, 0.1, 0.1, "#8b857a"), "car_park_barrier": (2.5, 1, 0.12, "#c9ccd1"),
 }
+OPEN_ROOFS = {"roof": 4.5, "carport": 2.6}  # building=roof in OpenStreetMap, and a usual height in metres
+RAILS = ("rail", "tram_line", "metro_line", "light_rail")
+GAUGE = 1.435  # metres between the two rails: the most common gauge
+RAIL = ROAD  # top of the rail above the ground: level with the asphalt, one drives over it
+PLATFORM = 0.55  # top of a platform above the rail, when the file does not say: 0.55 or 0.76 in the European Union (regulation 1299/2014)
 LOW_WALLS = {"kerb": (0.2, KERB), "fence": (0.06, 1.1), "wall": (0.3, 1.6), "retaining_wall": (0.35, 1), "hedge": (0.8, 1.2), "railing": (0.06, 1)}
 
 
@@ -3686,6 +3691,31 @@ def ribbon(points, left, right, top, low=None):
             for u, v in ((p, q), (r, s)):
                 faces += [(up(u, low), up(u, top), up(v, top)), (up(u, low), up(v, top), up(v, low))]
     return faces
+
+
+def raise_rails(mesh, ways, frame, lay):
+    """Tracks at their real size: stones, sleepers and two rails, 1.435 m apart. In a street, a tram has its rails only."""
+    sleepers = 0
+    for item in ways:
+        half, street = GAUGE / 2, item["kind"] == "tram_line"
+        stones, wood, steel = [], [], []
+        for line in lines_of(item["geometry"]):
+            points = clean([frame.local(p) for p in line])
+            if len(points) < 2:
+                continue
+            if not street:
+                stones += ribbon(points, -1.7, 1.7, RAIL - 0.15, -0.1)
+                at, size = 0.3, long(points)
+                while at < size and sleepers < 40000:  # one every 60 cm; a whole region would be too heavy
+                    (x, z), (ux, uz) = along(points, at)
+                    a, b, c, d = [(x + ux * u - uz * v, RAIL - 0.13, z + uz * u + ux * v) for u, v in ((-0.13, -1.3), (-0.13, 1.3), (0.13, 1.3), (0.13, -1.3))]
+                    wood += [(a, b, c), (a, c, d)]
+                    at, sleepers = at + 0.6, sleepers + 1
+            for side in (-half, half):
+                steel += ribbon(points, side - 0.036, side + 0.036, RAIL, RAIL - 0.15)
+        for part, faces, color in (("stones", stones, "#9a938a"), ("sleepers", wood, "#6b6259"), ("rails", steel, "#5d6167")):
+            if faces:
+                mesh.add(f'{item["id"]}_{part}', lay(item, faces), color)
 
 
 def disc(spot, radius, top, sides=20):
@@ -3854,18 +3884,37 @@ def raise_ground(mesh, place, frame, modelled=(), cars=False, stands=None):
         mesh.add("ground", relief.faces(3), "#d5cfc2")
     for n, group in enumerate(rings_of(place.data["geometry"]) if not relief else ()):  # a plain ground under everything, where the place has an outline
         mesh.add("ground" + (f"_{n + 1}" if n else ""), prism([[frame.local(p) for p in ring] for ring in group], -0.8, -0.02), "#d5cfc2")
+    tracks = [[frame.local(p) for p in line] for w in place.items("ways") if w["kind"] in RAILS and w["kind"] != "tram_line" for line in lines_of(w["geometry"])]
+
+    def beside_rails(ring):
+        """Is there a track along this platform? Its middle is less than 3 m from the edge."""
+        ring = [frame.local(p) for p in ring]
+        spots = [((1 - u) * a[0] + u * b[0], (1 - u) * a[1] + u * b[1]) for a, b in zip(ring, ring[1:] + ring[:1]) for u in (0, 0.5)]
+        return any(to_segment(spot, a, b) < 3 for line in tracks for a, b in zip(line, line[1:]) for spot in spots)
     for n, item in enumerate(sorted(place.items("areas"), key=lambda a: -sum(abs(signed_area(g[0])) for g in rings_of(a["geometry"])))):
         group_name = words.lists["area"].get(item["kind"], {}).get("group")
         color = item.get("color") or AREA_WORDS.get(item["kind"]) or AREA_COLORS.get(group_name, "#e4e0d8")
+        if item["kind"] in ("runway", "taxiway") and item.get("surface") in ("grass", "dirt", "gravel", "sand") and "color" not in item:
+            color = AREA_WORDS["sports_pitch"] if item["surface"] == "grass" else "#cbbd9f"
         step = 0.008 * min(n, 18) + (0.04 if relief else 0)
         for group in rings_of(item["geometry"]):
             top = item.get("y", 0) + step + (0.02 if group_name == "water_areas" else 0)
             if item["kind"] == "road":
                 top, color = item.get("y", 0) + ROAD, item.get("color", "#5b5d63")
-            mesh.add(item["id"], drape(prism([[frame.local(p) for p in ring] for ring in group], top - 0.4, top)), color)
+            elif item["kind"] == "platform":
+                top = item.get("y", RAIL + PLATFORM if beside_rails(group[0]) else KERB)
+            mesh.add(item["id"], drape(prism([[frame.local(p) for p in ring] for ring in group], min(top - 0.4, 0) if item["kind"] == "platform" else top - 0.4, top)), color)
     net = RoadNet(place, frame)
     if net.ways:
         raise_roads(mesh, net, cars, relief)
+
+    def lay(item, faces):
+        """Follow the ground, or pass over it."""
+        if relief and bridged(item):
+            deck = relief.over([p for line in lines_of(item["geometry"]) for p in clean([frame.local(q) for q in line])], item.get("layer", 0))
+            return [tuple((p[0], p[1] + deck(p[0], p[2]), p[2]) for p in face) for face in faces]
+        return drape(faces)
+    raise_rails(mesh, [w for w in place.items("ways") if not w.get("tunnel") and words.lists["way"].get(w["kind"], {}).get("group") == "rails" and w["kind"] in RAILS], frame, lay)
     for item in place.items("ways"):
         group = words.lists["way"].get(item["kind"], {}).get("group")
         if item.get("tunnel") or group == "rails" or item["kind"] == "crosswalk" or item in net.ways:
@@ -3885,7 +3934,7 @@ def raise_ground(mesh, place, frame, modelled=(), cars=False, stands=None):
                 else:
                     strip = drape(strip)
                 faces += strip
-        mesh.add(item["id"], faces, "#7fb3d1" if group == "water_ways" else "#cfc8ba" if item["kind"] == "sidewalk" else "#d9cfba")
+        mesh.add(item["id"], faces, "#7fb3d1" if group == "water_ways" else "#cfc8ba" if item["kind"] == "sidewalk" else AREA_WORDS["taxiway"] if item["kind"] == "taxiway" else "#d9cfba")
     for raw in place.items("objects"):
         item = place.filled(raw)
         if item["id"] in modelled:
@@ -5620,6 +5669,10 @@ class FromOsm:
             item["height"], item["basis"] = round(item["floorsAbove"] * 3.2, 1), "estimated"
         if number(tags.get("min_height")):
             item["y"] = number(tags["min_height"])
+        if tags["building"] in OPEN_ROOFS:  # a roof on posts, nothing below: over a platform, at a fuel station
+            if "height" not in item:
+                item["height"], item["basis"] = OPEN_ROOFS[tags["building"]], "estimated"
+            item.setdefault("y", round(item["height"] - 0.4, 1))
         if re.match(r"^\d{4}$", tags.get("start_date", "")):
             item["built"] = tags["start_date"]
         if tags.get("wheelchair") in ("yes", "limited", "no"):
@@ -5924,8 +5977,9 @@ class FromOsm:
                 if wanted and f"{e['type']}/{e['id']}" != wanted:
                     continue
                 item = self.building(e)
-                self.inside(item, e)
-                self.parts(item, e)
+                if tags["building"] not in OPEN_ROOFS:
+                    self.inside(item, e)
+                    self.parts(item, e)
                 self.raise_to(item)
                 buildings.append(item)
                 continue
@@ -5933,12 +5987,21 @@ class FromOsm:
             if deep and (not along_way or along_way == "platform"):  # tunnels stay: a road goes on under the ground
                 counts["underground"] = counts.get("underground", 0) + 1
                 continue
-            if wanted or "indoor" in tags or tags.get("building:part") or tags.get("boundary") or tags.get("type") in ("route", "boundary"):
+            if wanted or tags.get("indoor", "no") != "no" or tags.get("building:part") or tags.get("boundary") or tags.get("type") in ("route", "boundary"):
                 continue
             if e["type"] == "node" and self.box and not (self.box[0] <= e["lon"] <= self.box[2] and self.box[1] <= e["lat"] <= self.box[3]):
                 continue
-            if e["type"] == "way" and (tags.get("highway") or tags.get("railway") or tags.get("waterway")) and tags.get("area") != "yes" and len(e["points"]) > 1:
-                kind = ("crosswalk" if tags.get("footway") == "crossing" else ROADS.get(tags.get("highway"))) or self.word("way", tags, ("service", "footway", "junction", "highway", "railway", "waterway"))
+            strip = e["type"] == "way" and tags.get("aeroway") in ("runway", "taxiway") and tags.get("area") != "yes" and len(e["points"]) > 1 and e["points"][0] != e["points"][-1]
+            if strip and tags["aeroway"] == "runway":  # a line down its middle: give it its real shape
+                wide = number(tags.get("width"))
+                if not wide:
+                    wide, counts["runway"] = 30, counts.get("runway", 0) + 1
+                here = Frame(*e["points"][0][:2])
+                middle = clean([here.local(p) for p in e["points"]])
+                ring = [here.world(*p) for p in aside(middle, -wide / 2) + aside(middle, wide / 2)[::-1]]
+                geometry, strip = {"type": "Polygon", "coordinates": [ring + ring[:1]]}, False
+            elif e["type"] == "way" and (strip or tags.get("highway") or tags.get("railway") or tags.get("waterway")) and tags.get("area") != "yes" and len(e["points"]) > 1:
+                kind = ("crosswalk" if tags.get("footway") == "crossing" else ROADS.get(tags.get("highway"))) or self.word("way", tags, ("service", "footway", "junction", "highway", "railway", "waterway", "aeroway"))
                 if not kind:
                     counts["left out"] += 1
                     continue
@@ -6056,7 +6119,7 @@ def cmd_from_osm(args):
         if value:
             props[key] = value
     save(args.output, pretty({"type": "Feature", "geometry": geometry, "properties": props}) + "\n")
-    print(f"{len(areas)} areas, {len(ways)} ways, {len(buildings)} buildings, {len(objects)} objects; {counts['left out']} elements without a matching word left out" + (f", {counts['underground']} underground" if "underground" in counts else ""), file=sys.stderr)
+    print(f"{len(areas)} areas, {len(ways)} ways, {len(buildings)} buildings, {len(objects)} objects; {counts['left out']} elements without a matching word left out" + (f", {counts['underground']} underground" if "underground" in counts else "") + (f"; {counts['runway']} runway without a width, drawn 30 m wide: check it" if "runway" in counts else ""), file=sys.stderr)
     if not args.country and any("class" in w for w in ways):
         print("Add --country (FR, GB...): without it nobody knows on which side to drive, nor the unit of the signs", file=sys.stderr)
     if any(b.get("basis") == "estimated" for b in buildings):
