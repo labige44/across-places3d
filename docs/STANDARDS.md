@@ -15,18 +15,24 @@
 | Airports, ports | AMXM, X-Plane, S-131 | will take them when we try a real one |
 | A whole city in 3D, in pieces | 3D Tiles | already link to it, in `tiles` |
 | The 3D file itself | glTF, OpenUSD | already use glTF (`.glb`) |
+| [**Who made a model, and under which licence**](#who-made-a-model-and-under-which-licence) | 3DMR, glTF, schema.org | compare our words with theirs, before adding any more |
+| Where a model stands, and which way it faces | GeoPose, KML, 3DMR | compare `anchor` with GeoPose |
 
-**What we did not find in any of them**, and the reason for our file: the author and the licence of each model, several versions of the same building made by different people, and what is measured or guessed in it. All that in one short file that a person can write by hand.
+**Corrected on 2 January 2027.** This page said that none of them gives the author and the licence of each model, its versions, or what is measured and guessed. That was wrong. [3DMR](https://3dmr.eu) keeps the author, the licence and every revision of a model; glTF can carry the author and the rights inside the 3D file; CityGML and INSPIRE say whether a height is measured or estimated.
+
+**What we still have not found in one place**: all of that together, for a whole place and not for one model, in one short file that a person can write by hand.
 
 ## OGC, the world organisation for maps
 
 | Standard | Licence | What it covers | For us |
 |---|---|---|---|
-| [CityGML 3.0](https://docs.ogc.org/is/20-010/20-010.html), 2021 | free to use | a whole city: buildings, rooms, storeys, furniture, roads down to one lane, railways, trees, bridges, and its history. Four levels of detail, outside and inside: LOD0 to LOD3 | the most complete one. Large files, meant for cities and programs |
+| [CityGML 3.0](https://docs.ogc.org/is/20-010/20-010.html), 2021 | free to use | a whole city: buildings, rooms, storeys, furniture, roads down to one lane, railways, trees, bridges, and its history. Four levels of detail, outside and inside: LOD0 to LOD3. Each height says if it is `measured` or `estimated` | the most complete one. Large files, meant for cities and programs |
 | [CityJSON 2.0](https://github.com/cityjson/specs), 2026 | text in CC0 | the main part of CityGML in JSON | the first one to **convert from**: whole cities are given in it |
 | [3D Tiles 1.1](https://docs.ogc.org/cs/22-025r4/22-025r4.html), 2023, by Cesium | free of charge | a very large 3D scene, cut in pieces | `tiles` |
 | [IMDF 1.0](https://docs.ogc.org/cs/20-094/index.html), 2021, by Apple | free of charge; Apple has its own page of conditions, stricter, to read before any use of the files | the map of the inside of an airport, a station, a shopping centre: levels, rooms, doors, lifts, shops | **our words for interiors.** It has no height at all |
 | [IndoorGML 2.0](https://docs.ogc.org/is/22-045r5/22-045r5.html), 2025 | free to use | finding one's way inside: which room leads to which | for guiding people. We only read its introduction |
+| [GeoPose 1.0](https://docs.ogc.org/is/21-056r11/21-056r11.html), 2023 | free of charge | where a thing stands and which way it faces, in a few lines of JSON | the one to compare with our `anchor` |
+| [KML 2.3](https://docs.ogc.org/is/12-007r2/12-007r2.html), 2015 | free of charge | places on a globe. Its `Model` puts a 3D file at a place, with its `Location`, `Orientation` and `Scale`; it can also name an author (`atom:author`) | an easy way to show a place in a globe program |
 
 ## CEN, ISO and the European Union
 
@@ -79,6 +85,17 @@
 |---|---|---|
 | [glTF 2.0](https://github.com/KhronosGroup/glTF), also ISO/IEC 12113 | Khronos | the models we link to, in `.glb` |
 | [OpenUSD](https://openusd.org/release/index.html) | Alliance for OpenUSD | large scenes, for films. Useful to send a place to a studio |
+| [glTF 2.1](https://www.khronos.org/blog/introducing-gltf-2.1-with-complex-scenes), **a draft**, no release date found | Khronos | one file that calls others, and a package that holds them all. To follow: it may replace a part of what we do by hand |
+
+## Who made a model, and under which licence
+
+| Already written by | What it keeps | For us |
+|---|---|---|
+| [3DMR](https://3dmr.eu), the 3D Model Repository linked to OpenStreetMap ([code](https://github.com/fossgis/3dmr) in CC0) | `.glb` models with author, licence, every revision, source, place, rotation, scale and OpenStreetMap tags. Two licences only: CC0, or CC BY 4.0 with attribution to "3D Model Repository". 143 models on 2 January 2027, 140 of them with a place | the closest to what we do for a single building. We already write its number, in `sameAs` (`3dmr`) |
+| [glTF, `KHR_xmp_json_ld`](https://github.com/KhronosGroup/glTF/blob/main/extensions/2.0/Khronos/KHR_xmp_json_ld/README.md), ratified by Khronos | author (`dc:creator`), rights (`dc:rights`), date, title, for the whole file or for one object in it | the credit travels inside the `.glb`. Plain glTF 2.0 also has one line for it: `asset.copyright` |
+| [schema.org, `3DModel`](https://schema.org/3DModel) | `author`, `license`, `version`, `contentLocation`, the words search engines read | for the web page of a place |
+
+We have not checked how 3DMR treats two models of the same building made by two people.
 
 ## Inside a building: the same thing in six languages
 
@@ -105,6 +122,7 @@ An empty box means: not looked for, or not found.
 - **Read a CityJSON file**, and turn a building into ours. It would open many cities at once.
 - **Read and write IMDF**, for the inside of stations.
 - Compare with OpenDRIVE, field by field.
+- Compare with 3DMR, GeoPose and schema.org, field by field, and drop what we invented for nothing.
 - Read: the inside of IndoorGML, the berths of S-131, the indoor maps of the Japanese state (GSI), whose site refused our program.
 
 Do you know another one, or is something wrong here? [Tell us](CONTRIBUTING.md). These names belong to their owners. This project is not affiliated with any of them, and copies none of their files.
