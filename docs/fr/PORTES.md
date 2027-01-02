@@ -19,6 +19,7 @@
 | `by` | comment on voyage : `foot` à pied, `road` par la route, `bus`, `tram`, `metro`, `train`, `cable` funiculaire ou téléphérique, `ship` bateau, `plane` avion |
 | `anchor`, `facing` | où l'on arrive, et vers où l'on regarde |
 | `lines`, `code` | ce que disent les panneaux : ligne 2, `CDG` |
+| `sameAs` | le numéro officiel de la gare : [de laquelle parle-t-on ?](GARES.md#de-quelle-gare-parle-t-on-) |
 | `to` | l'autre porte : l'adresse de leur fichier, `#`, son identifiant. Plusieurs s'il y en a plusieurs |
 
 ## Quatre règles

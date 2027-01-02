@@ -59,9 +59,11 @@ Gardez `places3d.json` à côté : c'est celui que lisent les autres. La même c
 | `shoulder` | une route | la bande d'arrêt d'urgence d'une autoroute : `{"right": 3}` |
 | `centerLine` | une route | la ligne entre les deux sens : `"none"` (aucune), `"broken"` (discontinue), `"solid"` (continue), `"double"`, ou deux différentes côte à côte, celle de gauche d'abord : `"broken_solid"`, `"solid_broken"` |
 | `kerbLine` | une rue | la ligne le long du trottoir, côté par côté : `{"right": "no_stopping"}` (arrêt interdit) ou `"no_parking"` (stationnement interdit) |
+| `quay` | un quai, un arrêt, une porte d'avion | son genre, son numéro, sa hauteur, sa longueur et ses voies, avec les mots de la norme européenne : [les gares](GARES.md) |
+| `gauge`, `trackNumber` | une voie ferrée | les mètres entre les rails, et le numéro de la voie dans la gare |
 | `bikesOnRed` | un feu | où un vélo peut aller au rouge, en cédant le passage à tous : `["right"]` |
 
-Notre outil les vérifie et recopie les cinq derniers dans `roads.json` pour un jeu. Il dessine les deux lignes, aux [couleurs du pays](PAYS.md#les-lignes-au-sol), et pas encore les autres. La liste exacte : [changes.json](../../schema/next/changes.json).
+Notre outil les vérifie, et recopie `parking`, `shoulder`, `centerLine`, `kerbLine` et `bikesOnRed` dans `roads.json` pour un jeu. Il dessine les quais à leur hauteur et les rails à leur écartement. Il dessine aussi les deux lignes, aux [couleurs du pays](PAYS.md#les-lignes-au-sol), et pas encore les autres. La liste exacte : [changes.json](../../schema/next/changes.json).
 
 ## Comment une idée entre
 

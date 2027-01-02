@@ -318,8 +318,8 @@ with tempfile.TemporaryDirectory() as folder:
     way = lambda n, tags, *spots: {"type": "way", "id": n, "tags": tags, "geometry": at(*spots)}
     with open(os.path.join(folder, "station.json"), "w") as f:
         json.dump({"elements": [
-            way(1, {"railway": "rail", "gauge": "1435"}, (0, 0), (0, 200)),
-            way(2, {"railway": "platform", "public_transport": "platform", "indoor": "no", "level": "0", "area": "yes", "name": "Quai A"}, (1.7, 20), (7, 20), (7, 180), (1.7, 180), (1.7, 20)),
+            way(1, {"railway": "rail", "gauge": "1435", "railway:track_ref": "6"}, (0, 0), (0, 200)),
+            way(2, {"railway": "platform", "public_transport": "platform", "indoor": "no", "level": "0", "area": "yes", "name": "Quai A", "train": "yes", "ref": "6", "height": "0.38", "length": "155", "ref:IFOPT": "de:10041:8000323:4:800032306"}, (1.7, 20), (7, 20), (7, 180), (1.7, 180), (1.7, 20)),
             way(3, {"highway": "platform", "public_transport": "platform", "bus": "yes", "area": "yes", "name": "Bus 1"}, (40, 20), (43, 20), (43, 50), (40, 50), (40, 20)),
             way(4, {"building": "roof", "layer": "1"}, (2, 40), (7, 40), (7, 160), (2, 160), (2, 40)),
             way(5, {"aeroway": "runway", "ref": "09/27", "width": "45", "surface": "asphalt"}, (100, 0), (100, 900)),
@@ -341,6 +341,38 @@ with tempfile.TemporaryDirectory() as folder:
     rail = next((v for k, v in tops.items() if k.endswith("_rails")), 0)
     check("rails are drawn, and a train platform is 55 cm above them", rail > 0 and abs(tops.get("quai_a", 0) - rail - 0.55) < 0.02, str(tops))
     check("a bus platform is as low as a sidewalk", 0 < tops.get("bus_1", 9) < 0.4, str(tops))
+    check("the number of a platform is kept, in the official register", [a["sameAs"].get("national") for a in drawn["areas"] if a["kind"] == "platform"] == [[{"registry": "INT-IFOPT", "id": "de:10041:8000323:4:800032306"}], None], str(drawn["areas"]))
+    check("the current version says nothing of what is being prepared", not any("quay" in a for a in drawn["areas"]) and not any(k in w for w in drawn["ways"] for k in ("gauge", "trackNumber")))
+    later = os.path.join(folder, "station.places3d.next.json")
+    code, text = run("from-osm", os.path.join(folder, "station.json"), "-o", later, "--name", "Station", "--next")
+    data = json.load(open(later, encoding="utf-8"))
+    quay, track = (next(i for i in data["properties"][k] if i["kind"] == kind) for k, kind in (("areas", "platform"), ("ways", "rail")))
+    check("from-osm --next writes the platform in the words of NeTEx, and the gauge in metres", quay["quay"] == {"type": "railPlatform", "number": "6", "height": 0.38, "length": 155} and track["gauge"] == 1.435 and track["trackNumber"] == "6", str(quay))
+
+    def says_quay(change=None):
+        one = copy.deepcopy(data)
+        one["properties"]["license"] = {"data": "CC0-1.0"}
+        item = next(a for a in one["properties"]["areas"] if a["kind"] == "platform")
+        item["quay"]["along"] = [track["id"]]
+        if change:
+            change(item["quay"], one["properties"])
+        with open(later, "w", encoding="utf-8") as out:
+            json.dump(one, out)
+        return run("validate", later)
+    check("a platform along its track is valid", says_quay()[0] == 0, says_quay()[1])
+    check("a platform along a track that is not there is refused", says_quay(lambda q, p: q.update(along=["nowhere"]))[0] == 1)
+    check("a kind of platform that NeTEx does not have is refused", says_quay(lambda q, p: q.update(type="train_platform"))[0] == 1)
+    for name, change, words in (("a platform 76 m high", lambda q, p: q.update(height=76), "In metres?"), ("a platform longer than its outline", lambda q, p: q.update(length=400), "is a part missing?"),
+                                ("the number of the station on its building", lambda q, p: p["buildings"][0]["sameAs"].update(national=[{"registry": "INT-UIC", "id": "8025391"}]), "numbers a whole station")):
+        code, text = says_quay(change)
+        check(f"warned: {name}", code == 0 and words in text, text)
+    says_quay()
+    code, text = run("build", later, "-o", os.path.join(folder, "station.glb"))
+    with open(os.path.join(folder, "station.glb"), "rb") as f:
+        raw = f.read()
+    drawing = json.loads(raw[20:20 + int.from_bytes(raw[12:16], "little")])
+    tops = {n["name"]: max(drawing["accessors"][p["attributes"]["POSITION"]]["max"][1] for p in drawing["meshes"][n["mesh"]]["primitives"]) for n in drawing["nodes"] if "mesh" in n}
+    check("a platform is drawn at its own height above the rail", abs(tops["quai_a"] - next(v for k, v in tops.items() if k.endswith("_rails")) - 0.38) < 0.02, str(tops))
     code, text = run("from-osm", os.path.join(folder, "osm.json"), "-o", path)
     building = json.load(open(path, encoding="utf-8"))["properties"]["buildings"][0]
     check("from OpenStreetMap", code == 0 and building["kind"] == "church" and building["height"] == 12 and abs(building["anchor"]["lat"] - 45.00005) < 1e-6, json.dumps(building))
@@ -514,6 +546,10 @@ with tempfile.TemporaryDirectory() as folder:
             thing.pop("replaces", None)
         later["places3d"] = now["places3d"]
         check(f"the trial of {name} says the same in both versions", now == later)
+    now, later = (json.load(open(os.path.join(ROOT, "trials", "saarbruecken", "places3d" + end), encoding="utf-8"))["properties"] for end in (".json", ".next.json"))
+    check("the ten platforms of Saarbrücken have a height, a length and an official number", len(later["areas"]) == 10 and all(
+        {"number", "height", "length"} <= set(a["quay"]) and a["sameAs"]["national"][0]["id"].startswith("de:10041:8000323:") for a in later["areas"]))
+    check("the trial of Saarbrücken puts them at the same height in both versions", [a["y"] for a in now["areas"]] == [round(tool.RAIL + a["quay"]["height"], 2) for a in later["areas"]])
     code, text = says(lambda p: p.update(places3d="0.8-next"))
     check("a working version that is over is refused", code == 1, text)
     import subprocess

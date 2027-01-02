@@ -1743,6 +1743,30 @@ def check_registers(place, report):
             report.add("warning", path, f"\"{number['id']}\" is not written like a {number['registry']} number (example: {row['example']})")
         elif use == "building" and row["designates"] == "parcel":
             report.add("error", path, f"{number['registry']} numbers parcels: write it in parcels")
+        elif path.startswith("buildings[") and row["designates"] in ("station", "airport") and number.get("relation") != "part":
+            report.add("warning", path, f"{number['registry']} numbers a whole {row['designates']}, not this building: put it on the gateway, or add \"relation\": \"part\"")
+
+
+def check_quays(place, report):
+    """Platforms, stops and gates: does what they say hold together?"""
+    ways = {w["id"]: w for w in place.items("ways")}
+    for key in ("areas", "objects"):
+        for i, item in enumerate(place.items(key)):
+            quay = item.get("quay")
+            if not isinstance(quay, dict):
+                continue
+            spot = f"{key}[{i}].quay"
+            for name in quay.get("along", []):
+                if name not in ways:
+                    report.add("error", f"{spot}.along", f"no way \"{name}\" in this file")
+            if quay.get("height", 0) > 1.5 and quay.get("type") not in ("boatQuay", "ferryLanding", "airlineGate", "telecabinPlatform"):
+                report.add("warning", f"{spot}.height", f"{quay['height']:g} m above the rail: the highest we know is 1.25 m. In metres?")
+            if quay.get("length") and item.get("geometry"):
+                frame = Frame(*next(iter(positions_of(item["geometry"])))[:2])
+                points = [frame.local(p) for p in positions_of(item["geometry"])]
+                across = max(math.dist(p, q) for p in points for q in points)
+                if quay["length"] > across * 1.15 + 5:
+                    report.add("warning", f"{spot}.length", f"{quay['length']:g} m, but its outline is {across:.0f} m long: is a part missing?")
 
 
 UNITS = {"centimetres": 100, "millimetres": 1000, "inches": 39.37, "feet": 3.281}
@@ -1953,7 +1977,7 @@ def validate(path):
             report.add("warning", re.sub(r"^properties\.", "", where),
                        f"\"{word}\" is not in the {name} list" + (f". Close words: {', '.join(near)}" if near else ". It is kept, but other tools will not know it"))
     checks = {"ids and links": check_ids, "materials": check_materials, "positions": check_geometry, "buildings": check_buildings,
-              "register numbers": check_registers, "roads": check_traffic, "3D files": check_models, "versions": check_versions, "other files": check_files, "ground": check_ground, "facts": check_facts, "openness": check_openness, "age": check_age}
+              "register numbers": check_registers, "platforms": check_quays, "roads": check_traffic, "3D files": check_models, "versions": check_versions, "other files": check_files, "ground": check_ground, "facts": check_facts, "openness": check_openness, "age": check_age}
     broken, skipped = report.count("error"), []
     for name, check in checks.items():
         try:
@@ -3697,7 +3721,7 @@ def raise_rails(mesh, ways, frame, lay):
     """Tracks at their real size: stones, sleepers and two rails, 1.435 m apart. In a street, a tram has its rails only."""
     sleepers = 0
     for item in ways:
-        half, street = GAUGE / 2, item["kind"] == "tram_line"
+        half, street = item.get("gauge", GAUGE) / 2, item["kind"] == "tram_line"
         stones, wood, steel = [], [], []
         for line in lines_of(item["geometry"]):
             points = clean([frame.local(p) for p in line])
@@ -3902,7 +3926,8 @@ def raise_ground(mesh, place, frame, modelled=(), cars=False, stands=None):
             if item["kind"] == "road":
                 top, color = item.get("y", 0) + ROAD, item.get("color", "#5b5d63")
             elif item["kind"] == "platform":
-                top = item.get("y", RAIL + PLATFORM if beside_rails(group[0]) else KERB)
+                rails, high = beside_rails(group[0]), item.get("quay", {}).get("height")
+                top = item.get("y", (RAIL if rails else 0) + high if high is not None else RAIL + PLATFORM if rails else KERB)
             mesh.add(item["id"], drape(prism([[frame.local(p) for p in ring] for ring in group], min(top - 0.4, 0) if item["kind"] == "platform" else top - 0.4, top)), color)
     net = RoadNet(place, frame)
     if net.ways:
@@ -5606,8 +5631,9 @@ class FromOsm:
         if re.match(r"^Q\d+$", tags.get("wikidata", "")):
             item["sameAs"]["wikidata"] = tags["wikidata"]
         national = []
+        names = "stop or platform" if "platform" in (tags.get("railway"), tags.get("public_transport")) else "building"
         for row in self.registers():
-            if row["osm_key"] and tags.get(row["osm_key"]) and row["designates"] == "building":
+            if row["osm_key"] and tags.get(row["osm_key"]) and row["designates"] == names:
                 national += [{"registry": row["code"], "id": v.strip()} for v in tags[row["osm_key"]].split(";") if not row["pattern"] or re.search(row["pattern"], v.strip())]
         if national:
             item["sameAs"]["national"] = national
@@ -5618,6 +5644,16 @@ class FromOsm:
             with open(resource("sources/registers.csv"), encoding="utf-8", newline="") as handle:
                 self._registers = list(csv.DictReader(handle))
         return self._registers
+
+    def quay(self, tags):
+        """What the map says of a platform, in the words of NeTEx."""
+        kinds = (("train", "railPlatform"), ("subway", "metroPlatform"), ("light_rail", "railPlatform"), ("tram", "tramPlatform"), ("bus", "busPlatform"), ("ferry", "ferryLanding"))
+        kind = next((name for key, name in kinds if tags.get(key) == "yes"), "railPlatform" if tags.get("railway") == "platform" else None)
+        sign = tags.get("local_ref") or tags.get("ref")
+        if kind == "railPlatform" and ";" in (sign or ""):
+            kind = "railIslandPlatform"
+        out = {"type": kind, "number": sign and sign.replace(";", "/"), "height": number(tags.get("height")), "length": number(tags.get("length"))}
+        return {k: v for k, v in out.items() if v}
 
     def look(self, tags):
         out = {}
@@ -6021,6 +6057,11 @@ class FromOsm:
                         item[key] = True
                 if re.match(r"^-?\d+$", tags.get("layer", "")):
                     item["layer"] = int(tags["layer"])
+                if self.args.next and kind in RAILS:
+                    if re.match(r"^\d{3,4}$", tags.get("gauge", "")):  # in millimetres on the map
+                        item["gauge"] = int(tags["gauge"]) / 1000
+                    if tags.get("railway:track_ref"):
+                        item["trackNumber"] = tags["railway:track_ref"]
                 ways.append(item)
                 continue
             if geometry:
@@ -6038,6 +6079,8 @@ class FromOsm:
                     sport = self.word("sport", {"sport": tags.get("sport", "").split(";")[0]})
                     if sport:
                         item["sport"] = sport
+                    if self.args.next and kind == "platform" and self.quay(tags):
+                        item["quay"] = self.quay(tags)
                     areas.append(item)
                     continue
             word = self.word("object", tags, ("artwork_type", "memorial", "historic", "amenity", "highway", "natural", "tourism"))
@@ -6106,7 +6149,7 @@ def cmd_from_osm(args):
         geometry = {"type": "Point", "coordinates": [a["lon"], a["lat"]]}
     else:
         geometry = {"type": "Polygon", "coordinates": [[[round(x, 6), round(y, 6)] for x, y in ((w, s), (e, s), (e, n), (w, n), (w, s))]]}
-    props = {"places3d": VERSION, "name": args.name or (buildings[0].get("name") if args.building else None) or "New place",
+    props = {"places3d": load_json(resource("schema/versions.json"))["next"] if args.next else VERSION, "name": args.name or (buildings[0].get("name") if args.building else None) or "New place",
              "level": "building" if args.building else args.place_level, "period": "present", "repository": args.repository,
              "license": {"data": "ODbL-1.0"},
              "sources": [{"name": "OpenStreetMap contributors", "url": "https://www.openstreetmap.org/copyright", "license": "ODbL-1.0", "used": "outlines, names and positions"}]}
@@ -6406,6 +6449,7 @@ def main(argv=None):
     c.add_argument("--built-up", choices=["yes", "no"], help="inside a town? gives the speed limit where there is no sign")
     c.add_argument("--place-level", default="district", choices=["city", "district", "street"])
     c.add_argument("--level-height", type=float, default=3.5, help="metres from one floor to the next, when unknown")
+    c.add_argument("--next", action="store_true", help="write the version we are working on, with the platforms and the gauge of the rails. Name the file places3d.next.json")
     c.add_argument("--repository", default="https://example.org/change-me")
     c.add_argument("-o", "--output", required=True)
     c = command("from-geojson", cmd_from_geojson, "Make a first draft from a GeoJSON file of building outlines, with their heights.")

@@ -17,6 +17,7 @@ These pages are **for people**. AI assistants have their own, with the same rule
 | [One 3D, several qualities](QUALITY.md) | light for a phone, beautiful near and light far in a game |
 | [Slopes](SLOPES.md) | get the shape of the ground, and stand buildings, streets and stairs on it |
 | [Film and video](FILM.md) | place the camera and the cars in the real street, before the real images |
+| [Stations, airports, ports](STATIONS.md) | platforms and tracks at their real size, and which station it is |
 | [Gateways](GATEWAYS.md) | a train, a boat or a road that leads to someone else's place |
 
 ## Share

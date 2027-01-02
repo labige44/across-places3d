@@ -15,6 +15,12 @@ Le format s'améliore quand il rencontre des bâtiments que nous n'avons pas fai
 
 Les monuments sont à eux. Les immeubles simples, les rues et les arbres autour viennent de notre outil, d'après © [les contributeurs d'OpenStreetMap](https://www.openstreetmap.org/copyright). Ces projets ne sont pas liés au nôtre.
 
+## Une gare
+
+![La gare de Sarrebruck](../../.github/img/trial-saarbruecken.jpg)
+
+**Sarrebruck, Allemagne.** Dix quais : leur forme vient de la carte, leur hauteur et leur longueur de [DB InfraGO](https://github.com/dbinfrago/openstation-docs) (CC0), réunies par leur numéro officiel. [Fichier](../../trials/saarbruecken/places3d.json), [version en préparation](../../trials/saarbruecken/places3d.next.json), [ce qu'on a appris](GARES.md#essay%C3%A9-pour-de-vrai--sarrebruck).
+
 ## Ce qui a été fait
 
 - **Londres, Almaty, Puebla** : rien n'est copié ici. Le fichier mène aux modèles des auteurs, dans une version précise, avec leur empreinte.

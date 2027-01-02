@@ -19,6 +19,7 @@
 | `by` | how one travels: `foot`, `road`, `bus`, `tram`, `metro`, `train`, `cable`, `ship`, `plane` |
 | `anchor`, `facing` | where one arrives, and where one looks |
 | `lines`, `code` | what the signs say: line 2, `CDG` |
+| `sameAs` | the official number of the station: [which one is it?](STATIONS.md#which-station-is-it) |
 | `to` | the other door: address of their file, `#`, its id. Several if there are several |
 
 ## Four rules

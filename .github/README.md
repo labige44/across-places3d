@@ -108,6 +108,7 @@ Here, the trees and the Arc take 108,632 triangles instead of 656,004. [How it w
 | **Make it better, little by little** | A new version of a building, a tree or a car, under the same id. [Better versions](../docs/IMPROVE.md) |
 | **Make cars drive** | Lanes, lights, stops and priorities, ready for a game. [Roads in a game](../docs/ROADS.md#11-in-a-game) |
 | **Film it** | Block a shot in the real street, in grey or in colour. [Film and video](../docs/FILM.md) |
+| **Make a station** | Platforms and tracks at their real size, in the words of the European standard. [Stations, airports, ports](../docs/STATIONS.md) |
 | **Join your place to others** | A train, a boat or a road leads to the place someone else made. [Gateways](../docs/GATEWAYS.md) |
 | **Any engine** | three.js, Godot and Blender, tried; Unity and Unreal, written but not tried yet. Or one `.glb` with everything in place. [Loaders](../loaders/README.md) |
 

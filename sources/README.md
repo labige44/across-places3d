@@ -6,7 +6,7 @@
 
 Add one line with a public building as the example. A register enters the list when its number is public and its format is known. Give the publisher's own page in `official_page`.
 
-A number names either a building or a parcel: say which in `designates`. No owner, no resident, no personal data.
+A number names a building, a parcel, a station, a stop or platform, an airport or a port: say which in `designates`. No owner, no resident, no personal data.
 
 ## Licence of this table
 

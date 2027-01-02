@@ -12,7 +12,13 @@ FI-VTJ-PRT,FI,Permanent building number,building,^[0-9]{9}[0-9A-Y]$,102419623T,,
 FR-BDTOPO,FR,BD TOPO building,building,^BATIMENT[0-9]{16}$,BATIMENT0000000067388955,,,,https://www.data.gouv.fr/datasets/bd-topo-r/
 FR-CADASTRE,FR,Cadastral parcel,parcel,^[0-9][0-9AB][0-9]{3}[0-9A-Z]{9}$,44109000HN0168,,,,https://cadastre.data.gouv.fr/datasets/cadastre-etalab
 FR-RNB,FR,National building register,building,^[0-9A-Z]{12}$,MXK1FM8ZMWK5,ref:FR:RNB,135250,P12461,https://rnb.beta.gouv.fr/
+GB-NAPTAN,GB,"NaPTAN, ATCO code",stop or platform,"^[0-9A-Za-z]{5,12}$",,naptan:AtcoCode,302430,,https://beta-naptan.dft.gov.uk/
 GB-UPRN,GB,Unique Property Reference Number,address or unit,"^[0-9]{1,12}$",,ref:GB:uprn,7279499,P8399,https://docs.os.uk/os-downloads/identifiers/os-open-uprn/os-open-uprn-overview
+INT-IATA,,IATA airport code,airport,^[A-Z]{3}$,CDG,iata,9954,P238,https://www.iata.org/en/publications/directories/code-search/
+INT-ICAO,,ICAO airport code,airport,^[A-Z0-9]{4}$,LFPG,icao,19154,P239,https://www.icao.int/
+INT-IFOPT,,"IFOPT, EN 28701: stations, stops and platforms",stop or platform,"^[A-Za-z]{2}(:[^:\s]+){2,}$",de:10041:8000323:4:800032306,ref:IFOPT,335657,P12393,https://www.transmodel-cen.eu/
+INT-UIC,,UIC station code,station,^[0-9]{7}$,8025391,uic_ref,143251,P722,https://uic.org/support-activities/it/article/location-codes-enee
+INT-UNLOCODE,,"UN/LOCODE, United Nations",port or town,^[A-Z]{2}[A-Z2-9]{3}$,NLRTM,,,P1937,https://unlocode.unece.org/
 JP-PLATEAU,JP,PLATEAU building,building,,,ref:MLIT_PLATEAU,162740,,https://www.mlit.go.jp/plateau/open-data/
 NL-BAG,NL,BAG building (pand),building,^[0-9]{16}$,0363100012165291,ref:bag,11501519,P5208,https://api.pdok.nl/kadaster/bag/ogc/v2
 NO-BYGNINGSNUMMER,NO,Building number of the Matrikkel,building,^[0-9]+$,3246094,ref:bygningsnr,3997045,,https://kartkatalog.geonorge.no/metadata/24d7e9d1-87f6-45a0-b38e-3447f8d7f9a1

@@ -15,6 +15,12 @@ The format gets better when it meets buildings we did not make. We took **eleven
 
 The monuments are theirs. The plain buildings, the streets and the trees around are ours, from © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright). These projects are not affiliated with this one.
 
+## A station
+
+![The station of Saarbrücken](../.github/img/trial-saarbruecken.jpg)
+
+**Saarbrücken, Germany.** Ten platforms: their shape from the map, their height and length from [DB InfraGO](https://github.com/dbinfrago/openstation-docs) (CC0), joined by their official number. [File](saarbruecken/places3d.json), [working version](saarbruecken/places3d.next.json), [what it taught](../docs/STATIONS.md#tried-for-real-saarbr%C3%BCcken).
+
 ## What was done
 
 - **London, Almaty, Puebla**: nothing is copied here. The file links to the models of the authors, at a fixed version, with their checksum.

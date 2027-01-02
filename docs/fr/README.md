@@ -111,6 +111,7 @@ Ici, les arbres et l'Arc demandent 108 632 triangles au lieu de 656 004. [Commen
 | [Une 3D, plusieurs qualités](QUALITE.md) | légère pour un téléphone, belle de près et légère de loin dans un jeu |
 | [Les pentes](PENTES.md) | obtenir la forme du sol, et y poser bâtiments, rues et escaliers |
 | [Film et vidéo](FILM.md) | placer la caméra et les voitures dans la vraie rue, avant de tourner |
+| [Gares, aéroports, ports](GARES.md) | des quais et des voies à leur vraie taille, et de quelle gare on parle |
 | [Les portes](PORTES.md) | un train, un bateau ou une route qui mène au lieu de quelqu'un d'autre |
 | [Les essais](ESSAIS.md) | le format essayé sur les mondes des autres, avec des images |
 | [Les versions](VERSIONS.md) | ce qui ne bouge plus, ce qui se prépare, jusqu'à quand un ancien fichier est lu |

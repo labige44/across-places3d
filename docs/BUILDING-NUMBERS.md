@@ -34,6 +34,8 @@ This is the castle of Saint-Gingolph, [example 2](../examples/2-building/places3
 
 Your register is not listed? [Add it](../sources/README.md).
 
+A station, a platform, an airport or a port has its number too: [stations](STATIONS.md#which-station-is-it).
+
 ## Deciding that two entries are the same building
 
 1. **Same number, both `same`, in a register that names buildings:** same building. **Different numbers in the same register:** different buildings, even side by side.

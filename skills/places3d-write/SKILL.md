@@ -90,6 +90,16 @@ python3 scripts/places3d.py build places3d.json --terrain -o place.glb
 - Nearly every building needs nothing. `"ground": {"fit": "level"}` only when the real one stands on a platform, `{"fit": "over"}` for a bridge, with `anchor.altitude` for its deck.
 - `ground.depth` is a fact about the `.glb`: measure it, never guess.
 
+## A station, an airport, a port
+
+Only in the working version, 0.9-next: write it in `places3d.next.json` and keep a `places3d.json` beside it. Take a draft with `from-osm … --next`.
+
+- On the platform (an area of kind `platform`) or the stop (an object): `"quay": { "type": "railPlatform", "number": "6", "height": 0.38, "length": 192, "along": ["track_6"] }`. The words are those of NeTEx, the European standard; use them in every country. `height` is above the rail, above the ground for a bus.
+- On a track: `gauge` in metres (1.435) and `trackNumber`.
+- Official numbers in `sameAs.national`: `INT-IFOPT` for a platform, `INT-UIC` for a station, `INT-IATA` or `INT-ICAO` for an airport, `INT-UNLOCODE` for a port. The number of a station goes on its gateway; on its building, add `"relation": "part"`.
+- Two sources of the same station: join them by this number, never by distance.
+- **Never guess a height.** Look for the railway company's open data; if it says nothing, leave `height` out.
+
 ## Decor, architects, doors
 
 - **`"decor": true`** on what you add to fill the scene and that nobody saw there. Never with `sameAs`. When unsure whether a thing is real, it is decor or it is left out.
