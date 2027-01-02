@@ -60,6 +60,7 @@ Gardez `places3d.json` à côté : c'est celui que lisent les autres. La même c
 | `centerLine` | une route | la ligne entre les deux sens : `"none"` (aucune), `"broken"` (discontinue), `"solid"` (continue), `"double"`, ou deux différentes côte à côte, celle de gauche d'abord : `"broken_solid"`, `"solid_broken"` |
 | `kerbLine` | une rue | la ligne le long du trottoir, côté par côté : `{"right": "no_stopping"}` (arrêt interdit) ou `"no_parking"` (stationnement interdit) |
 | `quay` | un quai, un arrêt, une porte d'avion | son genre, son numéro, sa hauteur, sa longueur et ses voies, avec les mots de la norme européenne : [les gares](GARES.md) |
+| `moving_walkway` | `circulation`, avec les escaliers et les ascenseurs | le tapis roulant d'un aéroport ou d'une gare : trouvé dans [trois autres normes](NORMES.md), il manquait ici |
 | `gauge`, `trackNumber` | une voie ferrée | les mètres entre les rails, et le numéro de la voie dans la gare |
 | `bikesOnRed` | un feu | où un vélo peut aller au rouge, en cédant le passage à tous : `["right"]` |
 

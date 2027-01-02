@@ -550,6 +550,22 @@ with tempfile.TemporaryDirectory() as folder:
     check("the ten platforms of Saarbrücken have a height, a length and an official number", len(later["areas"]) == 10 and all(
         {"number", "height", "length"} <= set(a["quay"]) and a["sameAs"]["national"][0]["id"].startswith("de:10041:8000323:") for a in later["areas"]))
     check("the trial of Saarbrücken puts them at the same height in both versions", [a["y"] for a in now["areas"]] == [round(tool.RAIL + a["quay"]["height"], 2) for a in later["areas"]])
+    now, later = (json.load(open(os.path.join(ROOT, "trials", "coueron", "places3d" + end), encoding="utf-8"))["properties"] for end in (".json", ".next.json"))
+    quays = [a for a in later["areas"] if a["kind"] == "platform"]
+    check("the two platforms of Couëron are lower than usual, and say that it is an estimate", len(quays) == 2 and all(0.2 < q["quay"]["height"] < 0.35 and q["quay"]["basis"] == "estimated" for q in quays))
+    check("the trial of Couëron puts them at the same height in both versions", [a["y"] for a in now["areas"] if a["kind"] == "platform"] == [round(tool.RAIL + q["quay"]["height"], 2) for q in quays])
+
+    def high(file, name):
+        """Lowest and highest point of one thing in the 3D, on flat ground."""
+        place, mesh = tool.Place(os.path.join(ROOT, "trials", "coueron", file)), tool.Mesh()
+        tool.raise_ground(mesh, place, tool.Frame(*place.origin()))
+        found = [p[1] for title, faces, _ in mesh.nodes if title == name for face in faces for p in face]
+        return round(min(found), 1), round(max(found), 1)
+    check("the footbridge of Couëron is above the trains, and its stairs climb to it", high("places3d.json", "footbridge")[0] > 4.5 and high("places3d.json", "footbridge_stairs_south")[1] > 4.5 and high("places3d.json", "footbridge_stairs_south")[0] < 0.5)
+    place = tool.Place(os.path.join(ROOT, "trials", "coueron", "places3d.json"))
+    net = tool.RoadNet(place, tool.Frame(*place.origin()))
+    lines = {p["way"]["kind"]: net.rules.center(p, {}) for p in net.pieces}
+    check("no line in the middle of a driveway or of a car park, one in the middle of a street", lines["driveway"] == lines["service_road"] == "none" and lines["street"] == "broken", str(lines))
     code, text = says(lambda p: p.update(places3d="0.8-next"))
     check("a working version that is over is refused", code == 1, text)
     import subprocess

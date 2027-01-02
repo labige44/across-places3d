@@ -837,6 +837,8 @@ class Rules:
         said = piece["way"].get("centerLine")
         if said or not piece["way"].get("laneMarkings", True):
             return said or "none"
+        if self.class_of(piece["way"]) in ("service", "track") and "laneMarkings" not in piece["way"]:
+            return "none"  # a driveway, the aisle of a car park
         if piece["ahead"] + piece["back"] > 3 and "fourLanes" in look:
             return look["fourLanes"]["kind"]
         return "none" if piece["width"] < look.get("noneUnder", 0) else "broken"
@@ -3323,7 +3325,8 @@ def get_ground(args, place, frame):
         lon, lat = place.origin()
         place.props["origin"] = {"lat": round(lat, 7), "lon": round(lon, 7)}
     place.props["origin"]["altitude"] = round(relief_of(Place(os.path.join(folder, "places3d.json"), {**place.data, "properties": {**place.props, "origin": {k: v for k, v in place.props["origin"].items() if k != "altitude"}}}), frame).base, 2)
-    place.props["places3d"] = VERSION
+    if place.props.get("places3d") != load_json(resource("schema/versions.json"))["next"]:
+        place.props["places3d"] = VERSION
     save(args.output or args.file, pretty(place.data) + "\n")
     print(f"{columns} x {rows} heights, a point every {args.step:g} m, from {low:.1f} to {high:.1f} m above the sea. Written in {url}. Credit: {source['name']}", file=sys.stderr)
     return 0
@@ -3772,6 +3775,33 @@ def bridged(way):
     return bool(way.get("bridge")) and not way.get("tunnel")
 
 
+def decks_of(place, frame, relief=None):
+    """Footbridges that stairs climb to: for each one, its two ends and how high they are above the ground."""
+    def ends(way):
+        return [line for line in (clean([frame.local(p) for p in line]) for line in lines_of(way["geometry"])) if len(line) > 1]
+    feet = [p for way in place.items("ways") if way["kind"] == "steps" and not bridged(way) for line in ends(way) for p in (line[0], line[-1])]
+    out = {}
+    for way in place.items("ways"):
+        if bridged(way) and way["kind"] in ("footway", "path", "cycle_path", "pedestrian_street"):
+            for line in ends(way):
+                if any(math.dist(foot, end) < 1.5 for foot in feet for end in (line[0], line[-1])):
+                    deck = relief.over(line, way.get("layer", 0)) if relief else None
+                    out.setdefault(way["id"], []).extend((p, deck(*p) - relief.at(*p) if relief else 5 * max(way.get("layer", 1), 1)) for p in (line[0], line[-1]))
+    return out
+
+
+def flight(points, half, low, high):
+    """Stairs in the air, from one height to another: one tread every 17 cm up."""
+    size, faces = long(points), []
+    count = max(2, round(abs(high - low) / 0.17))
+    for n in range(count):
+        (ax, az), (bx, bz) = along(points, size * n / count)[0], along(points, size * (n + 1) / count)[0]
+        k = half / max(math.dist((ax, az), (bx, bz)), 1e-6)
+        nx, nz, y = -(bz - az) * k, (bx - ax) * k, low + (high - low) * (n + (high > low)) / count
+        faces += prism([[(ax - nx, az - nz), (bx - nx, bz - nz), (bx + nx, bz + nz), (ax + nx, az + nz)]], y - 0.2, y)
+    return faces
+
+
 def raise_roads(mesh, net, cars=False, relief=None):
     """Roads at their real width: asphalt, lane lines, crossings, stop lines, lights and signs, and cars on the right side of the road."""
     asphalt, white, yellow, sign_red, posts, lamps = [], [], [], [], [], []
@@ -3940,6 +3970,7 @@ def raise_ground(mesh, place, frame, modelled=(), cars=False, stands=None):
             return [tuple((p[0], p[1] + deck(p[0], p[2]), p[2]) for p in face) for face in faces]
         return drape(faces)
     raise_rails(mesh, [w for w in place.items("ways") if not w.get("tunnel") and words.lists["way"].get(w["kind"], {}).get("group") == "rails" and w["kind"] in RAILS], frame, lay)
+    decks = decks_of(place, frame, relief)
     for item in place.items("ways"):
         group = words.lists["way"].get(item["kind"], {}).get("group")
         if item.get("tunnel") or group == "rails" or item["kind"] == "crosswalk" or item in net.ways:
@@ -3951,7 +3982,13 @@ def raise_ground(mesh, place, frame, modelled=(), cars=False, stands=None):
             points = clean([frame.local(p) for p in line])
             if len(points) > 1:
                 strip = ribbon(points, -width, width, top, 0)
-                if relief and bridged(item):
+                climb = [max([high for deck in decks.values() for spot, high in deck if math.dist(spot, end) < 1.5], default=0) for end in (points[0], points[-1])] if item["kind"] == "steps" else [0, 0]
+                if climb[0] != climb[1]:
+                    strip = flight(points, width, *[high + (relief.at(*end) if relief else 0) + top for high, end in zip(climb, (points[0], points[-1]))])
+                elif item["id"] in decks and not relief:
+                    high = top + decks[item["id"]][0][1]
+                    strip = ribbon(points, -width, width, high, high - 0.3)
+                elif relief and bridged(item):
                     deck = relief.over(points, item.get("layer", 0))
                     strip = [tuple((p[0], p[1] + deck(p[0], p[2]), p[2]) for p in face) for face in strip]
                 elif relief and item["kind"] == "steps":

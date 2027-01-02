@@ -60,6 +60,7 @@ Keep `places3d.json` beside it: the others read that one. The same command witho
 | `centerLine` | a road | the line between the two directions: `"none"`, `"broken"`, `"solid"`, `"double"`, or two different ones side by side, the left one first: `"broken_solid"`, `"solid_broken"` |
 | `kerbLine` | a road | the line along the kerb, side by side: `{"right": "no_stopping"}` or `"no_parking"` |
 | `quay` | a platform, a stop, a gate | its kind, number, height, length and tracks, in the words of the European standard: [stations](STATIONS.md) |
+| `moving_walkway` | `circulation`, with the stairs and the lifts | the long flat belt of an airport or a station: found in [three other standards](STANDARDS.md#inside-a-building-the-same-thing-in-six-languages), missing here |
 | `gauge`, `trackNumber` | a railway | metres between the rails, and the number of the track in the station |
 | `bikesOnRed` | a traffic light | where a bike may go while it is red, giving way to everybody: `["right"]` |
 

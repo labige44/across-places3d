@@ -3065,11 +3065,12 @@
       "stair",
       "elevator",
       "escalator",
+      "moving_walkway",
       "ramp",
       "ladder",
       "shaft"
      ],
-     "description": "What goes up and down. shaft: pipes and cables, nobody inside.",
+     "description": "What goes up, down or along. moving_walkway: the flat belt of an airport or a station. shaft: pipes and cables, nobody inside.",
      "examples": [
       "stair"
      ]
@@ -4963,6 +4964,19 @@
      "description": "Length in metres that a train can use. It may be shorter than the outline. Length of NeTEx.",
      "examples": [
       280
+     ]
+    },
+    "basis": {
+     "enum": [
+      "measured",
+      "official",
+      "map",
+      "photo",
+      "estimated"
+     ],
+     "description": "Where the height comes from, as for a building: measured on site, official data, a map, photos, or a guess.",
+     "examples": [
+      "official"
      ]
     },
     "along": {

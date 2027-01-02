@@ -58,7 +58,7 @@ Une route peut ne pas avoir de classe : `kind` suffit alors pour en déduire une
 - `width` va **de bordure à bordure**, sans les trottoirs. Les trottoirs ont leur propre largeur dans `sidewalk`.
 - `lanes` compte les deux sens ensemble. `lanesForward` et `lanesBackward` disent comment elles se partagent, « forward » étant l'ordre des points.
 - `laneWidth` quand on la connaît.
-- `laneMarkings: false` quand aucune ligne n'est peinte entre les voies, comme sur l'anneau de l'Étoile. Les voies existent toujours pour les voitures, mais rien n'est dessiné au sol.
+- `laneMarkings: false` quand aucune ligne n'est peinte entre les voies, comme sur l'anneau de l'Étoile. Les voies existent toujours pour les voitures, mais rien n'est dessiné au sol. Les allées privées, les chemins et les allées de parking n'ont pas de ligne au milieu, sauf si vous écrivez `true`.
 
 **Un fait passe avant une supposition.** La largeur d'une route se calcule dans cet ordre :
 

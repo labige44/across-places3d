@@ -56,6 +56,30 @@ Mind the trap in Germany: Saarbrücken is `8025391` for UIC and `8000323` for th
 
 Neither source was enough: OpenStreetMap knows the height of 5 % of the platforms in the world ([taginfo](https://taginfo.openstreetmap.org/tags/railway=platform), 2 January 2027).
 
+## Tried for real: Couëron, a small station
+
+![The station of Couëron, its two tracks and its footbridge](../.github/img/trial-coueron.jpg)
+
+[The file](../trials/coueron/places3d.next.json). Couëron, near Nantes in France, has two platforms, and **nobody publishes their height**. We measured it in the laser survey of the country, [LiDAR HD](https://geoservices.ign.fr/lidarhd) of IGN, over the whole length:
+
+| | Platform A | Platform B |
+|---|---|---|
+| Length, railway (SNCF) | 216 m | 214 m |
+| Length of the raised part, laser | 220 m | 217 m |
+| Length of the line on the map | 177 m | 172 m |
+| Top above the ground between the rails, laser | 0.44 m | 0.41 m |
+| **Height above the rail** | **about 0.25 m** | **about 0.25 m** |
+
+The rail itself is taken as 0.17 m high: that is a supposition, so the file says `"basis": "estimated"`. Our usual 0.55 m would have been twice too high.
+
+**No source was right alone**, and only the aerial photo told us:
+
+- The railway gives the right length, but puts both platforms 60 to 80 m too far west.
+- The map has the footbridge and its 33 steps. The laser surface does not show it.
+- The map gives no height for any building here. The laser gives them all, except under the trees.
+
+So: take the length from the railway, the place and the heights from the laser, the streets and the names from the map, then look at a photo.
+
 ## Make yours
 
 ```sh
@@ -86,15 +110,7 @@ Each one was read at its source. Another country? [Tell us](CONTRIBUTING.md).
 
 ## The other standards
 
-| Standard | By | For | For us |
-|---|---|---|---|
-| [NeTEx](https://github.com/NeTEx-CEN/NeTEx), with IFOPT | CEN, Europe | timetables, stops, stations | **our words.** The only one below where we found the height of a platform |
-| [GTFS](https://gtfs.org/documentation/schedule/reference/) | open, used worldwide | timetables | number of the platform, stairs, lifts |
-| [IMDF](https://docs.ogc.org/cs/20-094/Transit_Station/index.html) | OGC | maps of the inside of stations and airports | for later, with the interiors. No height found |
-| [AMXM](https://amxm.aero/) | EUROCAE and RTCA | maps of airports | for runways and stands: not studied yet |
-| [S-131](https://iho.int/en/s-100-based-product-specifications) | IHO | ports and berths | not studied yet |
-| [IFC 4.3](https://ifc43-docs.standards.buildingsmart.org/IFC/RELEASE/IFC4x3/HTML/lexical/IfcRailwayPartTypeEnum.htm) | buildingSMART | building sites | the parts of a track; no platform in that list |
-| [CityGML 3](https://docs.ogc.org/is/20-010/20-010.html) | OGC | cities in 3D | has railways; no word for a platform found |
+GTFS for the way inside, IMDF for the plan of the halls, AMXM for airports, S-131 for ports: they are all in [the other standards](STANDARDS.md), with what we take from each. NeTEx is the only one where we found the height of a platform.
 
 NeTEx is © CEN, and its files are under the GPL 3.0. We use its words, not its files. This project is not affiliated with CEN nor with any railway.
 

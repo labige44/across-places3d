@@ -21,6 +21,10 @@ Les monuments sont à eux. Les immeubles simples, les rues et les arbres autour 
 
 **Sarrebruck, Allemagne.** Dix quais : leur forme vient de la carte, leur hauteur et leur longueur de [DB InfraGO](https://github.com/dbinfrago/openstation-docs) (CC0), réunies par leur numéro officiel. [Fichier](../../trials/saarbruecken/places3d.json), [version en préparation](../../trials/saarbruecken/places3d.next.json), [ce qu'on a appris](GARES.md#essay%C3%A9-pour-de-vrai--sarrebruck).
 
+![La gare de Couëron](../../.github/img/trial-coueron.jpg)
+
+**Couëron, France.** Une petite gare, dont personne ne publie la hauteur des quais : mesurée dans le relevé laser de l'[IGN](https://geoservices.ign.fr/lidarhd) (etalab-2.0), avec les voies de la [SNCF](https://ressources.data.sncf.com/explore/dataset/liste-des-quais/) (ODbL). [Fichier](../../trials/coueron/places3d.json), [version en préparation](../../trials/coueron/places3d.next.json), [ce qu'on a appris](GARES.md#essay%C3%A9-pour-de-vrai--cou%C3%ABron-une-petite-gare).
+
 ## Ce qui a été fait
 
 - **Londres, Almaty, Puebla** : rien n'est copié ici. Le fichier mène aux modèles des auteurs, dans une version précise, avec leur empreinte.

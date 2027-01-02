@@ -317,6 +317,7 @@ How to write the numbers, and how to decide: [building numbers](BUILDING-NUMBERS
 - **Postal addresses and people**: use OpenStreetMap for the first; the second have no place here.
 - **Navigation and driving**: phases of the lights, tolls, roadworks. Never use these files to guide a real vehicle.
 - **Construction**: loads, pipes, wiring. Use IFC, and link it in `downloads`.
+- **What another standard already does better**: see [the other standards](STANDARDS.md).
 - **Sports**: a `route` is a line to follow. Races, times and results are kept elsewhere.
 - **Loading strategy**: no streaming, and no distances at which to change the quality. For a whole city, use 3D Tiles in `tiles`.
 - **Imaginary places**: the format can describe them, but the list of Across Places 3D only takes real ones.

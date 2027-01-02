@@ -56,6 +56,30 @@ Le piège en Allemagne : Sarrebruck est `8025391` pour l'UIC et `8000323` pour l
 
 Aucune des deux sources ne suffisait : OpenStreetMap connaît la hauteur de 5 % des quais du monde ([taginfo](https://taginfo.openstreetmap.org/tags/railway=platform), 2 janvier 2027).
 
+## Essayé pour de vrai : Couëron, une petite gare
+
+![La gare de Couëron, ses deux voies et sa passerelle](../../.github/img/trial-coueron.jpg)
+
+[Le fichier](../../trials/coueron/places3d.next.json). Couëron, près de Nantes, a deux quais, et **personne ne publie leur hauteur**. On l'a mesurée dans le relevé laser du pays, le [LiDAR HD](https://geoservices.ign.fr/lidarhd) de l'IGN, sur toute la longueur :
+
+| | Quai A | Quai B |
+|---|---|---|
+| Longueur, chemins de fer (SNCF) | 216 m | 214 m |
+| Longueur de la partie haute, laser | 220 m | 217 m |
+| Longueur du trait sur la carte | 177 m | 172 m |
+| Dessus du quai par rapport au sol entre les rails, laser | 0,44 m | 0,41 m |
+| **Hauteur au-dessus du rail** | **environ 0,25 m** | **environ 0,25 m** |
+
+On a compté 0,17 m pour le rail lui-même : c'est une supposition, donc le fichier écrit `"basis": "estimated"`. Nos 0,55 m habituels auraient été deux fois trop hauts.
+
+**Aucune source n'avait raison toute seule**, et seule la photo aérienne nous l'a dit :
+
+- Les chemins de fer donnent la bonne longueur, mais placent les deux quais 60 à 80 m trop à l'ouest.
+- La carte a la passerelle et ses 33 marches. La surface du laser ne la montre pas.
+- La carte ne donne la hauteur d'aucun bâtiment ici. Le laser les donne tous, sauf sous les arbres.
+
+Donc : la longueur vient des chemins de fer, la place et les hauteurs du laser, les rues et les noms de la carte, puis on regarde une photo.
+
 ## Faire la vôtre
 
 ```sh
@@ -86,15 +110,7 @@ Chacun a été lu à sa source. Un autre pays ? [Dites-le nous](CONTRIBUER.md).
 
 ## Les autres normes
 
-| Norme | Par | Pour | Pour nous |
-|---|---|---|---|
-| [NeTEx](https://github.com/NeTEx-CEN/NeTEx), avec IFOPT | CEN, Europe | horaires, arrêts, gares | **nos mots.** La seule de ce tableau où nous avons trouvé la hauteur d'un quai |
-| [GTFS](https://gtfs.org/documentation/schedule/reference/) | ouverte, utilisée partout | horaires | numéro du quai, escaliers, ascenseurs |
-| [IMDF](https://docs.ogc.org/cs/20-094/Transit_Station/index.html) | OGC | plans de l'intérieur des gares et aéroports | pour plus tard, avec les intérieurs. Pas de hauteur trouvée |
-| [AMXM](https://amxm.aero/) | EUROCAE et RTCA | plans d'aéroports | pour les pistes et les places d'avion : pas encore étudiée |
-| [S-131](https://iho.int/en/s-100-based-product-specifications) | OHI | ports et postes à quai | pas encore étudiée |
-| [IFC 4.3](https://ifc43-docs.standards.buildingsmart.org/IFC/RELEASE/IFC4x3/HTML/lexical/IfcRailwayPartTypeEnum.htm) | buildingSMART | chantiers | les parties d'une voie ; pas de quai dans cette liste |
-| [CityGML 3](https://docs.ogc.org/is/20-010/20-010.html) | OGC | villes en 3D | a les voies ferrées ; pas de mot trouvé pour un quai |
+GTFS pour le chemin à l'intérieur, IMDF pour le plan des halls, AMXM pour les aéroports, S-131 pour les ports : elles sont toutes dans [les autres normes](NORMES.md), avec ce qu'on prend à chacune. NeTEx est la seule où on a trouvé la hauteur d'un quai.
 
 NeTEx est © CEN, et ses fichiers sont sous GPL 3.0. Nous utilisons ses mots, pas ses fichiers. Ce projet n'est affilié ni au CEN ni à aucun chemin de fer.
 

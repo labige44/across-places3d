@@ -58,7 +58,7 @@ A road may have no class: `kind` is then enough to guess one (a `street` is a lo
 - `width` goes **from kerb to kerb**, without the sidewalks. Sidewalks have their own width in `sidewalk`.
 - `lanes` counts both directions together. `lanesForward` and `lanesBackward` say how they are shared, forward being the order of the points.
 - `laneWidth` when you know it.
-- `laneMarkings: false` when no line is painted between the lanes, as on the ring of the Étoile. The lanes are still there for the cars, but nothing is drawn on the ground.
+- `laneMarkings: false` when no line is painted between the lanes, as on the ring of the Étoile. The lanes are still there for the cars, but nothing is drawn on the ground. Driveways, tracks and the aisles of car parks have no middle line unless you write `true`.
 
 **A fact wins over a guess.** The width of a road is worked out in this order:
 

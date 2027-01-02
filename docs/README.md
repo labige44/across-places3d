@@ -18,6 +18,7 @@ These pages are **for people**. AI assistants have their own, with the same rule
 | [Slopes](SLOPES.md) | get the shape of the ground, and stand buildings, streets and stairs on it |
 | [Film and video](FILM.md) | place the camera and the cars in the real street, before the real images |
 | [Stations, airports, ports](STATIONS.md) | platforms and tracks at their real size, and which station it is |
+| [The other standards](STANDARDS.md) | CityGML, IFC, IMDF, OpenDRIVE… what each one covers, and what we take from it |
 | [Gateways](GATEWAYS.md) | a train, a boat or a road that leads to someone else's place |
 
 ## Share

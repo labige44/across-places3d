@@ -21,6 +21,10 @@ The monuments are theirs. The plain buildings, the streets and the trees around 
 
 **Saarbrücken, Germany.** Ten platforms: their shape from the map, their height and length from [DB InfraGO](https://github.com/dbinfrago/openstation-docs) (CC0), joined by their official number. [File](saarbruecken/places3d.json), [working version](saarbruecken/places3d.next.json), [what it taught](../docs/STATIONS.md#tried-for-real-saarbr%C3%BCcken).
 
+![The station of Couëron](../.github/img/trial-coueron.jpg)
+
+**Couëron, France.** A small station, where nobody publishes the height of the platforms: measured in the laser survey of [IGN](https://geoservices.ign.fr/lidarhd) (etalab-2.0), with the tracks of [SNCF](https://ressources.data.sncf.com/explore/dataset/liste-des-quais/) (ODbL). [File](coueron/places3d.json), [working version](coueron/places3d.next.json), [what it taught](../docs/STATIONS.md#tried-for-real-cou%C3%ABron-a-small-station).
+
 ## What was done
 
 - **London, Almaty, Puebla**: nothing is copied here. The file links to the models of the authors, at a fixed version, with their checksum.
@@ -53,4 +57,5 @@ The descriptions are under the [ODbL 1.0](https://opendatacommons.org/licenses/o
 
 - `seattle/models`: MIT, © 2026 Open Seattle contributors ([text](seattle/models/LICENSE)). Measures: U.S. Geological Survey.
 - `washington/models`: MIT, © 2026 Open DC contributors ([text](washington/models/LICENSE)). Many outlines: DC Open Data.
+- `coueron/terrain`: Licence Ouverte 2.0 (etalab-2.0), IGN, RGE ALTI.
 - The picture of London shows CC BY-SA 4.0 models: it is under the same licence.
